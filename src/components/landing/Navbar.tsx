@@ -109,7 +109,7 @@ const Navbar = () => {
                   Sign In
                 </Link>
                 <Button asChild size="sm" className="rounded-full">
-                  <Link to="/signup">Get Started</Link>
+                  <Link to="/login">Get Started</Link>
                 </Button>
               </>
             )}

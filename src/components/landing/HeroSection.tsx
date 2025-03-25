@@ -1,10 +1,14 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/auth';
 
 const HeroSection = () => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
   const fadeIn = {
     initial: { opacity: 0, y: 20 },
     animate: { opacity: 1, y: 0 },
@@ -16,6 +20,14 @@ const HeroSection = () => {
       transition: {
         staggerChildren: 0.1
       }
+    }
+  };
+
+  const handleCreateProfile = () => {
+    if (isAuthenticated) {
+      navigate('/profile/edit');
+    } else {
+      navigate('/login');
     }
   };
 
@@ -40,15 +52,19 @@ const HeroSection = () => {
             className="text-base sm:text-lg md:text-xl text-gray-600 mb-8 md:mb-10 max-w-2xl md:mx-auto"
             variants={fadeIn}
           >
-            {/* Create a stunning online portfolio, showcase your best work, and share it with casting directors and agencies in seconds. */}
+            Create a stunning online portfolio, showcase your best work, and share it with casting directors and agencies in seconds.
           </motion.p>
           
           <motion.div 
             className="flex flex-col sm:flex-row gap-4 sm:justify-center justify-start"
             variants={fadeIn}
           >
-            <Button asChild size="lg" className="w-full sm:w-auto rounded-xl bg-gray-900 hover:bg-gray-800 text-white px-6 sm:px-8 py-4 sm:py-6 h-auto shadow-md">
-              <Link to="/signup" className="flex items-center justify-center">Create Your Profile <ArrowRight className="ml-2 h-5 w-5" /></Link>
+            <Button 
+              size="lg" 
+              className="w-full sm:w-auto rounded-xl bg-gray-900 hover:bg-gray-800 text-white px-6 sm:px-8 py-4 sm:py-6 h-auto shadow-md"
+              onClick={handleCreateProfile}
+            >
+              <span className="flex items-center justify-center">Create Your Profile <ArrowRight className="ml-2 h-5 w-5" /></span>
             </Button>
             <Button asChild variant="outline" size="lg" className="w-full sm:w-auto rounded-xl bg-white text-gray-900 border-gray-200 hover:bg-gray-50 px-6 sm:px-8 py-4 sm:py-6 h-auto shadow-sm">
               <a href="#how-it-works" className="flex items-center justify-center">See How It Works</a>

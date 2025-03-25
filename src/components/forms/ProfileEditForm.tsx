@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { useSupabase } from "@/context/auth/supabase-provider";
 import { useAuthState } from "@/context/auth/hooks/useAuthState";
@@ -1079,19 +1079,19 @@ export function ProfileEditForm() {
           control={form.control}
           name="is_profile_public"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+            <FormItem className="flex flex-row items-center justify-between space-x-4 rounded-lg border p-4">
+              <div className="space-y-0.5">
+                <FormLabel className="text-base">Public Profile</FormLabel>
+                <FormDescription className="text-sm">
+                  Allow people to discover your profile
+                </FormDescription>
+              </div>
               <FormControl>
-                <Checkbox
+                <Switch
                   checked={field.value}
                   onCheckedChange={field.onChange}
                 />
               </FormControl>
-              <div className="space-y-1 leading-none">
-                <FormLabel>Make my profile public</FormLabel>
-                <FormDescription className="text-xs">
-                  This will allow casting directors to find your profile
-                </FormDescription>
-              </div>
             </FormItem>
           )}
         />
