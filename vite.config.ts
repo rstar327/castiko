@@ -16,23 +16,32 @@ export default defineConfig(({ mode }) => ({
     sourcemap: mode === 'development',
     minify: 'terser',
     target: 'es2015',
-    chunkSizeWarningLimit: 1000,
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
-        manualChunks: (id) => {
-          if (id.includes('node_modules')) {
-            if (id.includes('react')) {
-              return 'react-vendor';
-            }
-            if (id.includes('@radix-ui')) {
-              return 'radix-vendor';
-            }
-            if (id.includes('lucide-react') || id.includes('framer-motion')) {
-              return 'ui-vendor';
-            }
-            return 'vendor';
-          }
+        manualChunks: {
+          'react-core': ['react', 'react-dom', 'react-router-dom'],
+          'radix': [
+            '@radix-ui/react-dialog',
+            '@radix-ui/react-switch',
+            '@radix-ui/react-popover',
+            '@radix-ui/react-slot',
+            '@radix-ui/react-label'
+          ],
+          'radix-extra': [
+            '@radix-ui/react-accordion',
+            '@radix-ui/react-alert-dialog',
+            '@radix-ui/react-avatar',
+            '@radix-ui/react-checkbox',
+            '@radix-ui/react-context-menu',
+            '@radix-ui/react-dropdown-menu'
+          ],
+          'ui-libs': ['framer-motion', 'lucide-react', 'sonner', 'next-themes'],
+          'form-libs': ['react-hook-form', '@hookform/resolvers', 'zod'],
+          'date-libs': ['date-fns', 'react-day-picker'],
+          'utils': ['clsx', 'tailwind-merge', 'class-variance-authority']
         },
+        inlineDynamicImports: false,
         assetFileNames: (assetInfo) => {
           let extType = assetInfo.name.split('.').at(1);
           if (/png|jpe?g|svg|gif|tiff|bmp|ico/i.test(extType)) {
@@ -64,7 +73,11 @@ export default defineConfig(({ mode }) => ({
       '@radix-ui/react-dialog',
       '@radix-ui/react-switch',
       'framer-motion',
-      'lucide-react'
+      'lucide-react',
+      'sonner',
+      'next-themes',
+      '@hookform/resolvers/zod',
+      'zod'
     ],
     exclude: ['lovable-tagger']
   },
