@@ -1,0 +1,177 @@
+import React, { useState, useCallback } from 'react';
+import { useDropzone } from 'react-dropzone';
+import { Button } from '@/components/ui/button';
+import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/context/auth';
+
+interface ProfileImageUploadProps {
+  onImageUploaded: (url: string) => void;
+  currentImage?: string | null;
+}
+
+export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileImageUploadProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(currentImage || null);
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    if (!user?.id) {
+      toast({
+        title: 'Error',
+        description: 'User not authenticated. Please log in again.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    // Get the first file
+    const file = acceptedFiles[0];
+    if (!file) return;
+
+    // Check file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: 'Invalid file',
+        description: 'Please upload an image file',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    // Check file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: 'File too large',
+        description: 'Image size should be less than 5MB',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+
+      // Create a preview
+      const objectUrl = URL.createObjectURL(file);
+      setPreviewUrl(objectUrl);
+
+      // Upload to Supabase Storage
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}-profile-${Date.now()}.${fileExt}`;
+      const filePath = `${user.id}/profile/${fileName}`;
+
+      const { data, error } = await supabase.storage
+        .from('profiles')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: true
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      // Get the public URL
+      const { data: publicUrlData } = supabase.storage
+        .from('profiles')
+        .getPublicUrl(filePath);
+
+      if (publicUrlData.publicUrl) {
+        onImageUploaded(publicUrlData.publicUrl);
+        toast({
+          title: 'Success',
+          description: 'Profile image uploaded successfully',
+        });
+      }
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: 'Upload failed',
+        description: error instanceof Error ? error.message : 'Could not upload image',
+        variant: 'destructive'
+      });
+      // Reset preview if upload fails
+      setPreviewUrl(currentImage);
+    } finally {
+      setIsUploading(false);
+    }
+  }, [user, toast, onImageUploaded, currentImage]);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'image/*': ['.png', '.jpg', '.jpeg', '.gif']
+    },
+    maxFiles: 1,
+    disabled: isUploading
+  });
+
+  const removeImage = () => {
+    setPreviewUrl(null);
+    onImageUploaded('');
+  };
+
+  return (
+    <div className="w-full">
+      {previewUrl ? (
+        <div className="relative w-48 h-48 mx-auto rounded-full overflow-hidden border-2 border-primary">
+          <img 
+            src={previewUrl} 
+            alt="Profile" 
+            className="w-full h-full object-cover"
+          />
+          <button
+            type="button"
+            onClick={removeImage}
+            className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+            aria-label="Remove image"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div
+          {...getRootProps()}
+          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+            isDragActive ? 'border-primary bg-primary/5' : 'border-gray-300 hover:border-primary hover:bg-gray-50'
+          }`}
+        >
+          <input {...getInputProps()} />
+          <div className="flex flex-col items-center space-y-2">
+            <div className="p-3 bg-primary/10 rounded-full">
+              <Upload className="h-6 w-6 text-primary" />
+            </div>
+            <p className="text-sm font-medium">
+              {isDragActive ? 'Drop the image here' : 'Drag & drop an image or click to browse'}
+            </p>
+            <p className="text-xs text-gray-500">Supports: JPG, PNG, GIF (Max: 5MB)</p>
+          </div>
+        </div>
+      )}
+
+      {!previewUrl && (
+        <div className="mt-3 text-center">
+          <Button
+            type="button"
+            variant="outline"
+            className="text-sm"
+            disabled={isUploading}
+            {...getRootProps()}
+          >
+            <ImageIcon className="h-4 w-4 mr-2" />
+            Select Image
+          </Button>
+        </div>
+      )}
+
+      {isUploading && (
+        <div className="mt-3 text-center text-sm text-gray-500">
+          Uploading image...
+        </div>
+      )}
+    </div>
+  );
+} 

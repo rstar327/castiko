@@ -1,0 +1,43 @@
+
+import React from 'react';
+import { Coffee } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+
+const CreatorStorySection = () => {
+  return (
+    <section className="py-20 bg-white">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Card className="overflow-hidden border-0 shadow-lg">
+          <CardContent className="p-0">
+            <div className="grid md:grid-cols-2">
+              <div className="p-8 md:p-12 flex flex-col justify-center">
+                <h2 className="text-2xl font-bold mb-4 text-gray-900">It's free.</h2>
+                <p className="text-gray-600 mb-6">
+                  Shiv here. I just made this tool for myself, and thought I'll share it with you too. 
+                  This is what my profile looks like. If you find this useful, you can say thanks by buying me a coffee :)
+                </p>
+                <Button asChild variant="outline" size="sm" className="w-fit">
+                  <a href="#" className="inline-flex items-center">
+                    <Coffee className="mr-2 h-4 w-4" /> Buy me a coffee
+                  </a>
+                </Button>
+              </div>
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 h-full min-h-[300px] flex items-center justify-center p-8">
+                <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=400&auto=format&fit=crop" 
+                    alt="Profile Screenshot" 
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+  );
+};
+
+export default CreatorStorySection;
