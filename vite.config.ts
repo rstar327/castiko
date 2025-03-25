@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => ({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: mode === 'development',
-    minify: 'terser',
+    minify: mode === 'development' ? false : 'esbuild',
     target: 'es2015',
     chunkSizeWarningLimit: 800,
     rollupOptions: {
