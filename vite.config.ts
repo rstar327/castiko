@@ -9,6 +9,11 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    historyApiFallback: true,
+  },
+  preview: {
+    port: 4173,
+    historyApiFallback: true,
   },
   build: {
     outDir: 'dist',
@@ -17,6 +22,7 @@ export default defineConfig(({ mode }) => ({
     minify: mode === 'development' ? false : 'esbuild',
     target: 'es2015',
     chunkSizeWarningLimit: 800,
+    ssr: false,
     rollupOptions: {
       output: {
         manualChunks: {

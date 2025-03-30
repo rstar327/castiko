@@ -47,7 +47,7 @@ const Dashboard = () => {
         {/* Welcome Section */}
         <Card>
           <CardHeader>
-            <CardTitle>Welcome back, {user?.firstName || 'Actor'}!</CardTitle>
+            <CardTitle>Welcome to the Dashboard</CardTitle>
             <CardDescription>
               Manage your acting profile and check for new opportunities
             </CardDescription>

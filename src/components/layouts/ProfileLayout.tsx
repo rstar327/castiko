@@ -1,5 +1,5 @@
-import React from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
 import { User, Settings, Image, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
@@ -17,9 +17,21 @@ export default function ProfileLayout({
 }: ProfileLayoutProps) {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [isPageTransitioning, setIsPageTransitioning] = useState(false);
+  
+  // Prevent flickering during transitions
+  useEffect(() => {
+    setIsPageTransitioning(true);
+    const timer = setTimeout(() => {
+      setIsPageTransitioning(false);
+    }, 150);
+    
+    return () => clearTimeout(timer);
+  }, [location.pathname]);
 
   // Fetch profile visibility status
-  const { data: profileData } = useQuery({
+  const { data: profileData, isLoading: isProfileLoading } = useQuery({
     queryKey: ['profile-visibility', user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
@@ -39,6 +51,7 @@ export default function ProfileLayout({
       }
     },
     enabled: !!user?.id,
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
 
   const isProfilePublic = profileData?.is_profile_public ?? true;
@@ -64,14 +77,22 @@ export default function ProfileLayout({
     }
   ];
 
+  if (isPageTransitioning) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-pulse rounded-lg h-16 w-16 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Top Navigation Bar */}
-      <header className="bg-white border-b">
+      <header className="bg-white border-b sticky top-0 z-10">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center">
             <h1 className="text-xl font-bold text-gray-900">My Profile</h1>
-            {isAuthenticated && (
+            {isAuthenticated && !isProfileLoading && (
               <div className="ml-4 flex items-center">
                 {isProfilePublic ? (
                   <div className="flex items-center text-green-600 bg-green-50 px-2 py-1 rounded-full text-xs">
@@ -101,7 +122,7 @@ export default function ProfileLayout({
       </header>
 
       {/* Profile Tabs */}
-      <div className="container mx-auto px-4 py-4">
+      <div className="container mx-auto px-4 py-4 sticky top-16 bg-gray-50 z-10">
         <div className="flex overflow-x-auto pb-2">
           {tabs.map((tab) => (
             <Link

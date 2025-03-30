@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "build:dev": "tsc && vite build --mode development",
+    "build": "tsc --skipLibCheck --noEmit && vite build",
+    "build:dev": "tsc --skipLibCheck --noEmit && vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview"
   },

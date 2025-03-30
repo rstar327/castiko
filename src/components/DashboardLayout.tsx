@@ -165,11 +165,6 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
             <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
             
             <div className="flex items-center">
-              {user?.firstName && (
-                <span className="text-sm font-medium text-gray-700 mr-4 hidden sm:inline">
-                  Hi, {user.firstName}
-                </span>
-              )}
               {user && (
                 <Link
                   to="/profile"

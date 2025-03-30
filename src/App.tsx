@@ -1,11 +1,11 @@
-import React from 'react';
-import { BrowserRouter as Router } from "react-router-dom";
+import { Suspense, useEffect, useState } from 'react';
+import { BrowserRouter as Router, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "react-hot-toast";
-import AppRoutes from "./AppRoutes";
-import ErrorBoundary from "@/components/ui/ErrorBoundary";
-import { AuthProvider } from "@/context/auth";
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from '@/context/auth';
 import { SupabaseProvider } from "@/context/SupabaseContext";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import AppRoutes from './AppRoutes';
 import './App.css';
 
 // Initialize query client with default options
@@ -20,19 +20,60 @@ const queryClient = new QueryClient({
   }
 });
 
+// Navigation state tracker to prevent unnecessary rerenders
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  
+  return null;
+}
+
 export default function App() {
+  // Add state to track initial loading
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  
+  // Simulate some initial loading time to prevent flickering during initial render
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsInitialLoading(false);
+    }, 300);
+    
+    return () => clearTimeout(timer);
+  }, []);
+  
+  if (isInitialLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+  
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <SupabaseProvider>
-          <AuthProvider>
-            <Router>
+          <Router>
+            <AuthProvider>
+              <ScrollToTop />
               <div className="min-h-screen bg-background">
                 <AppRoutes />
-                <Toaster position="top-right" />
+                <Toaster
+                  position="top-right"
+                  toastOptions={{
+                    duration: 3000,
+                    style: {
+                      background: '#363636',
+                      color: '#fff',
+                    },
+                  }}
+                />
               </div>
-            </Router>
-          </AuthProvider>
+            </AuthProvider>
+          </Router>
         </SupabaseProvider>
       </QueryClientProvider>
     </ErrorBoundary>
