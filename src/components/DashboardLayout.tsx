@@ -20,11 +20,18 @@ interface DashboardLayoutProps {
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  // If not authenticated, redirect to login
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } });
+    }
+  }, [isAuthenticated, navigate, location]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -36,11 +43,20 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
   }, []);
 
   const handleLogout = () => {
-    logout();
-    toast({
-      title: "Logged out successfully",
-    });
-    navigate('/');
+    try {
+      logout();
+      toast({
+        title: "Logged out successfully",
+      });
+      navigate('/');
+    } catch (error) {
+      console.error('Logout error:', error);
+      toast({
+        title: "Logout failed",
+        description: "Please try again",
+        variant: "destructive"
+      });
+    }
   };
 
   const toggleSidebar = () => {

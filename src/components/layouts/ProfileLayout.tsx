@@ -1,8 +1,10 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
-import { User, Settings, Image, Eye, EyeOff } from 'lucide-react';
+import { User, Settings, Image, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
 
 interface ProfileLayoutProps {
   children: React.ReactNode;
@@ -13,15 +15,40 @@ export default function ProfileLayout({
   children,
   activeTab = 'view' 
 }: ProfileLayoutProps) {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  // Fetch profile visibility status
+  const { data: profileData } = useQuery({
+    queryKey: ['profile-visibility', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('is_profile_public')
+          .eq('id', user.id)
+          .single();
+          
+        if (error) throw error;
+        return data;
+      } catch (error) {
+        console.error('Error fetching profile visibility:', error);
+        return null;
+      }
+    },
+    enabled: !!user?.id,
+  });
+
+  const isProfilePublic = profileData?.is_profile_public ?? true;
 
   const tabs = [
     {
       id: 'view',
       label: 'View Profile',
       icon: <User className="h-4 w-4 mr-2" />,
-      path: '/profile'
+      path: '/my-profile'
     },
     {
       id: 'edit',
@@ -44,9 +71,9 @@ export default function ProfileLayout({
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center">
             <h1 className="text-xl font-bold text-gray-900">My Profile</h1>
-            {user && (
+            {isAuthenticated && (
               <div className="ml-4 flex items-center">
-                {user.isProfilePublic ? (
+                {isProfilePublic ? (
                   <div className="flex items-center text-green-600 bg-green-50 px-2 py-1 rounded-full text-xs">
                     <Eye className="h-3 w-3 mr-1" />
                     <span>Public</span>
@@ -64,8 +91,9 @@ export default function ProfileLayout({
           <nav>
             <Link 
               to="/dashboard" 
-              className="text-sm text-gray-600 hover:text-gray-900"
+              className="flex items-center text-sm text-gray-600 hover:text-gray-900"
             >
+              <ArrowLeft className="h-4 w-4 mr-1" />
               Back to Dashboard
             </Link>
           </nav>

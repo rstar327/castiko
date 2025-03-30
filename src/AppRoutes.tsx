@@ -1,0 +1,118 @@
+import React, { Suspense } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+
+// Import all pages
+import Login from "@/pages/Login";
+import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
+import OTPVerification from "@/pages/OTPVerification";
+import NotFound from "@/pages/NotFound";
+import TermsAndConditions from "@/pages/TermsAndConditions";
+import FAQs from "@/pages/FAQs";
+import Signup from "@/pages/Signup";
+import Index from "@/pages/Index";
+import RequireAuth from "@/components/auth/RequireAuth";
+
+// Lazy loaded authenticated pages
+const Dashboard = React.lazy(() => import("@/pages/Dashboard"));
+const Profile = React.lazy(() => import("@/pages/Profile"));
+const ProfileEdit = React.lazy(() => import("@/pages/ProfileEdit"));
+const ProfileEditPage = React.lazy(() => import("@/pages/ProfileEditPage"));
+const ProfileMedia = React.lazy(() => import("@/pages/ProfileMedia"));
+const MyProfile = React.lazy(() => import("@/pages/MyProfile"));
+const Settings = React.lazy(() => import("@/pages/Settings"));
+const NotificationsPage = React.lazy(() => import("@/pages/NotificationsPage"));
+const ProfilePage = React.lazy(() => import("@/pages/ProfilePage"));
+
+// Loading component for suspense fallback
+const LoadingPage = () => {
+  return (
+    <div className="flex items-center justify-center h-screen">
+      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+    </div>
+  );
+};
+
+const AppRoutes = () => {
+  return (
+    <Routes>
+      {/* Public routes */}
+      <Route path="/" element={<Index />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/otp-verification" element={<OTPVerification />} />
+      <Route path="/terms" element={<TermsAndConditions />} />
+      <Route path="/faqs" element={<FAQs />} />
+
+      {/* Lazy loaded authenticated routes */}
+      <Route path="/dashboard" element={
+        <RequireAuth>
+          <Suspense fallback={<LoadingPage />}>
+            <Dashboard />
+          </Suspense>
+        </RequireAuth>
+      } />
+      <Route path="/profile" element={
+        <RequireAuth>
+          <Suspense fallback={<LoadingPage />}>
+            <Profile />
+          </Suspense>
+        </RequireAuth>
+      } />
+      <Route path="/my-profile" element={
+        <RequireAuth>
+          <Suspense fallback={<LoadingPage />}>
+            <MyProfile />
+          </Suspense>
+        </RequireAuth>
+      } />
+      <Route path="/profile/edit" element={
+        <RequireAuth>
+          <Suspense fallback={<LoadingPage />}>
+            <ProfileEdit />
+          </Suspense>
+        </RequireAuth>
+      } />
+      <Route path="/profile/edit-page" element={
+        <RequireAuth>
+          <Suspense fallback={<LoadingPage />}>
+            <ProfileEditPage />
+          </Suspense>
+        </RequireAuth>
+      } />
+      <Route path="/profile/media" element={
+        <RequireAuth>
+          <Suspense fallback={<LoadingPage />}>
+            <ProfileMedia />
+          </Suspense>
+        </RequireAuth>
+      } />
+      <Route path="/profile/:id" element={
+        <Suspense fallback={<LoadingPage />}>
+          <ProfilePage />
+        </Suspense>
+      } />
+      <Route path="/settings" element={
+        <RequireAuth>
+          <Suspense fallback={<LoadingPage />}>
+            <Settings />
+          </Suspense>
+        </RequireAuth>
+      } />
+      <Route path="/notifications" element={
+        <RequireAuth>
+          <Suspense fallback={<LoadingPage />}>
+            <NotificationsPage />
+          </Suspense>
+        </RequireAuth>
+      } />
+
+      {/* Catch all route */}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+};
+
+export default AppRoutes; 

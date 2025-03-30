@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { UserProfile } from '../types';
 import { fetchUserProfile } from '../authUtils';
 
-const AUTH_TIMEOUT = 5000; // 5 seconds timeout
+const AUTH_TIMEOUT = 10000; // 10 seconds timeout
 
 export function useAuthState() {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -31,14 +31,22 @@ export function useAuthState() {
     try {
       setSession(currentSession);
       if (currentSession) {
+        // Even if profile fetch fails, keep the user authenticated with basic session data
         const profile = await updateUserProfile(currentSession);
-        if (profile) {
-          setUser(profile);
-          setIsAuthenticated(true);
-          setError(null);
-        } else {
-          setIsAuthenticated(false);
-        }
+        
+        // Create a basic profile from session data
+        const basicProfile: UserProfile = {
+          id: currentSession.user.id,
+          email: currentSession.user.email || '',
+          firstName: currentSession.user.user_metadata?.firstName || '',
+          lastName: currentSession.user.user_metadata?.lastName || '',
+          // Other fields will be populated if profile is fetched
+          ...profile
+        };
+        
+        setUser(basicProfile);
+        setIsAuthenticated(true);
+        setError(null);
       } else {
         setUser(null);
         setIsAuthenticated(false);
@@ -46,11 +54,14 @@ export function useAuthState() {
     } catch (error) {
       console.error('Error updating session:', error);
       setError(error instanceof Error ? error : new Error('Failed to update session'));
-      setIsAuthenticated(false);
+      // Don't set isAuthenticated to false here if we have a session
+      if (!session) {
+        setIsAuthenticated(false);
+      }
     } finally {
       setIsLoading(false);
     }
-  }, [updateUserProfile]);
+  }, [updateUserProfile, session]);
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
@@ -62,30 +73,42 @@ export function useAuthState() {
         // Set up timeout
         timeoutId = setTimeout(() => {
           if (isSubscribed && isLoading) {
-            console.error('Auth check timed out');
-            setError(new Error('Authentication check timed out'));
+            console.warn('Auth check timed out - proceeding with available data');
             setIsLoading(false);
-            setIsAuthenticated(false);
+            
+            // Don't automatically invalidate authentication - this causes unnecessary logouts
+            // Just continue with whatever data we have
           }
         }, AUTH_TIMEOUT);
 
-        // Get current session
-        const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) throw sessionError;
-        
-        if (isSubscribed) {
-          await handleSessionUpdate(currentSession);
-        }
-      } catch (error) {
-        console.error('Error during auth initialization:', error);
-        if (isSubscribed) {
-          setError(error instanceof Error ? error : new Error('Failed to initialize authentication'));
-          setIsLoading(false);
-          setIsAuthenticated(false);
+        // Get current session - wrapped in try/catch to prevent unhandled exceptions
+        try {
+          const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
+          
+          if (sessionError) {
+            console.error('Session fetch error:', sessionError);
+            if (isSubscribed) {
+              setError(sessionError);
+              setIsLoading(false);
+            }
+            return;
+          }
+          
+          if (isSubscribed) {
+            await handleSessionUpdate(currentSession);
+          }
+        } catch (e) {
+          console.error('Unexpected error during session check:', e);
+          if (isSubscribed) {
+            setError(e instanceof Error ? e : new Error('Unexpected authentication error'));
+            setIsLoading(false);
+          }
         }
       } finally {
         clearTimeout(timeoutId);
+        if (isSubscribed) {
+          setIsLoading(false);
+        }
       }
     };
 

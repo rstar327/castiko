@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSupabase } from "@/context/auth/supabase-provider";
+import { supabase } from "@/integrations/supabase/client";
 import type { DbProfile } from "@/types/database.types";
 
 interface ProfileViewProps {
@@ -11,7 +11,6 @@ interface ProfileViewProps {
 }
 
 export function ProfileView({ username }: ProfileViewProps) {
-  const { supabase } = useSupabase();
   const [profile, setProfile] = useState<DbProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +37,7 @@ export function ProfileView({ username }: ProfileViewProps) {
     if (username) {
       fetchProfile();
     }
-  }, [username, supabase]);
+  }, [username]);
 
   if (loading) {
     return (

@@ -1,20 +1,31 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { User, MapPin, Calendar, Clock, Film, BookOpen, Languages, Instagram, Facebook, ExternalLink, Pencil } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/auth';
-import { Profile } from '@/types/profile';
+import { Profile, dbToProfile } from '@/types/profile';
 import IncompleteProfile from '@/components/profile/IncompleteProfile';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/landing/Navbar';
+import { toast } from "react-hot-toast";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import DashboardLayout from '@/components/DashboardLayout';
+import { Star, Award, ArrowRight } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const ProfilePage = () => {
-  const { username } = useParams();
+  const { username } = useParams<{ username?: string }>();
   const { user: currentUser, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Check if user has a profile
   const { data: hasProfile, isLoading: checkingProfile } = useQuery({
@@ -39,7 +50,7 @@ const ProfilePage = () => {
   }, [username, isAuthenticated, currentUser, hasProfile, navigate]);
 
   // Fetch profile data
-  const { data: profile, isLoading, error, refetch } = useQuery<Profile>({
+  const { data: profileData, isLoading: fetchingProfile, error, refetch } = useQuery<Profile>({
     queryKey: ['profile', username, currentUser?.id],
     queryFn: async () => {
       console.log('Fetching profile for:', { username, userId: currentUser?.id });
@@ -70,17 +81,15 @@ const ProfilePage = () => {
           throw new Error('Profile not found');
         }
 
-        return {
-          ...data,
-          screenAgeMin: data.screen_age_min,
-          screenAgeMax: data.screen_age_max,
-          isProfileComplete: data.is_profile_complete,
-          profileImage: data.profile_image,
-          is_profile_public: data.is_profile_public
-        } as Profile;
+        const profileData = dbToProfile(data);
+        setProfile(profileData);
+        return profileData;
       } catch (error) {
         console.error('Profile fetch error:', error);
+        toast.error("Failed to load profile");
         throw error;
+      } finally {
+        setIsLoading(false);
       }
     },
     enabled: !!(username || currentUser?.id),
@@ -136,7 +145,7 @@ const ProfilePage = () => {
   }, [profile]);
 
   // Loading state
-  if (isLoading || checkingProfile) {
+  if (isLoading || checkingProfile || fetchingProfile) {
     return (
       <>
         <Navbar />
@@ -224,6 +233,8 @@ const ProfilePage = () => {
     );
   }
 
+  const isOwnProfile = currentUser?.id === profile.id;
+
   return (
     <>
       <Navbar />
@@ -255,7 +266,7 @@ const ProfilePage = () => {
                 </div>
               </div>
               <div className="flex gap-4">
-                {currentUser?.id === profile.id && (
+                {isOwnProfile && (
                   <Button
                     variant="secondary"
                     size="sm"

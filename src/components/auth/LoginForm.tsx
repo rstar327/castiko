@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
@@ -8,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import ConfigWarning from '@/components/ui/config-warning';
 
 type LocationState = {
   from?: {
@@ -20,6 +20,7 @@ const LoginForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [hasConfigError, setHasConfigError] = useState<boolean>(false);
   const { login, loginWithGoogle } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -27,6 +28,23 @@ const LoginForm = () => {
   
   // Get the intended destination from location state or default to dashboard
   const from = (location.state as LocationState)?.from?.pathname || '/dashboard';
+
+  // Check for configuration errors
+  useEffect(() => {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    
+    // Check if the Supabase URL is the placeholder or if keys aren't properly set
+    if (
+      !supabaseUrl || 
+      !supabaseAnonKey || 
+      supabaseUrl.includes('your-project-id') || 
+      supabaseUrl.includes('project-id') ||
+      supabaseAnonKey.includes('your_supabase_anon_key')
+    ) {
+      setHasConfigError(true);
+    }
+  }, []);
 
   // Check for authentication errors
   useEffect(() => {
@@ -51,7 +69,30 @@ const LoginForm = () => {
     const error = params.get('error');
     const errorDescription = params.get('error_description');
     
-    if (error || errorDescription) {
+    // Check if the error is likely a configuration issue (DNS_PROBE_FINISHED_NXDOMAIN)
+    if (
+      (error && (
+        error.includes('DNS') || 
+        error.includes('domain') || 
+        error.includes('NXDOMAIN') || 
+        error.includes('cannot be reached')
+      )) ||
+      (errorDescription && (
+        errorDescription.includes('DNS') || 
+        errorDescription.includes('domain') || 
+        errorDescription.includes('NXDOMAIN') || 
+        errorDescription.includes('cannot be reached')
+      ))
+    ) {
+      setHasConfigError(true);
+      console.error('Supabase DNS resolution error:', error, errorDescription);
+      
+      toast({
+        title: "Configuration Error",
+        description: "There's an issue with your Supabase project URL. Please check your configuration.",
+        variant: "destructive",
+      });
+    } else if (error || errorDescription) {
       const errorMsg = errorDescription || error || 'Authentication error';
       setAuthError(errorMsg);
       console.error('Auth error from URL:', errorMsg);
@@ -126,7 +167,14 @@ const LoginForm = () => {
 
   return (
     <div className="bg-white rounded-2xl shadow-sm p-8 border border-gray-200">
-      {authError && (
+      {hasConfigError && (
+        <ConfigWarning 
+          title="Supabase Configuration Error"
+          description="We detected an issue with your Supabase project configuration. This is likely causing the authentication to fail."
+        />
+      )}
+      
+      {authError && !hasConfigError && (
         <Alert variant="destructive" className="mb-6">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Authentication Error</AlertTitle>
@@ -149,7 +197,7 @@ const LoginForm = () => {
         variant="outline" 
         className="w-full flex items-center justify-center gap-2 mb-6"
         onClick={handleGoogleLogin}
-        disabled={isGoogleLoading}
+        disabled={isGoogleLoading || hasConfigError}
       >
         {isGoogleLoading ? (
           <span className="animate-spin h-5 w-5 border-2 border-gray-500 border-t-transparent rounded-full mr-2"></span>
@@ -184,13 +232,14 @@ const LoginForm = () => {
             required
             value={phoneNumber}
             onChange={(e) => setPhoneNumber(e.target.value)}
+            disabled={hasConfigError}
           />
         </div>
         
         <div>
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || hasConfigError}
             className="w-full"
           >
             {isSubmitting ? (

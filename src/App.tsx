@@ -1,96 +1,40 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import React from 'react';
+import { BrowserRouter as Router } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
+import AppRoutes from "./AppRoutes";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { AuthProvider } from "@/context/auth";
-import { SupabaseProvider } from '@/context/auth/supabase-provider';
-import ErrorBoundary from '@/components/ui/ErrorBoundary';
-import Index from "./pages/Index";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import OTPVerification from "./pages/OTPVerification";
-import ForgotPassword from "./pages/ForgotPassword";
-import Dashboard from "./pages/Dashboard";
-import Profile from "./pages/Profile";
-import ProfileEdit from "./pages/ProfileEdit";
-import ProfileMedia from "./pages/ProfileMedia";
-import MyProfile from "./pages/MyProfile";
-import Settings from "./pages/Settings";
-import FAQs from "./pages/FAQs";
-import TermsAndConditions from "./pages/TermsAndConditions";
-import NotFound from "./pages/NotFound";
-import NotificationsPage from "./pages/NotificationsPage";
-import PrivateRoute from "./components/PrivateRoute";
+import { SupabaseProvider } from "@/context/SupabaseContext";
+import './App.css';
 
-// Create a more localized query client configuration with error handling
+// Initialize query client with default options
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
       staleTime: 5 * 60 * 1000, // 5 minutes
-      cacheTime: 10 * 60 * 1000, // 10 minutes
-      onError: (error) => {
-        console.error('Query error:', error);
-      }
-    },
-    mutations: {
+      gcTime: 10 * 60 * 1000, // 10 minutes
       retry: 1,
-      onError: (error) => {
-        console.error('Mutation error:', error);
-      }
+      refetchOnWindowFocus: false
     }
   }
 });
 
-const App = () => (
-  <ErrorBoundary>
-    <QueryClientProvider client={queryClient}>
-      <SupabaseProvider>
-        <AuthProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/verify-otp" element={<OTPVerification />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/faqs" element={<FAQs />} />
-                <Route path="/terms" element={<TermsAndConditions />} />
-                
-                {/* Public profile route */}
-                <Route path="/actor/:username" element={<Profile />} />
-                
-                {/* Protected routes */}
-                <Route element={<PrivateRoute />}>
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/settings" element={<Settings />} />
-                  <Route path="/profile" element={<MyProfile />} />
-                  <Route path="/profile/edit" element={
-                    <ErrorBoundary>
-                      <ProfileEdit />
-                    </ErrorBoundary>
-                  } />
-                  <Route path="/profile/media" element={
-                    <ErrorBoundary>
-                      <ProfileMedia />
-                    </ErrorBoundary>
-                  } />
-                  <Route path="/notifications" element={<NotificationsPage />} />
-                </Route>
-                
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
-          </TooltipProvider>
-        </AuthProvider>
-      </SupabaseProvider>
-    </QueryClientProvider>
-  </ErrorBoundary>
-);
-
-export default App;
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <SupabaseProvider>
+          <AuthProvider>
+            <Router>
+              <div className="min-h-screen bg-background">
+                <AppRoutes />
+                <Toaster position="top-right" />
+              </div>
+            </Router>
+          </AuthProvider>
+        </SupabaseProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
+}

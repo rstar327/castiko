@@ -1,4 +1,4 @@
-import React, { createContext, ReactNode, useEffect } from 'react';
+import React, { createContext, ReactNode, useEffect, useState, useContext } from 'react';
 import { AuthContextType, UserProfile } from './types';
 import { useAuthState } from './hooks/useAuthState';
 import { loginWithPhone, verifyPhoneOTP } from './services/phoneAuth';
@@ -176,6 +176,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       await logout();
       
       setUser(null);
+      setSession(null);
+      setIsAuthenticated(false);
       
       toast({
         title: "Logged Out",
@@ -234,3 +236,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}

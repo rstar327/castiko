@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/auth';
-import { Profile } from '@/types/profile';
+import { Profile, dbToProfile } from '@/types/profile';
 import { 
   User, Edit, MapPin, Calendar, Languages, 
   Instagram, Facebook, ExternalLink, Briefcase,
@@ -47,29 +47,8 @@ export default function MyProfile() {
           throw new Error('Profile not found');
         }
 
-        // Transform the data with default values for missing fields
-        return {
-          id: data.id,
-          first_name: data.first_name || '',
-          last_name: data.last_name || '',
-          phone_number: data.phone_number || '',
-          height: data.height || '',
-          location: data.location || '',
-          screenAgeMin: data.screen_age_min || 0,
-          screenAgeMax: data.screen_age_max || 0,
-          skills: Array.isArray(data.skills) ? data.skills : [],
-          languages: Array.isArray(data.languages) ? data.languages : [],
-          education: data.education || '', // Handle potentially missing education field
-          introduction: data.introduction || '',
-          social: data.social || {},
-          isProfileComplete: !!data.is_profile_complete,
-          is_profile_public: !!data.is_profile_public,
-          profileImage: data.profile_image || '',
-          photos: Array.isArray(data.photos) ? data.photos : [],
-          whatsapp_link: data.whatsapp_link || '',
-          updated_at: data.updated_at || new Date().toISOString(),
-          created_at: data.created_at || new Date().toISOString()
-        } as Profile;
+        // Use the utility function to transform database data to Profile type
+        return dbToProfile(data);
       } catch (fetchError) {
         console.error('Error in profile fetch:', fetchError);
         
@@ -77,6 +56,7 @@ export default function MyProfile() {
         if (user) {
           return {
             id: user.id,
+            username: user.id,
             first_name: '',
             last_name: '',
             phone_number: '',
@@ -90,12 +70,13 @@ export default function MyProfile() {
             introduction: '',
             social: {},
             isProfileComplete: false,
-            is_profile_public: true,
+            isProfilePublic: true,
             profileImage: '',
             photos: [],
             whatsapp_link: '',
-            updated_at: new Date().toISOString(),
-            created_at: new Date().toISOString()
+            date_of_birth: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
           } as Profile;
         }
         
@@ -103,7 +84,8 @@ export default function MyProfile() {
       }
     },
     enabled: !!user?.id,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
+    staleTime: 60000 // Only refetch after 1 minute
   });
 
   if (isLoading) {
@@ -466,51 +448,69 @@ export default function MyProfile() {
 
 function ProfileSkeleton() {
   return (
-    <div className="flex flex-col lg:flex-row gap-6">
+    <div className="flex flex-col lg:flex-row gap-6 animate-pulse">
       {/* Left Column Skeleton */}
       <div className="w-full lg:w-1/3">
-        <Card className="mb-6">
-          <CardHeader className="pb-0">
-            <div className="flex flex-col items-center">
-              <Skeleton className="h-24 w-24 rounded-full mb-4" />
-              <Skeleton className="h-7 w-48 mb-2" />
-              <Skeleton className="h-4 w-32 mb-2" />
+        <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
+          <div className="flex flex-col items-center">
+            <div className="h-24 w-24 rounded-full bg-gray-200 mb-4"></div>
+            <div className="h-6 w-40 bg-gray-200 rounded mb-2"></div>
+            <div className="h-4 w-32 bg-gray-200 rounded mb-6"></div>
+          </div>
+          
+          <div className="space-y-4 mt-4">
+            <div>
+              <div className="h-4 w-28 bg-gray-200 rounded mb-2"></div>
+              <div className="h-5 w-36 bg-gray-200 rounded"></div>
             </div>
-          </CardHeader>
-          <CardContent className="pt-4 pb-6">
-            <div className="space-y-4">
-              {Array(4).fill(0).map((_, i) => (
-                <div key={i}>
-                  <Skeleton className="h-4 w-24 mb-2" />
-                  <Skeleton className="h-5 w-36" />
-                </div>
-              ))}
+            <div>
+              <div className="h-4 w-20 bg-gray-200 rounded mb-2"></div>
+              <div className="h-5 w-32 bg-gray-200 rounded"></div>
             </div>
-          </CardContent>
-          <CardFooter className="pt-0">
-            <Skeleton className="h-10 w-full" />
-          </CardFooter>
-        </Card>
-      </div>
-
-      {/* Right Column Skeleton */}
-      <div className="w-full lg:w-2/3">
-        <div className="mb-4">
-          <Skeleton className="h-10 w-full" />
+            <div>
+              <div className="h-4 w-24 bg-gray-200 rounded mb-2"></div>
+              <div className="h-5 w-40 bg-gray-200 rounded mb-1"></div>
+              <div className="h-5 w-36 bg-gray-200 rounded"></div>
+            </div>
+          </div>
         </div>
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-6 w-32 mb-2" />
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {Array(3).fill(0).map((_, i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-20 w-full" />
-              </div>
+        
+        <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="h-5 w-32 bg-gray-200 rounded mb-4"></div>
+          <div className="space-y-3">
+            <div className="h-6 w-full bg-gray-200 rounded"></div>
+            <div className="h-6 w-full bg-gray-200 rounded"></div>
+            <div className="h-6 w-2/3 bg-gray-200 rounded"></div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Right Column Skeleton */}
+      <div className="w-full lg:w-2/3 space-y-6">
+        <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="h-6 w-40 bg-gray-200 rounded mb-4"></div>
+          <div className="space-y-4">
+            <div className="h-20 w-full bg-gray-200 rounded"></div>
+          </div>
+        </div>
+        
+        <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="h-6 w-32 bg-gray-200 rounded mb-4"></div>
+          <div className="flex flex-wrap gap-3">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-8 w-20 bg-gray-200 rounded"></div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+        
+        <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="h-6 w-36 bg-gray-200 rounded mb-4"></div>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="aspect-square bg-gray-200 rounded"></div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

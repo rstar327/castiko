@@ -2,20 +2,15 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-if (!import.meta.env.VITE_SUPABASE_URL) {
-  throw new Error(
-    'Missing environment variable: VITE_SUPABASE_URL. Please check your .env file or Vercel environment variables.'
-  );
-}
+// Get environment variables with default placeholders for type safety
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://demo.supabase.co';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'demo-key';
 
-if (!import.meta.env.VITE_SUPABASE_ANON_KEY) {
-  throw new Error(
-    'Missing environment variable: VITE_SUPABASE_ANON_KEY. Please check your .env file or Vercel environment variables.'
-  );
-}
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Check for placeholder or invalid configurations
+const isInvalidConfig = !import.meta.env.VITE_SUPABASE_URL || 
+                        !import.meta.env.VITE_SUPABASE_ANON_KEY ||
+                        import.meta.env.VITE_SUPABASE_URL.includes('your-project-id') ||
+                        import.meta.env.VITE_SUPABASE_URL.includes('project-id');
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
@@ -36,3 +31,23 @@ export const supabase = createClient<Database>(
     }
   }
 );
+
+// Add appropriate warnings based on configuration state
+if (import.meta.env.DEV) {
+  if (isInvalidConfig) {
+    console.error(
+      '❌ INVALID SUPABASE CONFIGURATION. Update your .env file with proper Supabase credentials.\n' +
+      '   Example: VITE_SUPABASE_URL=https://your-actual-project-id.supabase.co'
+    );
+  } else if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
+    console.warn('⚠️ Running in demo mode. Please configure Supabase environment variables in .env file.');
+  } else {
+    console.log('✅ Supabase configuration loaded successfully.');
+  }
+}
+
+// Export configuration state for components to check
+export const supabaseConfigState = {
+  isInvalidConfig,
+  isConfigured: !isInvalidConfig
+};
