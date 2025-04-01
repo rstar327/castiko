@@ -1,5 +1,5 @@
 import React from 'react';
-import { useForm, Controller as FormController, Control } from 'react-hook-form';
+import { useForm, Controller as FormController, Control, RegisterOptions, UseFormRegister } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useNavigate } from 'react-router-dom';
@@ -15,7 +15,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Profile, SocialLinks, dbToProfile } from '@/types/profile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Database } from '@/integrations/supabase/types';
-import { RegisterOptions, FieldValues, Path } from 'react-hook-form';
+import { FieldValues, Path } from 'react-hook-form';
 import { FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 
 // Define global window types first
@@ -109,8 +109,7 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 interface FormInputProps extends React.ComponentPropsWithoutRef<typeof Input> {
-  name: string;
-  control: Control;
+  control?: Control<FormData>;
   rules?: RegisterOptions;
   defaultValue?: string;
   error?: string;
@@ -123,7 +122,7 @@ function FormInput({
   defaultValue = "",
   error,
   ...props
-}: FormInputProps) {
+}: FormInputProps & { name: string }) {
   return (
     <FormController
       name={name}
@@ -176,8 +175,9 @@ const SafeFormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
 );
 SafeFormInput.displayName = 'SafeFormInput';
 
-// Alias SafeFormInput as FormInput for backward compatibility
-const FormInput = SafeFormInput;
+// Rename one of the FormInput definitions to avoid duplication
+// Change this line:
+const FormInputComponent = SafeFormInput;
 
 // Simplify the ControlledFormInput component with specific FieldValues type
 export function ControlledFormInput({
@@ -188,7 +188,7 @@ export function ControlledFormInput({
   ...props
 }: {
   name: string;
-  control: FormController<FormData>;
+  control: Control<FormData>;
   rules?: RegisterOptions;
   defaultValue?: string;
 } & Omit<FormInputProps, 'name'>) {
@@ -199,7 +199,7 @@ export function ControlledFormInput({
       rules={rules}
       defaultValue={defaultValue}
       render={({ field, fieldState }) => (
-        <SafeFormInput
+        <FormInputComponent
           {...field}
           value={field.value || ''}
           error={fieldState.error?.message}
@@ -290,17 +290,17 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({ profile, onSub
         last_name: profile.last_name || '',
         phone_number: profile.phone_number || '',
         height: profile.height || '',
-      location: profile.location,
-      screenAgeMin: profile.screenAgeMin,
-      screenAgeMax: profile.screenAgeMax,
-      skills: profile.skills.join(', '),
-      languages: profile.languages.join(', '),
+        location: profile.location || '',
+        screenAgeMin: profile.screenAgeMin,
+        screenAgeMax: profile.screenAgeMax,
+        skills: profile.skills.join(', '),
+        languages: profile.languages.join(', '),
         education: profile.education || '',
-      introduction: profile.introduction,
-      social: profile.social,
-      whatsapp_link: profile.whatsapp_link,
-      isProfilePublic: profile.isProfilePublic,
-      date_of_birth: profile.date_of_birth
+        introduction: profile.introduction || '',
+        social: profile.social || { instagram: '', facebook: '', imdb: '', website: '' },
+        whatsapp_link: profile.whatsapp_link || '',
+        isProfilePublic: profile.isProfilePublic,
+        date_of_birth: profile.date_of_birth || ''
     }
   });
 
