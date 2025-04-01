@@ -37,7 +37,18 @@ export default function ProfileEdit() {
         if (!data) throw new Error('Profile not found');
         
         // Transform database data to Profile type
-        return dbToProfile(data);
+        const profileData = {
+          ...data,
+          date_of_birth: data.date_of_birth ?? null,
+          social: typeof data.social === 'object' && data.social !== null ? {
+            facebook: (data.social as SocialData).facebook ?? null,
+            instagram: (data.social as SocialData).instagram ?? null,
+            imdb: (data.social as SocialData).imdb ?? null,
+            website: (data.social as SocialData).website ?? null
+          } : null
+        } as unknown as DbProfile;
+
+        return dbToProfile(profileData);
       } catch (err) {
         console.error('Error fetching profile:', err);
         throw err;

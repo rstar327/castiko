@@ -81,22 +81,25 @@ export default function ProfileMedia() {
       };
 
       // Transform database data to Profile type
-      return {
+      const profileData = {
         ...data,
-        screenAgeMin: data.screen_age_min,
-        screenAgeMax: data.screen_age_max,
-        isProfileComplete: data.is_profile_complete,
-        profileImage: data.profile_image,
-        isProfilePublic: data.is_profile_public,
-        skills: Array.isArray(data.skills) ? data.skills : (data.skills ? data.skills.split(',') : []),
-        languages: Array.isArray(data.languages) ? data.languages : (data.languages ? data.languages.split(',') : []),
+        screenAgeMin: data.screen_age_min ?? 0,
+        screenAgeMax: data.screen_age_max ?? 0,
+        isProfileComplete: data.is_profile_complete ?? false,
+        profileImage: data.profile_image ?? '',
+        isProfilePublic: data.is_profile_public ?? true,
+        date_of_birth: data.date_of_birth ?? null,
+        skills: typeof data.skills === 'string' ? data.skills.split(',') : [],
+        languages: typeof data.languages === 'string' ? data.languages.split(',') : [],
         social: typeof data.social === 'object' && data.social !== null ? {
           facebook: (data.social as SocialData).facebook ?? null,
           instagram: (data.social as SocialData).instagram ?? null,
           imdb: (data.social as SocialData).imdb ?? null,
           website: (data.social as SocialData).website ?? null
         } : null
-      } as Profile;
+      } as unknown as Profile;
+
+      return profileData;
     },
     enabled: !!user?.id,
     refetchOnWindowFocus: false
