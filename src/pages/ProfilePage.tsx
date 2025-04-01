@@ -18,6 +18,7 @@ import { Star, Award, ArrowRight } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
 
 const ProfilePage = () => {
   const { username } = useParams<{ username?: string }>();
@@ -26,6 +27,7 @@ const ProfilePage = () => {
   const location = useLocation();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
   // Check if user has a profile
   const { data: hasProfile, isLoading: checkingProfile } = useQuery({
@@ -86,7 +88,11 @@ const ProfilePage = () => {
         return profileData;
       } catch (error) {
         console.error('Profile fetch error:', error);
-        toast.error("Failed to load profile");
+        toast({
+          title: 'Error loading profile',
+          description: error instanceof Error ? error.message : 'An error occurred',
+          variant: 'destructive'
+        });
         throw error;
       } finally {
         setIsLoading(false);

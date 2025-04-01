@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => ({
     target: 'es2015',
     chunkSizeWarningLimit: 800,
     ssr: false,
+    emptyOutDir: true,
     rollupOptions: {
       output: {
         manualChunks: {
