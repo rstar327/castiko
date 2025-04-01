@@ -13,4 +13,6 @@ export interface AuthContextType {
   login: (phoneNumber: string) => Promise<void>;
   logout: () => Promise<void>;
   signup: (phoneNumber: string) => Promise<void>;
+  verifyOTP: (otp: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
 }

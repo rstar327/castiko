@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/auth';
 import { Profile, dbToProfile } from '@/types/profile';
+import { useToast } from '@/hooks/use-toast';
 import { 
   User, Edit, MapPin, Calendar, Languages, 
   Instagram, Facebook, ExternalLink, Briefcase,
@@ -21,71 +22,26 @@ import ProfileLayout from '@/components/layouts/ProfileLayout';
 export default function MyProfile() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
-  // Fetch profile data
   const { data: profile, isLoading, error } = useQuery<Profile>({
     queryKey: ['my-profile', user?.id],
     queryFn: async () => {
-      if (!user?.id) {
-        throw new Error('No user ID found');
-      }
+      if (!user?.id) throw new Error('User not found');
 
-      try {
-        // Fetch profile data
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
 
-        if (error) {
-          console.error('Error fetching profile:', error);
-          throw error;
-        }
+      if (error) throw error;
+      if (!data) throw new Error('Profile not found');
 
-        if (!data) {
-          throw new Error('Profile not found');
-        }
-
-        // Use the utility function to transform database data to Profile type
-        return dbToProfile(data);
-      } catch (fetchError) {
-        console.error('Error in profile fetch:', fetchError);
-        
-        // Create a minimal profile with default values if we can't fetch the real one
-        if (user) {
-          return {
-            id: user.id,
-            username: user.id,
-            first_name: '',
-            last_name: '',
-            phone_number: '',
-            height: '',
-            location: '',
-            screenAgeMin: 0,
-            screenAgeMax: 0,
-            skills: [],
-            languages: [],
-            education: '',
-            introduction: '',
-            social: {},
-            isProfileComplete: false,
-            isProfilePublic: true,
-            profileImage: '',
-            photos: [],
-            whatsapp_link: '',
-            date_of_birth: null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          } as Profile;
-        }
-        
-        throw fetchError;
-      }
+      return dbToProfile(data);
     },
     enabled: !!user?.id,
-    refetchOnWindowFocus: false,
-    staleTime: 60000 // Only refetch after 1 minute
+    retry: 1
   });
 
   if (isLoading) {
@@ -97,24 +53,12 @@ export default function MyProfile() {
   }
 
   if (error) {
-    return (
-      <ProfileLayout activeTab="view">
-        <Card className="w-full max-w-3xl mx-auto">
-          <CardContent className="p-6 text-center">
-            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <User className="w-10 h-10 text-red-500" />
-            </div>
-            <h2 className="text-2xl font-bold mb-2">Profile Error</h2>
-            <p className="text-gray-600 mb-4">
-              {error instanceof Error ? error.message : 'Failed to load profile'}
-            </p>
-            <Button onClick={() => navigate('/profile/edit')}>
-              Create Your Profile
-            </Button>
-          </CardContent>
-        </Card>
-      </ProfileLayout>
-    );
+    toast({
+      title: 'Error loading profile',
+      description: error instanceof Error ? error.message : 'An error occurred',
+      variant: 'destructive'
+    });
+    return null;
   }
 
   if (!profile) {

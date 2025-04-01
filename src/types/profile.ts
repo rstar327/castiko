@@ -41,7 +41,7 @@ export interface Profile {
   date_of_birth: string | null;
 }
 
-export type DbProfile = {
+export interface DbProfile {
   id: string;
   first_name: string | null;
   last_name: string | null;
@@ -67,7 +67,7 @@ export type DbProfile = {
   username: string | null;
   whatsapp_link: string | null;
   date_of_birth: string | null;
-};
+}
 
 export const dbToProfile = (dbProfile: DbProfile): Profile => {
   return {
