@@ -116,7 +116,7 @@ function ensureString(value: unknown): string {
 
 interface FormInputProps extends React.ComponentPropsWithoutRef<typeof Input> {
   control?: Control<FormData>;
-  rules?: Omit<RegisterOptions<FormData>, "valueAsNumber" | "valueAsDate" | "setValueAs">;
+  rules?: Omit<RegisterOptions<FormData, Path<FormData>>, "valueAsNumber" | "valueAsDate" | "setValueAs">;
   defaultValue?: string;
   error?: string;
 }
@@ -141,6 +141,7 @@ function FormInput({
         name={name}
         control={control}
         defaultValue={defaultValue || ""}
+        rules={rules}
         render={({ field }) => (
           <Input
             id={name}
@@ -196,7 +197,7 @@ export function ControlledFormInput({
 }: {
   name: Path<FormData>;
   control: Control<FormData>;
-  rules?: Omit<RegisterOptions<FormData>, "valueAsNumber" | "valueAsDate" | "setValueAs">;
+  rules?: Omit<RegisterOptions<FormData, Path<FormData>>, "valueAsNumber" | "valueAsDate" | "setValueAs">;
   defaultValue?: string;
 } & Omit<FormInputProps, 'name'>) {
   return (

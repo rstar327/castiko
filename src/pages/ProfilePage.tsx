@@ -64,11 +64,11 @@ const ProfilePage = () => {
         }
 
         // Fetch profile data
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq(username ? 'username' : 'id', username || currentUser?.id)
-          .single();
+        const query = username 
+          ? supabase.from('profiles').select('*').eq('username', username)
+          : supabase.from('profiles').select('*').eq('id', currentUser?.id ?? '');
+
+        const { data, error } = await query.single();
 
         // Log the response
         console.log('Supabase response:', { data, error });
@@ -83,7 +83,60 @@ const ProfilePage = () => {
           throw new Error('Profile not found');
         }
 
-        const profileData = dbToProfile(data);
+        // Define the social type
+        type SocialData = {
+          facebook?: string | null;
+          instagram?: string | null;
+          imdb?: string | null;
+          website?: string | null;
+        };
+
+        // Define the database profile type
+        type DatabaseProfile = {
+          id: string;
+          first_name: string | null;
+          last_name: string | null;
+          phone_number: string | null;
+          height: string | null;
+          location: string | null;
+          screen_age_min: number | null;
+          screen_age_max: number | null;
+          skills: string | null;
+          languages: string | null;
+          education: string | null;
+          introduction: string | null;
+          social: SocialData | null;
+          is_profile_complete: boolean | null;
+          is_profile_public: boolean | null;
+          profile_image: string | null;
+          photos: string[] | null;
+          username: string | null;
+          whatsapp_link: string | null;
+          date_of_birth: string | null;
+        };
+
+        // Cast the data to DatabaseProfile type with proper type assertion
+        const dbProfile = data as unknown as DatabaseProfile;
+
+        // Transform database data to Profile type
+        const profileData = {
+          ...dbProfile,
+          screenAgeMin: dbProfile.screen_age_min ?? 0,
+          screenAgeMax: dbProfile.screen_age_max ?? 0,
+          isProfileComplete: dbProfile.is_profile_complete ?? false,
+          profileImage: dbProfile.profile_image ?? '',
+          isProfilePublic: dbProfile.is_profile_public ?? true,
+          date_of_birth: dbProfile.date_of_birth ?? null,
+          skills: typeof dbProfile.skills === 'string' ? dbProfile.skills.split(',') : [],
+          languages: typeof dbProfile.languages === 'string' ? dbProfile.languages.split(',') : [],
+          social: typeof dbProfile.social === 'object' && dbProfile.social !== null ? {
+            facebook: dbProfile.social.facebook ?? null,
+            instagram: dbProfile.social.instagram ?? null,
+            imdb: dbProfile.social.imdb ?? null,
+            website: dbProfile.social.website ?? null
+          } : null
+        } as unknown as Profile;
+
         setProfile(profileData);
         return profileData;
       } catch (error) {
@@ -220,7 +273,7 @@ const ProfilePage = () => {
   }
 
   // If profile is not public and viewer is not the owner, show restricted message
-  if (!profile.is_profile_public && (!currentUser || currentUser.id !== profile.id)) {
+  if (!profile.isProfilePublic && (!currentUser || currentUser.id !== profile.id)) {
     return (
       <>
         <Navbar />

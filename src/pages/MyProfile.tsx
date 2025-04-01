@@ -38,11 +38,51 @@ export default function MyProfile() {
       if (error) throw error;
       if (!data) throw new Error('Profile not found');
 
+      // Define the social type
+      type SocialData = {
+        facebook?: string | null;
+        instagram?: string | null;
+        imdb?: string | null;
+        website?: string | null;
+      };
+
+      // Define the database profile type
+      type DatabaseProfile = {
+        id: string;
+        first_name: string | null;
+        last_name: string | null;
+        phone_number: string | null;
+        height: string | null;
+        location: string | null;
+        screen_age_min: number | null;
+        screen_age_max: number | null;
+        skills: string | null;
+        languages: string | null;
+        education: string | null;
+        introduction: string | null;
+        social: SocialData | null;
+        is_profile_complete: boolean | null;
+        is_profile_public: boolean | null;
+        profile_image: string | null;
+        photos: string[] | null;
+        username: string | null;
+        whatsapp_link: string | null;
+        date_of_birth: string | null;
+      };
+
       // Ensure data has all required fields for DbProfile
       const profileData = {
         ...data,
         // Add missing fields if they don't exist
-        date_of_birth: data.date_of_birth || null
+        date_of_birth: ((data as unknown) as DatabaseProfile).date_of_birth ?? null,
+        skills: Array.isArray(data.skills) ? data.skills.join(',') : data.skills ?? null,
+        languages: Array.isArray(data.languages) ? data.languages.join(',') : data.languages ?? null,
+        social: typeof data.social === 'object' && data.social !== null ? {
+          facebook: (data.social as SocialData).facebook ?? null,
+          instagram: (data.social as SocialData).instagram ?? null,
+          imdb: (data.social as SocialData).imdb ?? null,
+          website: (data.social as SocialData).website ?? null
+        } : null
       };
 
       return dbToProfile(profileData);

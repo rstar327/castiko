@@ -48,13 +48,54 @@ export default function ProfileMedia() {
         throw new Error('Profile not found');
       }
 
+      // Define the social type
+      type SocialData = {
+        facebook?: string | null;
+        instagram?: string | null;
+        imdb?: string | null;
+        website?: string | null;
+      };
+
+      // Define the database profile type
+      type DatabaseProfile = {
+        id: string;
+        first_name: string | null;
+        last_name: string | null;
+        phone_number: string | null;
+        height: string | null;
+        location: string | null;
+        screen_age_min: number | null;
+        screen_age_max: number | null;
+        skills: string | null;
+        languages: string | null;
+        education: string | null;
+        introduction: string | null;
+        social: SocialData | null;
+        is_profile_complete: boolean | null;
+        is_profile_public: boolean | null;
+        profile_image: string | null;
+        photos: string[] | null;
+        username: string | null;
+        whatsapp_link: string | null;
+        date_of_birth: string | null;
+      };
+
+      // Transform database data to Profile type
       return {
         ...data,
         screenAgeMin: data.screen_age_min,
         screenAgeMax: data.screen_age_max,
         isProfileComplete: data.is_profile_complete,
         profileImage: data.profile_image,
-        is_profile_public: data.is_profile_public
+        isProfilePublic: data.is_profile_public,
+        skills: Array.isArray(data.skills) ? data.skills : (data.skills ? data.skills.split(',') : []),
+        languages: Array.isArray(data.languages) ? data.languages : (data.languages ? data.languages.split(',') : []),
+        social: typeof data.social === 'object' && data.social !== null ? {
+          facebook: (data.social as SocialData).facebook ?? null,
+          instagram: (data.social as SocialData).instagram ?? null,
+          imdb: (data.social as SocialData).imdb ?? null,
+          website: (data.social as SocialData).website ?? null
+        } : null
       } as Profile;
     },
     enabled: !!user?.id,
