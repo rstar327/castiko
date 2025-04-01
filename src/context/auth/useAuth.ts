@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { AuthContext } from './AuthProvider';
-import { AuthContextType } from './types';
+import { AuthContextType, UserProfile } from './types';
 
 // Default values to use when context is not available
 const defaultAuthValues: AuthContextType = {
@@ -13,6 +13,7 @@ const defaultAuthValues: AuthContextType = {
   signup: async (_: string) => { console.warn('Auth provider not initialized'); },
   loginWithGoogle: async () => { console.warn('Auth provider not initialized'); },
   verifyOTP: async (_: string) => { console.warn('Auth provider not initialized'); },
+  updateUser: async (_: Partial<UserProfile>) => { console.warn('Auth provider not initialized'); },
 };
 
 export const useAuth = (): AuthContextType => {

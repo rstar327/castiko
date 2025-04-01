@@ -16,6 +16,14 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Film, ImageIcon, Upload, Youtube } from 'lucide-react';
 
+// Define the social type for type checking
+type SocialData = {
+  facebook?: string | null;
+  instagram?: string | null;
+  imdb?: string | null;
+  website?: string | null;
+};
+
 export default function ProfileMedia() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -88,9 +96,13 @@ export default function ProfileMedia() {
         isProfileComplete: data.is_profile_complete ?? false,
         profileImage: data.profile_image ?? '',
         isProfilePublic: data.is_profile_public ?? true,
-        date_of_birth: data.date_of_birth ?? null,
-        skills: typeof data.skills === 'string' ? data.skills.split(',') : [],
-        languages: typeof data.languages === 'string' ? data.languages.split(',') : [],
+        date_of_birth: (data as any).date_of_birth ?? null,
+        skills: ((data as any).skills && typeof (data as any).skills === 'string') ? 
+                (data as any).skills.split(',') : 
+                Array.isArray((data as any).skills) ? (data as any).skills : [],
+        languages: ((data as any).languages && typeof (data as any).languages === 'string') ? 
+                  (data as any).languages.split(',') : 
+                  Array.isArray((data as any).languages) ? (data as any).languages : [],
         social: typeof data.social === 'object' && data.social !== null ? {
           facebook: (data.social as SocialData).facebook ?? null,
           instagram: (data.social as SocialData).instagram ?? null,

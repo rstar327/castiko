@@ -3,8 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/auth';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
-import { dbToProfile } from '@/types/profile';
+import { dbToProfile, DbProfile } from '@/types/profile';
 import { useToast } from '@/hooks/use-toast';
+
+// Define the social type for type checking
+type SocialData = {
+  facebook?: string | null;
+  instagram?: string | null;
+  imdb?: string | null;
+  website?: string | null;
+};
 
 export default function ProfileEditPage() {
   const { user } = useAuth();
@@ -27,7 +35,7 @@ export default function ProfileEditPage() {
       // Transform database data to Profile type
       const profileData = {
         ...data,
-        date_of_birth: data.date_of_birth ?? null,
+        date_of_birth: (data as any).date_of_birth ?? null,
         social: typeof data.social === 'object' && data.social !== null ? {
           facebook: (data.social as SocialData).facebook ?? null,
           instagram: (data.social as SocialData).instagram ?? null,
