@@ -38,7 +38,14 @@ export default function MyProfile() {
       if (error) throw error;
       if (!data) throw new Error('Profile not found');
 
-      return dbToProfile(data);
+      // Ensure data has all required fields for DbProfile
+      const profileData = {
+        ...data,
+        // Add missing fields if they don't exist
+        date_of_birth: data.date_of_birth || null
+      };
+
+      return dbToProfile(profileData);
     },
     enabled: !!user?.id,
     retry: 1

@@ -66,7 +66,7 @@ export interface DbProfile {
   photos: string[] | null;
   username: string | null;
   whatsapp_link: string | null;
-  date_of_birth: string | null;
+  date_of_birth?: string | null;
 }
 
 export const dbToProfile = (dbProfile: DbProfile): Profile => {

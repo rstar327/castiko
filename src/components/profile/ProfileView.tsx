@@ -26,6 +26,16 @@ function mapToDbProfile(data: any): DbProfile {
   } as DbProfile;
 }
 
+// Add proper type handling for setting the profile state
+// Create a function to ensure the data conforms to DbProfile
+function ensureDbProfile(data: any): DbProfile {
+  return {
+    ...data,
+    username: data.username || '',
+    date_of_birth: data.date_of_birth || null
+  };
+}
+
 export function ProfileView({ username }: ProfileViewProps) {
   const [profile, setProfile] = useState<DbProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,7 +55,7 @@ export function ProfileView({ username }: ProfileViewProps) {
         
         if (data) {
           // Use the mapping function to ensure type compatibility
-          setProfile(mapToDbProfile(data));
+          setProfile(ensureDbProfile(data));
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load profile');

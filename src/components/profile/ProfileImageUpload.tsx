@@ -13,7 +13,7 @@ interface ProfileImageUploadProps {
 
 export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileImageUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(currentImage || null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(currentImage ?? null);
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -94,7 +94,7 @@ export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileIma
         variant: 'destructive'
       });
       // Reset preview if upload fails
-      setPreviewUrl(currentImage);
+      setPreviewUrl(currentImage ?? null);
     } finally {
       setIsUploading(false);
     }

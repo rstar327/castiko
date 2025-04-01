@@ -108,13 +108,20 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
+// Type guard for string conversion
+function ensureString(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value);
+}
+
 interface FormInputProps extends React.ComponentPropsWithoutRef<typeof Input> {
   control?: Control<FormData>;
-  rules?: RegisterOptions;
+  rules?: Omit<RegisterOptions<FormData>, "valueAsNumber" | "valueAsDate" | "setValueAs">;
   defaultValue?: string;
   error?: string;
 }
 
+// Modified FormInput component with proper typing
 function FormInput({
   name,
   control,
@@ -122,28 +129,29 @@ function FormInput({
   defaultValue = "",
   error,
   ...props
-}: FormInputProps & { name: string }) {
+}: FormInputProps & { name: Path<FormData> }) {
+  if (!control) {
+    return <Input {...props} />;
+  }
+  
   return (
-    <FormController
-      name={name}
-      control={control}
-      defaultValue={defaultValue}
-      rules={rules}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{name}</FormLabel>
-          <FormControl>
-            <Input 
-              {...props}
-              {...field}
-              value={field.value || ""}
-              onChange={(e) => field.onChange(e.target.value)}
-            />
-          </FormControl>
-          {error && <FormMessage>{error}</FormMessage>}
-        </FormItem>
-      )}
-    />
+    <div className="space-y-2">
+      <Label htmlFor={name}>{name}</Label>
+      <FormController
+        name={name}
+        control={control}
+        defaultValue={defaultValue || ""}
+        render={({ field }) => (
+          <Input
+            id={name}
+            {...props}
+            {...field}
+            value={ensureString(field.value)}
+          />
+        )}
+      />
+      {error && <p className="text-sm text-red-500">{error}</p>}
+    </div>
   );
 }
 
@@ -155,7 +163,7 @@ interface FormTextareaProps extends React.ComponentPropsWithoutRef<typeof Textar
 const SafeFormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
   ({ error, className, value, onChange, ...props }, ref) => {
     // Convert null or undefined to empty string
-    const safeValue = value === null || value === undefined ? '' : value;
+    const safeValue = ensureString(value);
     
     return (
       <div className="relative">
@@ -176,10 +184,9 @@ const SafeFormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
 SafeFormInput.displayName = 'SafeFormInput';
 
 // Rename one of the FormInput definitions to avoid duplication
-// Change this line:
 const FormInputComponent = SafeFormInput;
 
-// Simplify the ControlledFormInput component with specific FieldValues type
+// Simplify the ControlledFormInput component with specific typing
 export function ControlledFormInput({
   name,
   control,
@@ -187,21 +194,21 @@ export function ControlledFormInput({
   defaultValue = '',
   ...props
 }: {
-  name: string;
+  name: Path<FormData>;
   control: Control<FormData>;
-  rules?: RegisterOptions;
+  rules?: Omit<RegisterOptions<FormData>, "valueAsNumber" | "valueAsDate" | "setValueAs">;
   defaultValue?: string;
 } & Omit<FormInputProps, 'name'>) {
   return (
     <FormController
-      name={name as keyof FormData}
+      name={name}
       control={control}
       rules={rules}
-      defaultValue={defaultValue}
+      defaultValue={defaultValue || ''}
       render={({ field, fieldState }) => (
         <FormInputComponent
           {...field}
-          value={field.value || ''}
+          value={ensureString(field.value)}
           error={fieldState.error?.message}
           {...props}
         />
@@ -286,21 +293,26 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({ profile, onSub
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-        first_name: profile.first_name || '',
-        last_name: profile.last_name || '',
-        phone_number: profile.phone_number || '',
-        height: profile.height || '',
-        location: profile.location || '',
-        screenAgeMin: profile.screenAgeMin,
-        screenAgeMax: profile.screenAgeMax,
-        skills: profile.skills.join(', '),
-        languages: profile.languages.join(', '),
-        education: profile.education || '',
-        introduction: profile.introduction || '',
-        social: profile.social || { instagram: '', facebook: '', imdb: '', website: '' },
-        whatsapp_link: profile.whatsapp_link || '',
-        isProfilePublic: profile.isProfilePublic,
-        date_of_birth: profile.date_of_birth || ''
+      first_name: profile.first_name || '',
+      last_name: profile.last_name || '',
+      phone_number: profile.phone_number || '',
+      height: profile.height || '',
+      location: profile.location || '',
+      screenAgeMin: profile.screenAgeMin,
+      screenAgeMax: profile.screenAgeMax,
+      skills: profile.skills.join(', '),
+      languages: profile.languages.join(', '),
+      education: profile.education || '',
+      introduction: profile.introduction || '',
+      social: profile.social || { 
+        instagram: '', 
+        facebook: '', 
+        imdb: '', 
+        website: '' 
+      },
+      whatsapp_link: profile.whatsapp_link || '',
+      isProfilePublic: profile.isProfilePublic,
+      date_of_birth: profile.date_of_birth || ''
     }
   });
 
@@ -325,8 +337,8 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({ profile, onSub
       {/* Form fields go here */}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? 'Saving...' : 'Save Changes'}
-          </Button>
-      </form>
+      </Button>
+    </form>
   );
 };
 

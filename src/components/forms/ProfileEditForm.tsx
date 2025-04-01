@@ -82,7 +82,22 @@ interface FormComponentProps {
   children: React.ReactNode;
 }
 
-const FormWrapper: React.FC<FormComponentProps> = ({ register, control, errors, children }) => {
+interface ExtendedFormComponentProps extends FormComponentProps {
+  watch?: any;
+  getValues?: any;
+  getFieldState?: any;
+  setError?: any;
+  clearErrors?: any;
+  setValue?: any;
+  trigger?: any;
+  formState?: any;
+  reset?: any;
+  resetField?: any;
+  setFocus?: any;
+  unregister?: any;
+}
+
+const FormWrapper: React.FC<ExtendedFormComponentProps> = ({ register, control, errors, children, ...rest }) => {
   return <>{children}</>;
 };
 
@@ -147,27 +162,27 @@ function ProfileEditFormComponent({ profile, onSubmit }: ProfileEditFormProps) {
   } = useForm<ProfileFormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      first_name: profile.first_name,
-      last_name: profile.last_name,
-      phone_number: profile.phone_number,
-      height: profile.height,
-      location: profile.location,
+      first_name: profile.first_name || '',
+      last_name: profile.last_name || '',
+      phone_number: profile.phone_number || '',
+      height: profile.height || '',
+      location: profile.location || '',
       screen_age_min: profile.screenAgeMin,
       screen_age_max: profile.screenAgeMax,
       skills: Array.isArray(profile.skills) ? profile.skills : [],
       languages: Array.isArray(profile.languages) ? profile.languages : [],
-      education: profile.education,
-      introduction: profile.introduction,
+      education: profile.education || '',
+      introduction: profile.introduction || '',
       social: profile.social || {
         facebook: "",
         instagram: "",
         imdb: "",
         website: ""
       },
-      whatsapp_link: profile.whatsapp_link || "",
+      whatsapp_link: profile.whatsapp_link || '',
       is_profile_complete: profile.isProfileComplete,
       is_profile_public: profile.isProfilePublic,
-      date_of_birth: profile.date_of_birth,
+      date_of_birth: profile.date_of_birth || '',
       photos: profile.photos || [],
       introduction_video: "",
       additional_videos: [],
@@ -198,22 +213,22 @@ function ProfileEditFormComponent({ profile, onSubmit }: ProfileEditFormProps) {
       const { error } = await supabase
         .from("profiles")
         .update({
-          first_name: data.first_name,
-          last_name: data.last_name,
-          phone_number: data.phone_number,
-          height: data.height,
-          location: data.location,
+          first_name: data.first_name || '',
+          last_name: data.last_name || '',
+          phone_number: data.phone_number || '',
+          height: data.height || '',
+          location: data.location || '',
           screen_age_min: data.screen_age_min,
           screen_age_max: data.screen_age_max,
           skills: Array.isArray(data.skills) ? data.skills : [],
           languages: Array.isArray(data.languages) ? data.languages : [],
-          education: data.education,
-          introduction: data.introduction,
-          social: data.social,
-          whatsapp_link: data.whatsapp_link,
+          education: data.education || '',
+          introduction: data.introduction || '',
+          social: data.social || {},
+          whatsapp_link: data.whatsapp_link || '',
           is_profile_complete: data.is_profile_complete,
           is_profile_public: data.is_profile_public,
-          date_of_birth: data.date_of_birth
+          date_of_birth: data.date_of_birth || ''
         })
         .eq("id", user.id);
 
