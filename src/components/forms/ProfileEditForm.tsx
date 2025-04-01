@@ -1,16 +1,8 @@
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, UseFormRegister, Control, FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
-import { Form } from "@/components/ui/form";
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -83,7 +75,17 @@ interface DatabaseProfileData {
   updated_at?: string | null;
 }
 
-// Form schema with string inputs for arrays
+interface FormComponentProps {
+  register: UseFormRegister<ProfileFormData>;
+  control: Control<ProfileFormData>;
+  errors: FieldErrors<ProfileFormData>;
+  children: React.ReactNode;
+}
+
+const FormWrapper: React.FC<FormComponentProps> = ({ register, control, errors, children }) => {
+  return <>{children}</>;
+};
+
 const formSchema = z.object({
   first_name: z.string().min(1, "First name is required"),
   last_name: z.string().min(1, "Last name is required"),
@@ -96,23 +98,28 @@ const formSchema = z.object({
   location: z.string().min(1, "Location is required"),
   screen_age_min: z.coerce.number().min(0).default(0),
   screen_age_max: z.coerce.number().min(0).default(0),
-  skills: z.string(),
-  languages: z.string(),
+  skills: z.array(z.string()).default([]),
+  languages: z.array(z.string()).default([]),
   education: z.string().min(1, "Education is required"),
-  introduction: z.string().optional().nullable().transform(val => val === null ? "" : val),
-  introduction_video: z.string().optional().nullable().transform(val => val === null ? "" : val),
+  introduction: z.string().default(""),
+  introduction_video: z.string().default(""),
   additional_videos: z.array(z.object({
     platform: z.enum(['youtube', 'instagram']),
     url: z.string()
   })).default([]),
   social: z.object({
-    instagram: z.string().optional().nullable().transform(val => val === null ? "" : val),
-    facebook: z.string().optional().nullable().transform(val => val === null ? "" : val),
-    imdb: z.string().optional().nullable().transform(val => val === null ? "" : val),
-    website: z.string().optional().nullable().transform(val => val === null ? "" : val)
-  }).nullable().default({}),
-  whatsapp_link: z.string().optional().nullable().transform(val => val === null ? "" : val),
-  profile_image: z.string().optional().nullable().transform(val => val === null ? "" : val),
+    instagram: z.string().default(""),
+    facebook: z.string().default(""),
+    imdb: z.string().default(""),
+    website: z.string().default("")
+  }).default({
+    instagram: "",
+    facebook: "",
+    imdb: "",
+    website: ""
+  }),
+  whatsapp_link: z.string().default(""),
+  profile_image: z.string().default(""),
   photos: z.array(z.string()).default([]),
   is_profile_public: z.boolean().default(true),
   is_profile_complete: z.boolean().default(false),
@@ -125,7 +132,6 @@ interface ProfileEditFormProps {
   onSubmit: (data: ProfileFormData) => Promise<void>;
 }
 
-// Create the component with both default and named exports
 function ProfileEditFormComponent({ profile, onSubmit }: ProfileEditFormProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -148,15 +154,24 @@ function ProfileEditFormComponent({ profile, onSubmit }: ProfileEditFormProps) {
       location: profile.location,
       screen_age_min: profile.screenAgeMin,
       screen_age_max: profile.screenAgeMax,
-      skills: Array.isArray(profile.skills) ? profile.skills.join(", ") : "",
-      languages: Array.isArray(profile.languages) ? profile.languages.join(", ") : "",
+      skills: Array.isArray(profile.skills) ? profile.skills : [],
+      languages: Array.isArray(profile.languages) ? profile.languages : [],
       education: profile.education,
       introduction: profile.introduction,
-      social: profile.social as any,
-      whatsapp_link: profile.whatsapp_link,
+      social: profile.social || {
+        facebook: "",
+        instagram: "",
+        imdb: "",
+        website: ""
+      },
+      whatsapp_link: profile.whatsapp_link || "",
       is_profile_complete: profile.isProfileComplete,
       is_profile_public: profile.isProfilePublic,
       date_of_birth: profile.date_of_birth,
+      photos: profile.photos || [],
+      introduction_video: "",
+      additional_videos: [],
+      profile_image: profile.profileImage || ""
     }
   });
 
@@ -214,18 +229,20 @@ function ProfileEditFormComponent({ profile, onSubmit }: ProfileEditFormProps) {
   }, [watchedFields]);
 
   return (
-    <Form {...{ register, control, errors }}>
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
-        {/* Form fields go here */}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full px-4 py-2 text-white bg-primary rounded hover:bg-primary/90 disabled:opacity-50"
-        >
-          {isSubmitting ? "Saving..." : "Save Profile"}
-        </button>
-      </form>
-    </Form>
+    <div>
+      <FormWrapper register={register} control={control} errors={errors}>
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+          {/* Form fields go here */}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full px-4 py-2 text-white bg-primary rounded hover:bg-primary/90 disabled:opacity-50"
+          >
+            {isSubmitting ? "Saving..." : "Save Profile"}
+          </button>
+        </form>
+      </FormWrapper>
+    </div>
   );
 }
 

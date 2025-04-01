@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { UserProfile } from './types';
 
@@ -16,13 +15,18 @@ export const fetchUserProfile = async (userId: string): Promise<UserProfile | nu
     }
     
     if (data) {
-      return {
+      const profile: UserProfile = {
         id: data.id,
         phoneNumber: data.phone_number || '',
-        firstName: data.first_name,
-        lastName: data.last_name,
-        isProfilePublic: data.is_profile_public,
+        email: '',
+        app_metadata: {},
+        user_metadata: {},
+        aud: '',
+        created_at: '',
+        isProfilePublic: data.is_profile_public || false
       };
+      
+      return profile;
     }
     
     return null;
@@ -36,8 +40,7 @@ export const updateUserProfile = async (userId: string, data: Partial<UserProfil
   const { error } = await supabase
     .from('profiles')
     .update({
-      first_name: data.firstName,
-      last_name: data.lastName,
+      phone_number: data.phoneNumber,
       is_profile_public: data.isProfilePublic,
       updated_at: new Date().toISOString(),
     })

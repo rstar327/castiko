@@ -19,26 +19,26 @@ export interface Profile {
   last_name: string;
   phone_number: string;
   height: string;
-  location: string | null;
+  location: string;
   screenAgeMin: number;
   screenAgeMax: number;
   skills: string[];
   languages: string[];
   education: string;
-  introduction: string | null;
+  introduction: string;
   social: {
-    facebook?: string | null;
-    instagram?: string | null;
-    imdb?: string | null;
-    website?: string | null;
-  } | null;
+    facebook: string;
+    instagram: string;
+    imdb: string;
+    website: string;
+  };
   isProfileComplete: boolean;
   isProfilePublic: boolean;
-  profileImage: string | null;
+  profileImage: string;
   photos: string[];
   username: string;
-  whatsapp_link: string | null;
-  date_of_birth: string | null;
+  whatsapp_link: string;
+  date_of_birth: string;
 }
 
 export interface DbProfile {
@@ -50,8 +50,8 @@ export interface DbProfile {
   location: string | null;
   screen_age_min: number | null;
   screen_age_max: number | null;
-  skills: string;
-  languages: string;
+  skills: string | null;
+  languages: string | null;
   education: string | null;
   introduction: string | null;
   social: {
@@ -76,21 +76,26 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
     last_name: dbProfile.last_name || '',
     phone_number: dbProfile.phone_number || '',
     height: dbProfile.height || '',
-    location: dbProfile.location,
+    location: dbProfile.location || '',
     screenAgeMin: dbProfile.screen_age_min || 0,
     screenAgeMax: dbProfile.screen_age_max || 0,
     skills: dbProfile.skills ? dbProfile.skills.split(',').map(s => s.trim()) : [],
     languages: dbProfile.languages ? dbProfile.languages.split(',').map(l => l.trim()) : [],
     education: dbProfile.education || '',
-    introduction: dbProfile.introduction,
-    social: dbProfile.social,
+    introduction: dbProfile.introduction || '',
+    social: {
+      facebook: dbProfile.social?.facebook || '',
+      instagram: dbProfile.social?.instagram || '',
+      imdb: dbProfile.social?.imdb || '',
+      website: dbProfile.social?.website || ''
+    },
     isProfileComplete: dbProfile.is_profile_complete || false,
     isProfilePublic: dbProfile.is_profile_public || false,
-    profileImage: dbProfile.profile_image,
+    profileImage: dbProfile.profile_image || '',
     photos: dbProfile.photos || [],
     username: dbProfile.username || '',
-    whatsapp_link: dbProfile.whatsapp_link,
-    date_of_birth: dbProfile.date_of_birth
+    whatsapp_link: dbProfile.whatsapp_link || '',
+    date_of_birth: dbProfile.date_of_birth || ''
   };
 };
 

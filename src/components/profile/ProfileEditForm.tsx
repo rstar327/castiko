@@ -1,5 +1,5 @@
 import React from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller as FormController, Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useNavigate } from 'react-router-dom';
@@ -16,6 +16,7 @@ import { Profile, SocialLinks, dbToProfile } from '@/types/profile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Database } from '@/integrations/supabase/types';
 import { RegisterOptions, FieldValues, Path } from 'react-hook-form';
+import { FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 
 // Define global window types first
 declare global {
@@ -108,7 +109,43 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 interface FormInputProps extends React.ComponentPropsWithoutRef<typeof Input> {
+  name: string;
+  control: Control;
+  rules?: RegisterOptions;
+  defaultValue?: string;
   error?: string;
+}
+
+function FormInput({
+  name,
+  control,
+  rules,
+  defaultValue = "",
+  error,
+  ...props
+}: FormInputProps) {
+  return (
+    <FormController
+      name={name}
+      control={control}
+      defaultValue={defaultValue}
+      rules={rules}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{name}</FormLabel>
+          <FormControl>
+            <Input 
+              {...props}
+              {...field}
+              value={field.value || ""}
+              onChange={(e) => field.onChange(e.target.value)}
+            />
+          </FormControl>
+          {error && <FormMessage>{error}</FormMessage>}
+        </FormItem>
+      )}
+    />
+  );
 }
 
 interface FormTextareaProps extends React.ComponentPropsWithoutRef<typeof Textarea> {
@@ -151,12 +188,12 @@ export function ControlledFormInput({
   ...props
 }: {
   name: string;
-  control: Controller<FormData>;
+  control: FormController<FormData>;
   rules?: RegisterOptions;
   defaultValue?: string;
 } & Omit<FormInputProps, 'name'>) {
   return (
-    <Controller
+    <FormController
       name={name as keyof FormData}
       control={control}
       rules={rules}
@@ -249,16 +286,16 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({ profile, onSub
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      first_name: profile.first_name || '',
-      last_name: profile.last_name || '',
-      phone_number: profile.phone_number || '',
-      height: profile.height || '',
+        first_name: profile.first_name || '',
+        last_name: profile.last_name || '',
+        phone_number: profile.phone_number || '',
+        height: profile.height || '',
       location: profile.location,
       screenAgeMin: profile.screenAgeMin,
       screenAgeMax: profile.screenAgeMax,
       skills: profile.skills.join(', '),
       languages: profile.languages.join(', '),
-      education: profile.education || '',
+        education: profile.education || '',
       introduction: profile.introduction,
       social: profile.social,
       whatsapp_link: profile.whatsapp_link,
@@ -288,8 +325,8 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({ profile, onSub
       {/* Form fields go here */}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? 'Saving...' : 'Save Changes'}
-      </Button>
-    </form>
+          </Button>
+      </form>
   );
 };
 

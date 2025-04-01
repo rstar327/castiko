@@ -124,20 +124,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const handleVerifyOTP = async (otp: string): Promise<boolean> => {
+  const handleVerifyOTP = async (otp: string): Promise<void> => {
     setIsLoading(true);
     try {
-      const success = await verifyPhoneOTP(otp);
-      
-      if (!success) {
-        toast({
-          title: "Verification Failed",
-          description: "Invalid OTP. Please try again.",
-          variant: "destructive",
-        });
-      }
-      
-      return success;
+      await verifyPhoneOTP(otp);
     } catch (error) {
       console.error('OTP verification error:', error);
       
@@ -147,7 +137,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         variant: "destructive",
       });
       
-      return false;
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -222,19 +212,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const value = {
+  const contextValue: AuthContextType = {
     user,
-    session,
-    isAuthenticated,
+    isAuthenticated: !!user,
     isLoading,
+    error: null,
     login: handleLogin,
     verifyOTP: handleVerifyOTP,
     loginWithGoogle: handleLoginWithGoogle,
     logout: handleLogout,
+    signup: handleLogin,
     updateUser: handleUpdateUser,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };
 
 export function useAuth() {

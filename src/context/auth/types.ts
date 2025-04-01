@@ -3,6 +3,7 @@ import { User } from '@supabase/supabase-js';
 export interface UserProfile extends Omit<User, 'phone'> {
   phoneNumber?: string;
   error?: Error | null;
+  isProfilePublic?: boolean;
 }
 
 export interface AuthContextType {

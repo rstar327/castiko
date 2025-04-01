@@ -5,14 +5,14 @@ import { AuthContextType } from './types';
 // Default values to use when context is not available
 const defaultAuthValues: AuthContextType = {
   user: null,
-  session: null,
   isLoading: false,
   isAuthenticated: false,
-  login: async () => { console.warn('Auth provider not initialized'); return false; },
+  error: null,
+  login: async (_: string) => { console.warn('Auth provider not initialized'); },
   logout: async () => { console.warn('Auth provider not initialized'); },
-  loginWithGoogle: async () => { console.warn('Auth provider not initialized'); return false; },
-  verifyOTP: async () => { console.warn('Auth provider not initialized'); return false; },
-  updateProfile: async () => { console.warn('Auth provider not initialized'); return null; },
+  signup: async (_: string) => { console.warn('Auth provider not initialized'); },
+  loginWithGoogle: async () => { console.warn('Auth provider not initialized'); },
+  verifyOTP: async (_: string) => { console.warn('Auth provider not initialized'); },
 };
 
 export const useAuth = (): AuthContextType => {

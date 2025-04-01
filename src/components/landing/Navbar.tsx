@@ -79,8 +79,8 @@ export default function Navbar() {
         <div className="flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="text-2xl font-bold text-primary">
-            Castiko
-          </Link>
+              Castiko
+            </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-6">
@@ -92,7 +92,7 @@ export default function Navbar() {
             {isLoading ? (
               <div className="animate-pulse bg-gray-200 w-24 h-8 rounded"></div>
             ) : isAuthenticated ? (
-              <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-4">
                 {/* Notifications */}
                 <Link to="/notifications" className="text-gray-600 hover:text-gray-900 relative">
                   <Bell className="h-5 w-5" />
@@ -116,8 +116,8 @@ export default function Navbar() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => navigate('/dashboard')}>
                       Dashboard
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} className="text-red-600">
                       <LogOut className="h-4 w-4 mr-2" />
                       Logout
@@ -140,7 +140,7 @@ export default function Navbar() {
           {/* Mobile Menu Button */}
           <div className="md:hidden">
             <Button variant="ghost" size="sm" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-              <Menu className="h-6 w-6" />
+                <Menu className="h-6 w-6" />
             </Button>
           </div>
         </div>

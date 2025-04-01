@@ -93,10 +93,10 @@ export default function NotificationsPage() {
       if (error) setError(null);
       
       const { data, error: fetchError } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
+          .from("notifications")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
 
       if (fetchError) {
         throw fetchError;
@@ -131,7 +131,7 @@ export default function NotificationsPage() {
         
         // Only show toast once, not continuously, unless we're retrying
         if (!hasShownErrorToast.current || isRetrying) {
-          toast.error("Failed to load notifications");
+        toast.error("Failed to load notifications");
           hasShownErrorToast.current = true;
         }
         
@@ -139,7 +139,7 @@ export default function NotificationsPage() {
           setIsRetrying(false);
         }
       }
-    } finally {
+      } finally {
       // Only update state if the component is still mounted
       if (isMounted.current) {
         debouncedSetLoading(false);
@@ -245,16 +245,16 @@ export default function NotificationsPage() {
 
       // Only update state if the component is still mounted
       if (isMounted.current) {
-        setNotifications(prev =>
-          prev.map(n =>
-            n.id === notificationId ? { ...n, read: true } : n
-          )
-        );
+      setNotifications(prev =>
+        prev.map(n =>
+          n.id === notificationId ? { ...n, read: true } : n
+        )
+      );
       }
     } catch (error) {
       console.error("Error marking notification as read:", error);
       if (isMounted.current) {
-        toast.error("Failed to update notification");
+      toast.error("Failed to update notification");
       }
     }
   }, [user?.id]);
@@ -305,33 +305,33 @@ export default function NotificationsPage() {
   // Memoize notification list to prevent unnecessary re-renders
   const notificationsList = useMemo(() => {
     return notifications.map((notification) => (
-      <div
-        key={notification.id}
-        className={cn(
+                <div
+                  key={notification.id}
+                  className={cn(
           'bg-white rounded-lg shadow p-4',
           cssTransitionStyles.notification,
-          !notification.read && 'bg-blue-50'
-        )}
-      >
-        <div className="flex items-start gap-4">
-          {getNotificationIcon(notification.type)}
-          <div className="flex-1">
-            <h3 className="font-semibold text-gray-900">{notification.title}</h3>
-            <p className="text-gray-600 mt-1">{notification.message}</p>
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-sm text-gray-500">
-                {new Date(notification.created_at).toLocaleDateString()}
-              </span>
-              {!notification.read && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => markAsRead(notification.id)}
+                    !notification.read && 'bg-blue-50'
+                  )}
                 >
-                  Mark as read
-                </Button>
-              )}
-            </div>
+                  <div className="flex items-start gap-4">
+          {getNotificationIcon(notification.type)}
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-gray-900">{notification.title}</h3>
+                      <p className="text-gray-600 mt-1">{notification.message}</p>
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="text-sm text-gray-500">
+                          {new Date(notification.created_at).toLocaleDateString()}
+                        </span>
+                        {!notification.read && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => markAsRead(notification.id)}
+                          >
+                            Mark as read
+                          </Button>
+                        )}
+                      </div>
           </div>
         </div>
       </div>
@@ -349,10 +349,10 @@ export default function NotificationsPage() {
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-1/4" />
                 <Skeleton className="h-4 w-3/4" />
-              </div>
-            </div>
-          </div>
-        ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
       </div>
     );
   }, []);

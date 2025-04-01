@@ -34,12 +34,17 @@ export function useAuthState() {
         // Even if profile fetch fails, keep the user authenticated with basic session data
         const profile = await updateUserProfile(currentSession);
         
-        // Create a basic profile from session data
+        // Create a basic profile from session data that matches the UserProfile interface
         const basicProfile: UserProfile = {
           id: currentSession.user.id,
           email: currentSession.user.email || '',
-          firstName: currentSession.user.user_metadata?.firstName || '',
-          lastName: currentSession.user.user_metadata?.lastName || '',
+          phoneNumber: currentSession.user.phone || '',
+          isProfilePublic: false,
+          // Add required properties from User type
+          app_metadata: currentSession.user.app_metadata,
+          user_metadata: currentSession.user.user_metadata,
+          aud: currentSession.user.aud,
+          created_at: currentSession.user.created_at,
           // Other fields will be populated if profile is fetched
           ...profile
         };

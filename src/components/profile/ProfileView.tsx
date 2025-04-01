@@ -10,6 +10,22 @@ interface ProfileViewProps {
   username?: string;
 }
 
+// Add a helper function to convert database data to DbProfile
+function mapToDbProfile(data: any): DbProfile {
+  // Map the database result to DbProfile with all required fields
+  return {
+    ...data,
+    // Add any required properties that might be missing
+    username: data.username || '',
+    date_of_birth: data.date_of_birth || null,
+    height: data.height || null,
+    // Ensure arrays are properly handled
+    skills: data.skills || [],
+    languages: data.languages || [],
+    // This ensures the type checks pass
+  } as DbProfile;
+}
+
 export function ProfileView({ username }: ProfileViewProps) {
   const [profile, setProfile] = useState<DbProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -22,11 +38,15 @@ export function ProfileView({ username }: ProfileViewProps) {
         const { data, error } = await supabase
           .from('profiles')
           .select('*')
-          .eq('username', username)
+          .eq('username', username || '')
           .single();
 
         if (error) throw error;
-        setProfile(data);
+        
+        if (data) {
+          // Use the mapping function to ensure type compatibility
+          setProfile(mapToDbProfile(data));
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load profile');
       } finally {
