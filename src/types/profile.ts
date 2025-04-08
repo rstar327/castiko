@@ -31,6 +31,7 @@ export interface Profile {
     instagram: string;
     imdb: string;
     website: string;
+    date_of_birth: string;
   };
   isProfileComplete: boolean;
   isProfilePublic: boolean;
@@ -52,24 +53,28 @@ export interface DbProfile {
   screen_age_max: number | null;
   skills: string | null;
   languages: string | null;
-  education: string | null;
-  introduction: string | null;
   social: {
     facebook?: string | null;
     instagram?: string | null;
     imdb?: string | null;
     website?: string | null;
+    date_of_birth?: string | null;
+    education?: string | null;
+    introduction?: string | null;
+    introduction_video?: string | null;
   } | null;
-  is_profile_complete: boolean | null;
   is_profile_public: boolean | null;
   profile_image: string | null;
   photos: string[] | null;
   username: string | null;
   whatsapp_link: string | null;
-  date_of_birth?: string | null;
+  updated_at?: string | null;
 }
 
 export const dbToProfile = (dbProfile: DbProfile): Profile => {
+  // Extract date_of_birth from social object for backward compatibility
+  const dateOfBirth = dbProfile.social?.date_of_birth || '';
+  
   return {
     id: dbProfile.id,
     first_name: dbProfile.first_name || '',
@@ -81,25 +86,58 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
     screenAgeMax: dbProfile.screen_age_max || 0,
     skills: dbProfile.skills ? dbProfile.skills.split(',').map(s => s.trim()) : [],
     languages: dbProfile.languages ? dbProfile.languages.split(',').map(l => l.trim()) : [],
-    education: dbProfile.education || '',
-    introduction: dbProfile.introduction || '',
+    education: dbProfile.social?.education || '',
+    introduction: dbProfile.social?.introduction || '',
     social: {
       facebook: dbProfile.social?.facebook || '',
       instagram: dbProfile.social?.instagram || '',
       imdb: dbProfile.social?.imdb || '',
-      website: dbProfile.social?.website || ''
+      website: dbProfile.social?.website || '',
+      date_of_birth: dateOfBirth
     },
-    isProfileComplete: dbProfile.is_profile_complete || false,
+    isProfileComplete: false, // Default since field doesn't exist
     isProfilePublic: dbProfile.is_profile_public || false,
     profileImage: dbProfile.profile_image || '',
     photos: dbProfile.photos || [],
     username: dbProfile.username || '',
     whatsapp_link: dbProfile.whatsapp_link || '',
-    date_of_birth: dbProfile.date_of_birth || ''
+    date_of_birth: dateOfBirth // For backward compatibility
   };
 };
 
-export type ProfileFormData = Omit<Profile, 'id' | 'created_at'>;
+export type ProfileFormData = {
+  id?: string;
+  first_name: string;
+  last_name: string;
+  phone_number: string;
+  height: string;
+  location: string;
+  screenAgeMin: number;
+  screenAgeMax: number;
+  skills: string[];
+  languages: string[];
+  education: string;
+  introduction: string;
+  social: {
+    facebook: string;
+    instagram: string;
+    imdb: string;
+    website: string;
+    date_of_birth: string;
+  };
+  isProfileComplete: boolean;
+  isProfilePublic: boolean;
+  profileImage: string;
+  photos: string[];
+  username?: string;
+  whatsapp_link: string;
+  introduction_video: string;
+  additional_videos: Array<{
+    platform: 'youtube' | 'instagram';
+    url: string;
+  }>;
+  profile_image: string;
+};
 
 export const REQUIRED_PROFILE_FIELDS: (keyof ProfileFormData)[] = [
   'first_name',

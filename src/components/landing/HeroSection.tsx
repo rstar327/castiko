@@ -52,7 +52,7 @@ const HeroSection = () => {
             className="text-base sm:text-lg md:text-xl text-gray-600 mb-8 md:mb-10 max-w-2xl md:mx-auto"
             variants={fadeIn}
           >
-            Create a stunning online portfolio, showcase your best work, and share it with casting directors and agencies in seconds.
+            Create a stunning online portfolio, showcase your best work, and share it in seconds
           </motion.p>
           
           <motion.div 

@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Bell, User, Menu, ChevronDown, LogOut } from 'lucide-react';
+import { User, Menu, ChevronDown, LogOut } from 'lucide-react';
 
 export default function Navbar() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -93,14 +93,6 @@ export default function Navbar() {
               <div className="animate-pulse bg-gray-200 w-24 h-8 rounded"></div>
             ) : isAuthenticated ? (
           <div className="flex items-center space-x-4">
-                {/* Notifications */}
-                <Link to="/notifications" className="text-gray-600 hover:text-gray-900 relative">
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
-                    3
-                  </span>
-                </Link>
-
                 {/* User Menu Dropdown */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

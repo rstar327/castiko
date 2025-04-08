@@ -19,6 +19,39 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useFetchProfile } from "@/hooks/use-fetch-profile";
+
+// Define the needed types
+type SocialData = {
+  facebook?: string | null;
+  instagram?: string | null;
+  imdb?: string | null;
+  website?: string | null;
+};
+
+// Define the database profile type
+type DatabaseProfile = {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  phone_number: string | null;
+  height: string | null;
+  location: string | null;
+  screen_age_min: number | null;
+  screen_age_max: number | null;
+  skills: string | null;
+  languages: string | null;
+  education: string | null;
+  introduction: string | null;
+  social: SocialData | null;
+  is_profile_complete: boolean | null;
+  is_profile_public: boolean | null;
+  profile_image: string | null;
+  photos: string[] | null;
+  username: string | null;
+  whatsapp_link: string | null;
+  date_of_birth: string | null;
+};
 
 const ProfilePage = () => {
   const { username } = useParams<{ username?: string }>();
@@ -51,94 +84,86 @@ const ProfilePage = () => {
     }
   }, [username, isAuthenticated, currentUser, hasProfile, navigate]);
 
+  // Add this hook near the top of the component
+  const currentUserProfile = useFetchProfile(currentUser?.id, {
+    enabled: !!currentUser?.id && !username,
+    staleTime: 300000 // 5 minutes
+  });
+
   // Fetch profile data
-  const { data: profileData, isLoading: fetchingProfile, error, refetch } = useQuery<Profile>({
-    queryKey: ['profile', username, currentUser?.id],
+  const { data: profileData, isLoading: fetchingProfile } = useQuery<Profile>({
+    queryKey: ['profile', username],
     queryFn: async () => {
-      console.log('Fetching profile for:', { username, userId: currentUser?.id });
+      console.log('Fetching profile for username:', username);
       
       try {
-        // If no username and no current user, throw error
-        if (!username && !currentUser?.id) {
+        // If no username, use current user profile
+        if (!username && currentUserProfile.data) {
+          return currentUserProfile.data;
+        }
+
+        if (!username) {
           throw new Error('No profile identifier provided');
         }
 
-        // Fetch profile data
-        const query = username 
-          ? supabase.from('profiles').select('*').eq('username', username)
-          : supabase.from('profiles').select('*').eq('id', currentUser?.id ?? '');
+        // Fetch profile data with retry logic
+        let attempts = 0;
+        const maxAttempts = 3;
+        
+        while (attempts < maxAttempts) {
+          try {
+            const { data, error } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('username', username)
+              .single();
 
-        const { data, error } = await query.single();
+            if (error) {
+              if (error.code.includes('INSUFFICIENT_RESOURCES') || 
+                  error.code.includes('NETWORK')) {
+                attempts++;
+                if (attempts >= maxAttempts) throw error;
+                // Wait with backoff
+                await new Promise(r => setTimeout(r, Math.min(500 * attempts, 2000)));
+                continue;
+              }
+              throw error;
+            }
 
-        // Log the response
-        console.log('Supabase response:', { data, error });
+            if (!data) {
+              throw new Error('Profile not found');
+            }
 
-        if (error) {
-          console.error('Supabase error:', error);
-          throw error;
+            // Transform and return the data
+            const dbProfile = data as unknown as DatabaseProfile;
+            const profile = {
+              ...dbProfile,
+              screenAgeMin: dbProfile.screen_age_min ?? 0,
+              screenAgeMax: dbProfile.screen_age_max ?? 0,
+              isProfileComplete: dbProfile.is_profile_complete ?? false,
+              profileImage: dbProfile.profile_image ?? '',
+              isProfilePublic: dbProfile.is_profile_public ?? true,
+              date_of_birth: dbProfile.date_of_birth ?? null,
+              skills: typeof dbProfile.skills === 'string' ? dbProfile.skills.split(',') : [],
+              languages: typeof dbProfile.languages === 'string' ? dbProfile.languages.split(',') : [],
+              social: typeof dbProfile.social === 'object' && dbProfile.social !== null ? {
+                facebook: dbProfile.social.facebook ?? null,
+                instagram: dbProfile.social.instagram ?? null,
+                imdb: dbProfile.social.imdb ?? null,
+                website: dbProfile.social.website ?? null
+              } : null
+            } as unknown as Profile;
+
+            setProfile(profile);
+            return profile;
+          } catch (error) {
+            attempts++;
+            if (attempts >= maxAttempts) throw error;
+            await new Promise(r => setTimeout(r, Math.min(500 * attempts, 2000)));
+          }
         }
-
-        if (!data) {
-          console.error('No profile found');
-          throw new Error('Profile not found');
-        }
-
-        // Define the social type
-        type SocialData = {
-          facebook?: string | null;
-          instagram?: string | null;
-          imdb?: string | null;
-          website?: string | null;
-        };
-
-        // Define the database profile type
-        type DatabaseProfile = {
-          id: string;
-          first_name: string | null;
-          last_name: string | null;
-          phone_number: string | null;
-          height: string | null;
-          location: string | null;
-          screen_age_min: number | null;
-          screen_age_max: number | null;
-          skills: string | null;
-          languages: string | null;
-          education: string | null;
-          introduction: string | null;
-          social: SocialData | null;
-          is_profile_complete: boolean | null;
-          is_profile_public: boolean | null;
-          profile_image: string | null;
-          photos: string[] | null;
-          username: string | null;
-          whatsapp_link: string | null;
-          date_of_birth: string | null;
-        };
-
-        // Cast the data to DatabaseProfile type with proper type assertion
-        const dbProfile = data as unknown as DatabaseProfile;
-
-        // Transform database data to Profile type
-        const profileData = {
-          ...dbProfile,
-          screenAgeMin: dbProfile.screen_age_min ?? 0,
-          screenAgeMax: dbProfile.screen_age_max ?? 0,
-          isProfileComplete: dbProfile.is_profile_complete ?? false,
-          profileImage: dbProfile.profile_image ?? '',
-          isProfilePublic: dbProfile.is_profile_public ?? true,
-          date_of_birth: dbProfile.date_of_birth ?? null,
-          skills: typeof dbProfile.skills === 'string' ? dbProfile.skills.split(',') : [],
-          languages: typeof dbProfile.languages === 'string' ? dbProfile.languages.split(',') : [],
-          social: typeof dbProfile.social === 'object' && dbProfile.social !== null ? {
-            facebook: dbProfile.social.facebook ?? null,
-            instagram: dbProfile.social.instagram ?? null,
-            imdb: dbProfile.social.imdb ?? null,
-            website: dbProfile.social.website ?? null
-          } : null
-        } as unknown as Profile;
-
-        setProfile(profileData);
-        return profileData;
+        
+        throw new Error('Failed to fetch profile after multiple attempts');
       } catch (error) {
         console.error('Profile fetch error:', error);
         toast({
@@ -151,40 +176,44 @@ const ProfilePage = () => {
         setIsLoading(false);
       }
     },
-    enabled: !!(username || currentUser?.id),
-    staleTime: 1000 * 30, // Cache for 30 seconds (reduced from 5 minutes)
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true
+    enabled: !!username,
+    staleTime: 300000, // Cache for 5 minutes
+    refetchOnWindowFocus: false,
+    retry: false // We handle retries manually
   });
 
   // Refresh profile data when navigating to this page
   React.useEffect(() => {
     console.log('Profile page mounted - forcing data refresh');
     
-    // Force immediate refetch
-    refetch().then(result => {
-      console.log('Profile data refreshed:', result.data);
-    }).catch(err => {
-      console.error('Error refreshing profile data:', err);
-    });
-    
-    // Also check for Supabase session and user data
-    supabase.auth.getSession().then(({ data }) => {
-      console.log('Current session:', data.session);
-    });
-    
-    // Set up polling to continuously check for updates
-    const intervalId = setInterval(() => {
-      console.log('Polling for profile updates');
-      refetch({ cancelRefetch: false });
-    }, 2000);
-    
-    return () => {
-      console.log('Cleaning up profile page');
-      clearInterval(intervalId);
-    };
-  }, [refetch]);
+    if (username) {
+      // Force immediate refetch for username profiles
+      const refetch = async () => {
+        try {
+          await profileData?.refetch();
+          console.log('Profile data refreshed');
+        } catch (err) {
+          console.error('Error refreshing profile data:', err);
+        }
+      };
+      
+      refetch();
+      
+      // Also set up polling for profile updates
+      const intervalId = setInterval(() => {
+        console.log('Polling for profile updates');
+        profileData?.refetch({ cancelRefetch: false });
+      }, 5000); // Poll every 5 seconds
+      
+      return () => {
+        console.log('Cleaning up profile page');
+        clearInterval(intervalId);
+      };
+    } else if (currentUser?.id) {
+      // For current user profiles, refresh less frequently
+      currentUserProfile.refetch();
+    }
+  }, [username, currentUser?.id, profileData, currentUserProfile]);
 
   // Log the profile data in the component
   React.useEffect(() => {
@@ -216,7 +245,7 @@ const ProfilePage = () => {
   }
 
   // Error state
-  if (error) {
+  if (profileData.error) {
     return (
       <>
         <Navbar />
@@ -227,7 +256,7 @@ const ProfilePage = () => {
             </div>
             <h1 className="text-2xl font-bold text-gray-900">Profile Not Found</h1>
             <p className="text-gray-600 text-lg">
-              {error instanceof Error ? error.message : 'Failed to load profile'}
+              {profileData.error instanceof Error ? profileData.error.message : 'Failed to load profile'}
             </p>
             <Button onClick={() => navigate('/profile/edit')} className="mt-4">
               Create Profile
