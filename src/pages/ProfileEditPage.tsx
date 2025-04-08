@@ -5,6 +5,9 @@ import { useAuth } from '@/context/auth';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { dbToProfile, DbProfile } from '@/types/profile';
 import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { ExclamationTriangleIcon } from '@radix-ui/react-icons';
 
 // Define the social type for type checking
 type SocialData = {
@@ -12,6 +15,46 @@ type SocialData = {
   instagram?: string | null;
   imdb?: string | null;
   website?: string | null;
+};
+
+export const ConfigWarning: React.FC<ConfigWarningProps> = ({
+  title = "Configuration Error",
+  description = "There's an issue with your Supabase configuration.",
+  showFixInstructions = true,
+}) => {
+  return (
+    <Alert variant="destructive" className="mb-6">
+      <ExclamationTriangleIcon className="h-4 w-4 mt-1" />
+      <AlertTitle className="text-lg font-semibold">{title}</AlertTitle>
+      <AlertDescription>
+        <p className="mb-4">{description}</p>
+        
+        {showFixInstructions && (
+          <div className="space-y-4 text-sm">
+            <p className="font-semibold">How to fix this:</p>
+            <ol className="list-decimal pl-5 space-y-2">
+              <li>Open the <code className="bg-destructive/20 px-1 rounded">.env</code> file in your project root</li>
+              <li>Update the Supabase URL to use your actual project ID:
+                <pre className="bg-destructive/20 p-2 rounded my-2 overflow-x-auto">
+                  VITE_SUPABASE_URL=https://your-actual-project-id.supabase.co
+                </pre>
+              </li>
+              <li>Update the Supabase anon key with your actual key</li>
+              <li>Restart your development server</li>
+            </ol>
+            
+            <div className="mt-4">
+              <a href="https://supabase.com/dashboard/project/_/settings/api" target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" className="text-white bg-destructive hover:bg-destructive/90">
+                  Open Supabase Dashboard
+                </Button>
+              </a>
+            </div>
+          </div>
+        )}
+      </AlertDescription>
+    </Alert>
+  );
 };
 
 export default function ProfileEditPage() {

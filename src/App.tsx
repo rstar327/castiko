@@ -3,7 +3,6 @@ import { BrowserRouter as Router, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '@/context/auth';
-import { SupabaseProvider } from "@/context/SupabaseContext";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import AppRoutes from './AppRoutes';
 import './App.css';
@@ -55,26 +54,24 @@ export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <SupabaseProvider>
-          <Router>
-            <AuthProvider>
-              <ScrollToTop />
-              <div className="min-h-screen bg-background">
-                <AppRoutes />
-                <Toaster
-                  position="top-right"
-                  toastOptions={{
-                    duration: 3000,
-                    style: {
-                      background: '#363636',
-                      color: '#fff',
-                    },
-                  }}
-                />
-              </div>
-            </AuthProvider>
-          </Router>
-        </SupabaseProvider>
+        <Router>
+          <AuthProvider>
+            <ScrollToTop />
+            <div className="min-h-screen bg-background">
+              <AppRoutes />
+              <Toaster
+                position="top-right"
+                toastOptions={{
+                  duration: 3000,
+                  style: {
+                    background: '#363636',
+                    color: '#fff',
+                  },
+                }}
+              />
+            </div>
+          </AuthProvider>
+        </Router>
       </QueryClientProvider>
     </ErrorBoundary>
   );
