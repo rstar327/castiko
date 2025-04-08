@@ -32,6 +32,7 @@ export interface Profile {
     imdb: string;
     website: string;
     date_of_birth: string;
+    introduction_video?: string;
   };
   isProfileComplete: boolean;
   isProfilePublic: boolean;
@@ -93,7 +94,8 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
       instagram: dbProfile.social?.instagram || '',
       imdb: dbProfile.social?.imdb || '',
       website: dbProfile.social?.website || '',
-      date_of_birth: dateOfBirth
+      date_of_birth: dateOfBirth,
+      introduction_video: dbProfile.social?.introduction_video || undefined
     },
     isProfileComplete: false, // Default since field doesn't exist
     isProfilePublic: dbProfile.is_profile_public || false,
@@ -124,6 +126,7 @@ export type ProfileFormData = {
     imdb: string;
     website: string;
     date_of_birth: string;
+    introduction_video?: string;
   };
   isProfileComplete: boolean;
   isProfilePublic: boolean;

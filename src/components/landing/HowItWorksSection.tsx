@@ -64,7 +64,7 @@ const HowItWorksSection = () => {
                 <div className="h-16 w-16 rounded-full bg-primary flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto">3</div>
                 <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Share With Anyone</h3>
                 <p className="text-gray-600 text-center">
-                  Send your profile link to casting directors, agents, or anyone in the industry.
+                  Send your profile link to anyone you want.
                 </p>
               </div>
             </motion.div>

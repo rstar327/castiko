@@ -93,7 +93,7 @@ const HeroSection = () => {
             <div className="bg-white p-5 sm:p-6 rounded-2xl shadow-lg border border-gray-100">
               <h3 className="text-lg sm:text-xl font-semibold mb-2 sm:mb-3 text-gray-800">Track Engagement</h3>
               <p className="text-sm sm:text-base text-gray-600">
-                Get notified when your profile is viewed by casting directors.
+                Get notified when your profile is viewed by anyone.
               </p>
             </div>
           </motion.div>

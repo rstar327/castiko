@@ -91,7 +91,7 @@ const ProfilePage = () => {
   });
 
   // Fetch profile data
-  const { data: profileData, isLoading: fetchingProfile } = useQuery<Profile>({
+  const profileQuery = useQuery<Profile>({
     queryKey: ['profile', username],
     queryFn: async () => {
       console.log('Fetching profile for username:', username);
@@ -182,6 +182,9 @@ const ProfilePage = () => {
     retry: false // We handle retries manually
   });
 
+  // Extract the data and other properties from the query
+  const { data: profileData, isLoading: fetchingProfile, error: profileError, refetch: refetchProfile } = profileQuery;
+
   // Refresh profile data when navigating to this page
   React.useEffect(() => {
     console.log('Profile page mounted - forcing data refresh');
@@ -190,8 +193,11 @@ const ProfilePage = () => {
       // Force immediate refetch for username profiles
       const refetch = async () => {
         try {
-          await profileData?.refetch();
-          console.log('Profile data refreshed');
+          if (profileData && typeof profileData === 'object' && 'refetch' in profileData) {
+            // @ts-ignore - we've verified refetch exists
+            await profileData.refetch();
+            console.log('Profile data refreshed');
+          }
         } catch (err) {
           console.error('Error refreshing profile data:', err);
         }
@@ -202,7 +208,10 @@ const ProfilePage = () => {
       // Also set up polling for profile updates
       const intervalId = setInterval(() => {
         console.log('Polling for profile updates');
-        profileData?.refetch({ cancelRefetch: false });
+        if (profileData && typeof profileData === 'object' && 'refetch' in profileData) {
+          // @ts-ignore - we've verified refetch exists
+          profileData.refetch({ cancelRefetch: false });
+        }
       }, 5000); // Poll every 5 seconds
       
       return () => {
@@ -213,7 +222,7 @@ const ProfilePage = () => {
       // For current user profiles, refresh less frequently
       currentUserProfile.refetch();
     }
-  }, [username, currentUser?.id, profileData, currentUserProfile]);
+  }, [username, currentUser?.id, refetchProfile, currentUserProfile]);
 
   // Log the profile data in the component
   React.useEffect(() => {
@@ -245,7 +254,7 @@ const ProfilePage = () => {
   }
 
   // Error state
-  if (profileData.error) {
+  if (profileData && typeof profileData === 'object' && 'error' in profileData && profileData.error) {
     return (
       <>
         <Navbar />
@@ -256,7 +265,9 @@ const ProfilePage = () => {
             </div>
             <h1 className="text-2xl font-bold text-gray-900">Profile Not Found</h1>
             <p className="text-gray-600 text-lg">
-              {profileData.error instanceof Error ? profileData.error.message : 'Failed to load profile'}
+              {profileData && 'error' in profileData && profileData.error instanceof Error 
+                ? profileData.error.message 
+                : 'Failed to load profile'}
             </p>
             <Button onClick={() => navigate('/profile/edit')} className="mt-4">
               Create Profile

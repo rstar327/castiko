@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { ProfileEditForm } from "@/components/forms/ProfileEditForm";
+import { Link } from 'react-router-dom';
 import ProfileLayout from "@/components/layouts/ProfileLayout";
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'react-hot-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/auth';
-import { dbToProfile, DbProfile, ProfileFormData } from '@/types/profile';
+import { dbToProfile, DbProfile, Profile } from '@/types/profile';
+import { useToast } from '@/hooks/use-toast';
+import { useFetchProfile } from '@/hooks/use-fetch-profile';
+import DashboardLayout from '@/components/DashboardLayout';
+import { ProfileEditForm, ProfileFormData as FormData } from '@/components/forms/ProfileEditForm';
 
 // Define the social type for type checking
 type SocialData = {
@@ -96,7 +101,7 @@ export default function ProfileEdit() {
   }
 
   // Define the onSubmit handler
-  const handleProfileUpdate = async (data: ProfileFormData) => {
+  const handleProfileUpdate = async (data: FormData) => {
     if (!user?.id) return;
     
     try {
