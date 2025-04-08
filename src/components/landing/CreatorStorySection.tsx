@@ -26,7 +26,7 @@ const CreatorStorySection = () => {
               <div className="bg-gradient-to-br from-blue-50 to-indigo-50 h-full min-h-[300px] flex items-center justify-center p-8">
                 <div className="bg-white rounded-xl shadow-sm overflow-hidden">
                   <img 
-                    src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=400&auto=format&fit=crop" 
+                    src="/my pic.jpeg" 
                     alt="Profile Screenshot" 
                     className="w-full h-full object-cover"
                   />
