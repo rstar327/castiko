@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useAuth } from "@/context/auth";
 import { toast } from "react-hot-toast";
-import { Bell, CheckCircle2, Info, AlertCircle, X, Loader2, Eye, ArrowRight } from 'lucide-react';
+import { Bell, CheckCircle2, Info, AlertCircle, X, Loader2, Eye, ArrowRight, RefreshCw } from 'lucide-react';
 import Navbar from '@/components/landing/Navbar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -45,6 +45,7 @@ export default function NotificationsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const navigate = useNavigate();
   
   // Track if the component is mounted
@@ -53,22 +54,35 @@ export default function NotificationsPage() {
   const isCurrentlyFetching = useRef(false);
   // Track fetch attempts for backoff
   const fetchAttempts = useRef(0);
-  const maxFetchAttempts = 3;
+  const maxFetchAttempts = 2; // Lower maximum attempts
+  // Track last fetch time to prevent excessive retries
+  const lastFetchTime = useRef(0);
+  // Minimum time between fetches in ms (5 seconds)
+  const minFetchInterval = 5000;
   
   // Fetch notifications with debounce and backoff
   const fetchNotifications = useCallback(async () => {
     // If no user, not mounted, or already fetching, don't proceed
     if (!user?.id || !isMounted.current || isCurrentlyFetching.current) return;
     
+    // Check if we're fetching too frequently
+    const now = Date.now();
+    if (now - lastFetchTime.current < minFetchInterval && fetchAttempts.current > 0) {
+      console.log("Throttling notification requests");
+      return;
+    }
+    
     // Set fetching flag to prevent parallel requests
     isCurrentlyFetching.current = true;
+    lastFetchTime.current = now;
     
     try {
       setIsLoading(true);
+      setHasError(false);
       
       // Implement exponential backoff for retries
       if (fetchAttempts.current > 0) {
-        const backoffTime = Math.min(500 * Math.pow(2, fetchAttempts.current - 1), 5000);
+        const backoffTime = Math.min(1000 * Math.pow(2, fetchAttempts.current - 1), 5000);
         await new Promise(resolve => setTimeout(resolve, backoffTime));
       }
       
@@ -85,18 +99,23 @@ export default function NotificationsPage() {
       
       if (isMounted.current) {
         fetchAttempts.current++;
-        // If we've tried multiple times, just show an empty list instead of an error
+        // Always show empty state instead of error state
+        setNotifications([]);
+        setIsInitialized(true);
+        
+        // Set error state but only for UI, don't show toast
         if (fetchAttempts.current >= maxFetchAttempts) {
-          setNotifications([]);
-          setIsInitialized(true);
+          setHasError(true);
         }
       }
     } finally {
       if (isMounted.current) {
         setIsLoading(false);
       }
-      // Reset fetching flag
-      isCurrentlyFetching.current = false;
+      // Reset fetching flag after a short delay to prevent rapid retries
+      setTimeout(() => {
+        isCurrentlyFetching.current = false;
+      }, 500);
     }
   }, [user?.id]);
   
@@ -104,43 +123,40 @@ export default function NotificationsPage() {
   const setupRealtimeSubscription = useCallback(() => {
     if (!user?.id || isSubscribed) return;
     
-    // Subscribe to changes in the notifications table for current user
-    const subscription = supabase
-      .channel('notifications-changes')
-      .on('postgres_changes', 
-        { 
-          event: 'INSERT', 
-          schema: 'public', 
-          table: 'notifications',
-          filter: `user_id=eq.${user.id}` 
-        }, 
-        (payload) => {
-          // A new notification was added
-          const newNotification = payload.new as Notification;
-          
-          if (isMounted.current) {
-            // Add it to our local state
-            setNotifications(prev => [newNotification, ...prev]);
+    try {
+      // Subscribe to changes in the notifications table for current user
+      const subscription = supabase
+        .channel('notifications-changes')
+        .on('postgres_changes', 
+          { 
+            event: 'INSERT', 
+            schema: 'public', 
+            table: 'notifications',
+            filter: `user_id=eq.${user.id}` 
+          }, 
+          (payload) => {
+            // A new notification was added
+            const newNotification = payload.new as Notification;
             
-            // Only show a toast for profile views
-            if (newNotification.type === 'profile-view') {
-              toast.success("New profile view notification", {
-                id: `notification-${newNotification.id}`,
-                duration: 5000,
-                icon: <Bell className="h-4 w-4" />
-              });
+            if (isMounted.current) {
+              // Add it to our local state
+              setNotifications(prev => [newNotification, ...prev]);
             }
-          }
-        })
-      .subscribe();
-    
-    setIsSubscribed(true);
-    
-    // Return cleanup function
-    return () => {
-      subscription.unsubscribe();
-      setIsSubscribed(false);
-    };
+          })
+        .subscribe();
+      
+      setIsSubscribed(true);
+      
+      // Return cleanup function
+      return () => {
+        subscription.unsubscribe();
+        setIsSubscribed(false);
+      };
+    } catch (error) {
+      console.error("Error setting up realtime subscription:", error);
+      // Don't display error to user, just fail silently
+      return undefined;
+    }
   }, [user?.id, isSubscribed]);
   
   // Initial setup and cleanup
@@ -194,11 +210,18 @@ export default function NotificationsPage() {
       
       // Update local state
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-      toast.success('All notifications marked as read', { id: 'mark-all-read-success' });
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
       // Silently fail - don't show error toast to user
     }
+  };
+  
+  // Add a function to handle manual retry
+  const handleRetry = () => {
+    if (isCurrentlyFetching.current) return;
+    
+    fetchAttempts.current = 0;
+    fetchNotifications();
   };
   
   // Determine notification icon based on type
@@ -210,6 +233,7 @@ export default function NotificationsPage() {
         return <AlertCircle className="w-5 h-5 text-yellow-500" />;
       case 'error':
         return <X className="w-5 h-5 text-red-500" />;
+      case 'profile_view':
       case 'profile-view':
         return <Eye className="w-5 h-5 text-blue-500" />;
       default:
@@ -250,19 +274,60 @@ export default function NotificationsPage() {
     </div>
   );
   
+  // Render error state - only shown when we've exhausted retries
+  const renderErrorState = () => (
+    <div className="bg-white rounded-lg shadow p-8 text-center">
+      <div className="w-12 h-12 mx-auto mb-4 text-gray-400 flex items-center justify-center">
+        <Bell className="w-8 h-8" />
+      </div>
+      <h2 className="text-xl font-semibold text-gray-900 mb-2">No Notifications Right Now</h2>
+      <p className="text-gray-600 mb-4">
+        When someone views your profile, you'll receive a notification here.
+      </p>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={handleRetry}
+        className="mx-auto flex items-center gap-2"
+        disabled={isCurrentlyFetching.current}
+      >
+        <RefreshCw className="h-4 w-4" />
+        Refresh
+      </Button>
+    </div>
+  );
+  
+  // Force a short initial loading state for better UX
+  useEffect(() => {
+    if (!isInitialized) {
+      const timer = setTimeout(() => {
+        if (isMounted.current && !isCurrentlyFetching.current) {
+          setIsLoading(false);
+          setIsInitialized(true);
+        }
+      }, 1000); // Show loading state for at least 1 second
+      
+      return () => clearTimeout(timer);
+    }
+  }, [isInitialized]);
+  
   // Render a notification
   const renderNotification = (notification: Notification) => {
     // Check if notification is a profile view and parse any embedded data
-    const isProfileView = notification.type === 'profile-view';
+    const isProfileView = notification.type === 'profile_view' || notification.type === 'profile-view';
     let viewerUsername = '';
     
     try {
-      // Try to extract username from message if present (format: username:their-username)
-      if (isProfileView && notification.message.includes('username:')) {
-        viewerUsername = notification.message.split('username:')[1].trim();
+      // Use type assertion to access metadata since it's not in the type definition
+      const notificationWithMetadata = notification as any;
+      if (notificationWithMetadata.metadata && typeof notificationWithMetadata.metadata === 'object') {
+        const metadata = notificationWithMetadata.metadata;
+        if (metadata.viewer_username) {
+          viewerUsername = metadata.viewer_username;
+        }
       }
     } catch (e) {
-      console.error('Error parsing notification data:', e);
+      console.error('Error parsing notification metadata:', e);
     }
     
     return (
@@ -276,19 +341,13 @@ export default function NotificationsPage() {
         <div className="flex items-start gap-4">
           {getNotificationIcon(notification.type)}
           <div className="flex-1">
-            <h3 className="font-semibold text-gray-900">{notification.title}</h3>
-            <p className="text-gray-600 mt-1">
-              {/* Display the clean message without any embedded metadata */}
-              {isProfileView 
-                ? notification.message.split('username:')[0].trim() 
-                : notification.message}
-            </p>
+            <h3 className="font-semibold text-gray-900">{notification.title || 'Notification'}</h3>
+            <p className="text-gray-600 mt-1">{notification.message}</p>
             <div className="flex items-center justify-between mt-2">
               <span className="text-sm text-gray-500">
                 {formatNotificationDate(notification.created_at)}
               </span>
               <div className="flex gap-2">
-                {/* For profile views, add a button to view the profile */}
                 {isProfileView && viewerUsername && (
                   <Button
                     variant="outline"
@@ -331,26 +390,6 @@ export default function NotificationsPage() {
     </div>
   );
   
-  // Add a function to handle retry
-  const handleRetry = () => {
-    fetchAttempts.current = 0;
-    fetchNotifications();
-  };
-  
-  // Force a short initial loading state for better UX
-  useEffect(() => {
-    if (!isInitialized) {
-      const timer = setTimeout(() => {
-        if (isMounted.current && !isCurrentlyFetching.current) {
-          setIsLoading(false);
-          setIsInitialized(true);
-        }
-      }, 1000); // Show loading state for at least 1 second
-      
-      return () => clearTimeout(timer);
-    }
-  }, [isInitialized]);
-  
   return (
     <>
       <Navbar />
@@ -383,26 +422,16 @@ export default function NotificationsPage() {
                   renderLoadingSkeleton()
                 ) : (
                   <>
-                    {notifications.length === 0 ? (
+                    {hasError ? (
+                      renderErrorState()
+                    ) : notifications.length === 0 ? (
                       renderEmptyState()
                     ) : (
-                      notifications.map(renderNotification)
+                      <div className="space-y-4">
+                        {notifications.map(renderNotification)}
+                      </div>
                     )}
                   </>
-                )}
-                
-                {/* Add a retry button at the bottom if needed */}
-                {!isLoading && notifications.length === 0 && fetchAttempts.current > 0 && (
-                  <div className="text-center mt-4">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={handleRetry}
-                      className="mx-auto"
-                    >
-                      Retry Loading
-                    </Button>
-                  </div>
                 )}
               </>
             )}

@@ -99,67 +99,120 @@ export async function sendProfileViewNotification(
   try {
     console.log(`Sending profile view notification from ${viewerId} to ${profileId}`);
     
+    // Input validation
+    if (!profileId || !viewerId) {
+      console.warn('Invalid profile or viewer ID for notification', { profileId, viewerId });
+      return null;
+    }
+    
     // Don't send notifications if viewing your own profile
     if (profileId === viewerId) {
       console.log('User viewed their own profile, skipping notification');
-      return;
+      return null;
     }
 
-    // Check if we sent this notification recently (last 24 hours)
-    const oneDayAgo = new Date();
-    oneDayAgo.setDate(oneDayAgo.getDate() - 1);
+    // Add timeout and retry logic for network resilience
+    let attempts = 0;
+    const maxAttempts = 2;
+    
+    while (attempts < maxAttempts) {
+      try {
+        attempts++;
+        
+        // Check if we sent this notification recently (last 24 hours)
+        const oneDayAgo = new Date();
+        oneDayAgo.setDate(oneDayAgo.getDate() - 1);
 
-    const { data: existingNotifications, error: fetchError } = await supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', profileId)
-      .eq('type', 'profile_view')
-      .gte('created_at', oneDayAgo.toISOString())
-      .order('created_at', { ascending: false });
+        const { data: existingNotifications, error: fetchError } = await supabase
+          .from('notifications')
+          .select('*')
+          .eq('user_id', profileId)
+          .eq('type', 'profile_view')
+          .gte('created_at', oneDayAgo.toISOString())
+          .order('created_at', { ascending: false });
 
-    if (fetchError) {
-      console.error('Error checking for existing notifications:', fetchError);
-      // Continue anyway to ensure notification is sent
-    }
-
-    // Check if this viewer has already viewed the profile in the last 24 hours
-    if (existingNotifications && existingNotifications.length > 0) {
-      const recentViewFromSameUser = existingNotifications.find(
-        (notification: DbNotification) => {
-          return notification.metadata?.viewer_id === viewerId;
+        if (fetchError) {
+          // Session may be expired or network error
+          if (fetchError.code === 'PGRST301' || 
+              fetchError.code?.includes('JWT') ||
+              fetchError.message?.includes('auth')) {
+            console.error('Auth error checking for existing notifications:', fetchError);
+            // Don't retry auth errors - likely expired token
+            return null;
+          }
+          
+          console.error('Error checking for existing notifications:', fetchError);
+          // For network errors, retry
+          if (attempts < maxAttempts) {
+            await new Promise(r => setTimeout(r, 1000 * attempts));
+            continue;
+          }
         }
-      );
 
-      if (recentViewFromSameUser) {
-        console.log('User already viewed this profile in the last 24 hours, skipping notification');
-        return;
+        // Check if this viewer has already viewed the profile in the last 24 hours
+        if (existingNotifications && existingNotifications.length > 0) {
+          const recentViewFromSameUser = existingNotifications.find(
+            (notification: DbNotification) => {
+              return notification.metadata?.viewer_id === viewerId;
+            }
+          );
+
+          if (recentViewFromSameUser) {
+            console.log('User already viewed this profile in the last 24 hours, skipping notification');
+            return null;
+          }
+        }
+
+        // Create notification
+        const { data, error } = await supabase
+          .from('notifications')
+          .insert({
+            user_id: profileId,
+            message: `${viewerName || 'Someone'} viewed your profile`,
+            type: 'profile_view',
+            read: false,
+            metadata: {
+              viewer_id: viewerId,
+              viewer_name: viewerName,
+              timestamp: new Date().toISOString(),
+            }
+          } as any)
+          .select()
+          .single();
+
+        if (error) {
+          // Handle specific error cases
+          if (error.code === 'PGRST301' || 
+              error.code?.includes('JWT') ||
+              error.message?.includes('auth')) {
+            console.error('Auth error sending profile view notification:', error);
+            return null;
+          }
+          
+          console.error('Error sending profile view notification:', error);
+          
+          // For network errors, retry
+          if (attempts < maxAttempts) {
+            await new Promise(r => setTimeout(r, 1000 * attempts));
+            continue;
+          }
+          
+          throw error;
+        }
+
+        console.log('Profile view notification sent successfully:', data);
+        return data;
+      } catch (retryError) {
+        console.error(`Attempt ${attempts} failed:`, retryError);
+        
+        if (attempts >= maxAttempts) throw retryError;
+        
+        // Wait before retrying
+        await new Promise(r => setTimeout(r, 1000 * attempts));
       }
     }
-
-    // Create notification
-    const { data, error } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: profileId,
-        message: `${viewerName || 'Someone'} viewed your profile`,
-        type: 'profile_view',
-        read: false,
-        metadata: {
-          viewer_id: viewerId,
-          viewer_name: viewerName,
-          timestamp: new Date().toISOString(),
-        }
-      } as any)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error sending profile view notification:', error);
-      throw error;
-    }
-
-    console.log('Profile view notification sent successfully:', data);
-    return data;
+    
+    return null;
   } catch (error) {
     console.error('Failed to send profile view notification:', error);
     // Don't throw here - notification sending is non-critical
@@ -226,6 +279,11 @@ export async function markNotificationAsRead(notificationId: string) {
  * Get user notifications
  */
 export async function getNotifications(userId: string) {
+  if (!userId) {
+    console.log('No user ID provided for notifications');
+    return [];
+  }
+
   try {
     console.log('Fetching notifications for user:', userId);
     
@@ -237,13 +295,15 @@ export async function getNotifications(userId: string) {
 
     if (error) {
       console.error('Error fetching notifications:', error);
-      throw error;
+      // Don't throw, just return empty array to prevent UI errors
+      return [];
     }
 
     return data || [];
   } catch (error) {
     console.error('Failed to fetch notifications:', error);
-    toast.error('Failed to load notifications. Please try again.');
+    // Don't show toast error to avoid repeated error messages
+    // Just return empty array instead
     return [];
   }
 }

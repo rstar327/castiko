@@ -243,59 +243,93 @@ const ProfilePage = () => {
     }
   }, [profile]);
 
-  // Record profile view to create a notification
-  useEffect(() => {
-    const recordProfileView = async () => {
-      // Skip if:
-      // 1. This is the current user's profile (they're viewing their own profile)
-      // 2. We already recorded this view in this session
-      // 3. Profile data isn't loaded yet
-      if (!profile || !username || hasRecordedView || 
-          (currentUser && currentUser.id === profile.id)) {
+  /**
+   * Record a profile view and send a notification if not the profile owner
+   */
+  const recordProfileView = async (profileData: Profile) => {
+    try {
+      if (!currentUser?.id || !profileData?.id || hasRecordedView) {
         return;
       }
-      
-      try {
-        // Skip if missing required profile data
-        if (!profile.id || !profile.username) {
-          console.error("Missing profile data, cannot record view");
-          return;
-        }
 
-        // Create notification for the profile owner
-        if (currentUser?.id) {
-          // Helper function to safely get user's name from metadata
-          const getViewerName = (user: any): string => {
-            // Try to get from user metadata first
-            const userMetadata = user.user_metadata || {};
-            const firstName = userMetadata.first_name || userMetadata.firstName || '';
-            const lastName = userMetadata.last_name || userMetadata.lastName || '';
-            
-            return `${firstName} ${lastName}`.trim() || 'Someone';
-          };
-          
-          const viewerName = getViewerName(currentUser);
-            
-          await sendProfileViewNotification(
-            profile.id,
-            currentUser.id,
-            viewerName
-          );
-          
-          console.log(`Profile view recorded: ${currentUser.id} viewed ${profile.id}`);
-        } else {
-          console.log("Anonymous profile view - not recording notification");
-        }
-        
-        // Mark that we've recorded the view
-        setHasRecordedView(true);
-      } catch (error) {
-        console.error('Error recording profile view:', error);
-        // Don't show any error to the user as this is a background process
+      setHasRecordedView(true);
+      console.log("Recording profile view", { viewerId: currentUser.id, profileId: profileData.id });
+
+      // Don't record views of your own profile
+      if (currentUser.id === profileData.id) {
+        console.log("User viewing their own profile - skipping view recording");
+        return;
       }
-    };
-    
-    recordProfileView();
+
+      const maxRetries = 2;
+      let attempt = 0;
+      let success = false;
+
+      while (attempt < maxRetries && !success) {
+        try {
+          attempt++;
+          // Record the view in profile_views table
+          const { error: viewError } = await supabase
+            .from('profile_views')
+            .insert({
+              profile_id: profileData.id,
+              viewer_id: currentUser.id,
+              timestamp: new Date().toISOString(),
+            });
+
+          if (viewError) {
+            // Check for auth errors specifically
+            if (viewError.code === 'PGRST301' || 
+                viewError.code?.includes('JWT') || 
+                viewError.message?.includes('auth')) {
+              console.error('Authentication error recording profile view:', viewError);
+              // Auth errors shouldn't be retried
+              break;
+            }
+            
+            console.error(`Attempt ${attempt}: Error recording profile view:`, viewError);
+            
+            // Only retry on network-related errors
+            if (attempt < maxRetries) {
+              await new Promise(r => setTimeout(r, 1000 * attempt));
+              continue;
+            }
+          } else {
+            success = true;
+          }
+        } catch (retryError) {
+          console.error(`Attempt ${attempt}: Exception recording profile view:`, retryError);
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, 1000 * attempt));
+          }
+        }
+      }
+
+      // If we couldn't record the view due to errors, at least try to send the notification
+      if (!success) {
+        console.warn("Failed to record profile view after retries, but will still try to send notification");
+      }
+
+      // Always try to send notification even if recording view failed
+      try {
+        // Send notification to profile owner (unless it's the viewer's own profile)
+        const userName = `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || 'Someone';
+        await sendProfileViewNotification(profileData.id, currentUser.id, userName);
+      } catch (notifError) {
+        console.error("Error sending profile view notification:", notifError);
+        // Non-critical failure, continue
+      }
+    } catch (error) {
+      console.error("Error in recordProfileView:", error);
+      // Don't throw - this is a non-critical feature
+    }
+  };
+
+  // Record profile view to create a notification
+  useEffect(() => {
+    if (profile) {
+      recordProfileView(profile);
+    }
   }, [profile, currentUser, username, hasRecordedView]);
 
   // Loading state
