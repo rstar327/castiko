@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { format, formatDistanceToNow } from 'date-fns';
 import { useNavigate } from "react-router-dom";
-import { getUserNotifications, markNotificationAsRead, markAllNotificationsAsRead } from "@/services/notificationService";
+import { getNotifications, markNotificationAsRead, markAllNotificationsAsRead } from "@/services/notificationService";
 
 // Use the database type definition
 import { Database } from "@/integrations/supabase/types";
@@ -73,7 +73,7 @@ export default function NotificationsPage() {
       }
       
       // Fetch the data
-      const data = await getUserNotifications(user.id);
+      const data = await getNotifications(user.id);
       
       if (isMounted.current) {
         setNotifications(data || []);
@@ -173,7 +173,7 @@ export default function NotificationsPage() {
     if (!user?.id) return;
     
     try {
-      await markNotificationAsRead(notificationId, user.id);
+      await markNotificationAsRead(notificationId);
       
       // Update local state
       setNotifications(prev => 

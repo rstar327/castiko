@@ -1,24 +1,23 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 const ForgotPassword = () => {
-  const [phoneNumber, setPhoneNumber] = useState('');
+  const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { login } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!phoneNumber || phoneNumber.length < 10) {
+    if (!email) {
       toast({
-        title: "Invalid Phone Number",
-        description: "Please enter a valid phone number",
+        title: "Invalid Email",
+        description: "Please enter a valid email address",
         variant: "destructive",
       });
       return;
@@ -27,12 +26,22 @@ const ForgotPassword = () => {
     setIsSubmitting(true);
     
     try {
-      await login(phoneNumber);
-      navigate('/verify-otp', { state: { phoneNumber, isLogin: true } });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Password Reset Email Sent",
+        description: "Check your email for the password reset link",
+      });
+      
+      navigate('/login');
     } catch (error) {
       toast({
         title: "Request Failed",
-        description: "There was a problem sending the OTP. Please try again.",
+        description: "There was a problem sending the reset email. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -52,25 +61,25 @@ const ForgotPassword = () => {
           <div className="text-center mb-10">
             <h1 className="text-3xl font-bold tracking-tight text-gray-900">Reset your password</h1>
             <p className="mt-2 text-sm text-gray-600">
-              We'll send a verification code to your phone
+              We'll send a reset link to your email
             </p>
           </div>
           
           <div className="bg-white rounded-2xl shadow-sm p-8 border border-gray-200">
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-1">
-                  Phone Number
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                  Email Address
                 </label>
                 <input
-                  id="phoneNumber"
-                  name="phoneNumber"
-                  type="tel"
-                  placeholder="Enter your registered phone number"
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="Enter your registered email"
                   required
                   className="input-field"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
               
@@ -80,7 +89,7 @@ const ForgotPassword = () => {
                   disabled={isSubmitting}
                   className="w-full button-primary disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? "Sending OTP..." : "Continue with OTP"}
+                  {isSubmitting ? "Sending Reset Link..." : "Reset Password"}
                 </button>
               </div>
             </form>

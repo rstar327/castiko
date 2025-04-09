@@ -195,7 +195,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             const viewerName = notification.metadata?.viewer_name || 'Someone';
             
             toast({
-              id: `notification-${notification.id}`, // Use ID to prevent duplicates
               title: 'Profile View',
               description: notification.message || `${viewerName} viewed your profile`,
               variant: "default"
@@ -204,7 +203,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             console.error('Error processing notification:', err);
             // Fallback to using raw message if metadata parsing fails
             toast({
-              id: `notification-${notification.id}`,
               title: 'New Notification',
               description: notification.message || 'You have a new notification',
               variant: "default"

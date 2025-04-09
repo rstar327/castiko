@@ -20,7 +20,7 @@ export default function AuthCallback() {
   useEffect(() => {
     async function handleAuthCallback() {
       try {
-        console.log('Auth callback processing with URL:', location.href);
+        console.log('Auth callback processing with URL:', window.location.href);
         
         // First check if we have an existing session
         const initialCheck = await supabase.auth.getSession();

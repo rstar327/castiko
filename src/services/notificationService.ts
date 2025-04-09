@@ -89,9 +89,12 @@ export async function sendProfileViewNotification(
     }
 
     // Check if this viewer has already viewed the profile in the last 24 hours
-    if (existingNotifications?.length > 0) {
+    if (existingNotifications && existingNotifications.length > 0) {
       const recentViewFromSameUser = existingNotifications.find(
-        (notification) => notification.metadata?.viewer_id === viewerId
+        (notification) => {
+          const metadata = notification.metadata as { viewer_id?: string } | null;
+          return metadata?.viewer_id === viewerId;
+        }
       );
 
       if (recentViewFromSameUser) {
@@ -112,7 +115,7 @@ export async function sendProfileViewNotification(
           viewer_id: viewerId,
           viewer_name: viewerName,
           timestamp: new Date().toISOString(),
-        },
+        } as any,
       })
       .select()
       .single();

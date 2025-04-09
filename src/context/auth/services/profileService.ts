@@ -40,7 +40,6 @@ export async function updateUser(data: Partial<UserProfile>) {
     // Only include fields that can be updated
     const { data: userData, error } = await supabase.auth.updateUser({
       email: data.email,
-      password: data.password,
       data: {
         ...data.user_metadata,
       },

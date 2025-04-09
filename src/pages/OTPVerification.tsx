@@ -1,24 +1,53 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function OTPVerification() {
   const [otp, setOtp] = useState('');
-  const { verifyOTP } = useAuth();
+  const [phoneNumber, setPhoneNumber] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Get phone number from location state if available
+    const state = location.state as { phoneNumber?: string };
+    if (state?.phoneNumber) {
+      setPhoneNumber(state.phoneNumber);
+    }
+  }, [location]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!otp || otp.length < 6) {
+      toast({
+        title: 'Invalid OTP',
+        description: 'Please enter a valid OTP code',
+        variant: 'destructive'
+      });
+      return;
+    }
+
     try {
-      await verifyOTP(otp);
+      // Use Supabase verification directly
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone: phoneNumber,
+        token: otp,
+        type: 'sms'
+      });
+
+      if (error) throw error;
+
       toast({
         title: 'OTP verified successfully',
         variant: 'default'
       });
+      
       navigate('/dashboard');
     } catch (error) {
       toast({

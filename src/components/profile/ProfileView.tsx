@@ -42,7 +42,18 @@ function ensureDbProfile(data: any): DbProfile {
     skills: Array.isArray(data.skills) ? data.skills : [],
     languages: Array.isArray(data.languages) ? data.languages : [],
     education: data.education || null,
-    // ...other fields with defaults
+    // Add required fields
+    created_at: data.created_at || new Date().toISOString(),
+    updated_at: data.updated_at || new Date().toISOString(),
+    is_profile_complete: data.is_profile_complete ?? false,
+    is_profile_public: data.is_profile_public ?? true,
+    // Other optional fields
+    photos: data.photos || [],
+    phone_number: data.phone_number || null,
+    height: data.height || null,
+    screen_age_min: data.screen_age_min || null,
+    screen_age_max: data.screen_age_max || null,
+    social: data.social || {}
   };
 }
 
@@ -147,7 +158,7 @@ export function ProfileView({ username }: ProfileViewProps) {
         // Only send notification if there's a current user (logged in viewer)
         if (currentUser?.id) {
           const viewerName = currentUser 
-            ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() 
+            ? `${currentUser?.first_name || ''} ${currentUser?.last_name || ''}`.trim() 
             : 'Someone';
             
           await sendProfileViewNotification(

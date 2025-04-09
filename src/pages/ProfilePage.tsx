@@ -265,7 +265,7 @@ const ProfilePage = () => {
         // Create notification for the profile owner
         if (currentUser?.id) {
           const viewerName = currentUser 
-            ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() 
+            ? `${currentUser?.first_name || ''} ${currentUser?.last_name || ''}`.trim() 
             : 'Someone';
             
           await sendProfileViewNotification(
