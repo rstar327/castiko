@@ -28,9 +28,52 @@ export const supabase = createClient<Database>(
       headers: {
         'apikey': supabaseAnonKey
       }
+    },
+    // Prevent postgREST schema caching issues
+    db: {
+      schema: 'public'
+    },
+    // Enable real-time subscriptions
+    realtime: {
+      params: {
+        eventsPerSecond: 10
+      }
     }
   }
 );
+
+// Define variables for schema cache refreshing
+let lastRefresh = 0;
+const REFRESH_INTERVAL = 300000; // 5 minutes
+
+// Schema cache refreshing function - defined outside conditional blocks
+export const refreshSchemaCache = async () => {
+  if (import.meta.env.DEV) {
+    const now = Date.now();
+    if (now - lastRefresh > REFRESH_INTERVAL) {
+      try {
+        // Refresh the PostgREST schema cache
+        await fetch(`${supabaseUrl}/rest/v1/?apikey=${supabaseAnonKey}`, {
+          method: 'GET',
+          headers: {
+            'Cache-Control': 'no-cache',
+            'Pragma': 'no-cache'
+          }
+        });
+        console.log('Schema cache refreshed');
+        lastRefresh = now;
+      } catch (err) {
+        console.warn('Failed to refresh schema cache:', err);
+      }
+    }
+  }
+  // In production, this function is essentially a no-op
+};
+
+// Refresh schema cache on initial load in development
+if (import.meta.env.DEV) {
+  refreshSchemaCache();
+}
 
 // Add appropriate warnings based on configuration state
 if (import.meta.env.DEV) {

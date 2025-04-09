@@ -89,6 +89,10 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
   
   const dateOfBirth = socialObject?.date_of_birth || '';
   
+  // Get education and introduction from both direct field and social object
+  const education = dbProfile.education || socialObject?.education || '';
+  const introduction = dbProfile.introduction || socialObject?.introduction || '';
+  
   return {
     id: dbProfile.id,
     first_name: dbProfile.first_name || '',
@@ -100,8 +104,8 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
     screenAgeMax: dbProfile.screen_age_max || 0,
     skills: dbProfile.skills ? (typeof dbProfile.skills === 'string' ? dbProfile.skills.split(',').map(s => s.trim()) : dbProfile.skills) : [],
     languages: dbProfile.languages ? (typeof dbProfile.languages === 'string' ? dbProfile.languages.split(',').map(l => l.trim()) : dbProfile.languages) : [],
-    education: socialObject?.education || '',
-    introduction: socialObject?.introduction || '',
+    education: education,
+    introduction: introduction,
     social: {
       facebook: socialObject?.facebook || '',
       instagram: socialObject?.instagram || '',
@@ -110,7 +114,7 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
       date_of_birth: dateOfBirth,
       introduction_video: socialObject?.introduction_video || undefined
     },
-    isProfileComplete: false, // Default since field doesn't exist
+    isProfileComplete: !!dbProfile.is_profile_complete, // Convert to boolean
     isProfilePublic: dbProfile.is_profile_public || false,
     profileImage: dbProfile.profile_image || '',
     photos: dbProfile.photos || [],

@@ -2,21 +2,7 @@ import { Database } from './types';
 
 // Define the types for our custom database functions
 export interface DatabaseFunctions {
-  update_profile_social: {
-    Args: {
-      p_id: string;
-      p_social: Record<string, any>;
-    };
-    Returns: boolean;
-  };
-  update_profile_field: {
-    Args: {
-      p_id: string;
-      p_field: string;
-      p_value: string;
-    };
-    Returns: boolean;
-  };
+  // Keeping this interface for type consistency but we're not using these functions
 }
 
 // Extend the Supabase database types to include our functions
@@ -32,8 +18,8 @@ export const callDatabaseFunction = async <
 >(
   supabase: any,
   functionName: T,
-  args: DatabaseFunctions[T]['Args']
-): Promise<{ data: DatabaseFunctions[T]['Returns'] | null; error: any }> => {
+  args: any
+): Promise<{ data: any | null; error: any }> => {
   try {
     const result = await supabase.rpc(functionName, args);
     return result;

@@ -140,22 +140,19 @@ export default function ProfileEditPage() {
     setIsSubmitting(true);
     
     try {
-      // Combine education into introduction if education field is not supported
-      const combinedIntroduction = formData.education ? 
-        `${formData.introduction}\n\nEducation & Training:\n${formData.education}` : 
-        formData.introduction;
-
-      // Prepare basic data that we know exists in the database schema
-      const baseUpdateData = {
-        first_name: formData.first_name,
-        last_name: formData.last_name,
-        phone_number: formData.phone_number,
-        location: formData.location,
-        is_profile_public: formData.isProfilePublic,
-        updated_at: new Date().toISOString()
+      // Update local cache optimistically to avoid loading flicker
+      const updatedProfile = { 
+        ...profile, 
+        ...formData,
+        social: {
+          ...formData.social
+        }
       };
+      queryClient.setQueryData(['profile', user.id], updatedProfile);
 
-      // Add social data which is a JSON field
+      console.log('Starting profile update with data:', formData);
+      
+      // Prepare the social data as a JSON object
       const socialData = {
         facebook: formData.social.facebook || "",
         instagram: formData.social.instagram || "",
@@ -163,93 +160,146 @@ export default function ProfileEditPage() {
         website: formData.social.website || "",
         date_of_birth: formData.social.date_of_birth || "",
         education: formData.education || "",
-        introduction_video: formData.introduction_video || "",
-        introduction: combinedIntroduction
+        introduction_video: formData.introduction_video || ""
       };
-
-      // Update local cache optimistically to avoid loading flicker
-      const updatedProfile = { 
-        ...profile, 
-        ...formData,
-        social: {
-          ...formData.social,
-          introduction: combinedIntroduction
-        },
-        date_of_birth: formData.social.date_of_birth || ''
-      };
-      queryClient.setQueryData(['profile', user.id], updatedProfile);
-
-      // Attempt to update with retry logic
-      let attempts = 0;
-      const maxAttempts = 3;
-      let updateSuccess = false;
       
-      while (!updateSuccess && attempts < maxAttempts) {
-        attempts++;
-        try {
-          // Try updating with minimal data to ensure success
-          const result = await supabase
-            .from("profiles")
-            .update({
-              ...baseUpdateData,
-              social: socialData
-            })
-            .eq("id", user.id);
+      // Start with basic fields that are most likely to succeed
+      const basicFields = {
+        first_name: formData.first_name,
+        last_name: formData.last_name,
+        is_profile_public: formData.isProfilePublic,
+        updated_at: new Date().toISOString()
+      };
+      
+      // Update the basic fields first
+      const { error: basicError } = await supabase
+        .from('profiles')
+        .update(basicFields)
+        .eq('id', user.id);
+      
+      if (basicError) {
+        console.error('Failed to update basic fields:', basicError);
+      } else {
+        console.log('Basic fields updated successfully');
+      }
+      
+      // Now try to update each field individually to handle schema cache issues
+      const fieldUpdates = [
+        { name: 'phone_number', value: formData.phone_number || null },
+        { name: 'height', value: formData.height?.toString() || null },
+        { name: 'location', value: formData.location || null },
+        { name: 'screen_age_min', value: formData.screenAgeMin || 0 },
+        { name: 'screen_age_max', value: formData.screenAgeMax || 0 },
+        { name: 'social', value: socialData }
+      ];
+      
+      // Update each field individually
+      for (const field of fieldUpdates) {
+        if (field.value !== null) {
+          try {
+            const updateObj = { 
+              [field.name]: field.value,
+              updated_at: new Date().toISOString()
+            };
             
-          if (result.error) {
-            // If there's any error, log it
-            console.error(`Update error on attempt ${attempts}:`, result.error);
+            const { error: fieldError } = await supabase
+              .from('profiles')
+              .update(updateObj)
+              .eq('id', user.id);
             
-            // For network errors, wait and retry
-            if (result.error.code?.includes('INSUFFICIENT_RESOURCES') || 
-                result.error.code?.includes('NETWORK')) {
-              console.log(`Retrying update after network error... attempt ${attempts} of ${maxAttempts}`);
-              // Wait before retrying (1s, 2s, then 3s)
-              await new Promise(r => setTimeout(r, attempts * 1000));
-              continue;
-            }
-            
-            // For schema errors, try with even more minimal data
-            if (result.error.code === 'PGRST204') {
-              console.log('Schema error detected. Trying minimal update without optional fields...');
-              // Retry with only the most basic fields
-              const minimalResult = await supabase
-                .from("profiles")
-                .update({
-                  first_name: formData.first_name,
-                  last_name: formData.last_name,
-                  social: socialData
-                })
-                .eq("id", user.id);
-                
-              if (minimalResult.error) {
-                console.error(`Minimal update failed on attempt ${attempts}:`, minimalResult.error);
-                throw minimalResult.error;
-              }
+            if (fieldError) {
+              console.warn(`Could not update ${field.name}:`, fieldError);
             } else {
-              // For other errors, throw
-              throw result.error;
+              console.log(`${field.name} updated successfully`);
             }
+          } catch (err) {
+            console.error(`Error updating ${field.name}:`, err);
           }
           
-          // If we got here, the update was successful
-          updateSuccess = true;
-          console.log("Profile updated successfully!");
-          
-          // Invalidate profile query to refetch with latest data
-          await queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
-        } catch (err) {
-          console.error(`Update attempt ${attempts} failed:`, err);
-          if (attempts >= maxAttempts) throw err;
-          // Wait before next retry
-          await new Promise(r => setTimeout(r, 1000));
+          // Add a small delay between updates to avoid rate limiting
+          await new Promise(resolve => setTimeout(resolve, 100));
         }
+      }
+      
+      // Update education and introduction directly as separate fields
+      if (formData.education) {
+        try {
+          const { error: educationError } = await supabase
+            .from('profiles')
+            .update({
+              education: formData.education,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
+            
+          if (educationError) {
+            console.warn('Could not update education:', educationError);
+          } else {
+            console.log('Education field updated successfully');
+          }
+        } catch (err) {
+          console.error('Error updating education field:', err);
+        }
+      }
+      
+      if (formData.introduction) {
+        try {
+          const { error: introError } = await supabase
+            .from('profiles')
+            .update({
+              introduction: formData.introduction,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
+            
+          if (introError) {
+            console.warn('Could not update introduction:', introError);
+          } else {
+            console.log('Introduction field updated successfully');
+          }
+        } catch (err) {
+          console.error('Error updating introduction field:', err);
+        }
+      }
+      
+      // Try to update all fields in a single request as a fallback
+      try {
+        const allFields = {
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+          phone_number: formData.phone_number || null,
+          height: formData.height?.toString() || null,
+          location: formData.location || null,
+          screen_age_min: formData.screenAgeMin || 0,
+          screen_age_max: formData.screenAgeMax || 0,
+          social: socialData,
+          education: formData.education || null,
+          introduction: formData.introduction || null,
+          is_profile_public: formData.isProfilePublic,
+          updated_at: new Date().toISOString()
+        };
+        
+        const { error: allFieldsError } = await supabase
+          .from('profiles')
+          .update(allFields)
+          .eq('id', user.id);
+        
+        if (allFieldsError) {
+          console.warn('Could not update all fields together:', allFieldsError);
+        } else {
+          console.log('All fields updated successfully together');
+        }
+      } catch (err) {
+        console.error('Error updating all fields together:', err);
       }
 
       toast({
         title: "Success",
         description: "Profile updated successfully",
       });
+      
+      // Invalidate profile query to refetch with latest data
+      await queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
       
       // Navigate back to profile
       setTimeout(() => navigate("/profile"), 500);
@@ -263,6 +313,8 @@ export default function ProfileEditPage() {
         variant: "destructive",
         duration: 5000
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

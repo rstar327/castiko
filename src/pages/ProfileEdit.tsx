@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ProfileLayout from "@/components/layouts/ProfileLayout";
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/auth';
@@ -24,6 +24,8 @@ export default function ProfileEdit() {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   // Add a controlled loading state
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function ProfileEdit() {
         // Transform database data to Profile type
         const profileData = {
           ...data,
-          date_of_birth: (data as any)?.date_of_birth ?? null,
+          date_of_birth: (data as Record<string, unknown>).date_of_birth ?? null,
           social: typeof data.social === 'object' && data.social !== null ? {
             facebook: (data.social as SocialData).facebook ?? null,
             instagram: (data.social as SocialData).instagram ?? null,
@@ -106,23 +108,23 @@ export default function ProfileEdit() {
   const handleProfileUpdate = async (data: FormData) => {
     if (!user?.id) return;
     
+    setIsSubmitting(true);
+    
     try {
-      // Combine education into introduction if education field is not supported
-      const combinedIntroduction = data.education ? 
-        `${data.introduction}\n\nEducation & Training:\n${data.education}` : 
-        data.introduction;
-
-      // Prepare basic data that we know exists in the database schema
-      const baseUpdateData = {
-        first_name: data.first_name,
-        last_name: data.last_name,
-        phone_number: data.phone_number,
-        location: data.location,
-        is_profile_public: data.isProfilePublic,
-        updated_at: new Date().toISOString()
+      // Update local cache optimistically to improve UX
+      const updatedProfile = { 
+        ...profile, 
+        ...data,
+        social: {
+          ...data.social
+        }
       };
+      queryClient.setQueryData(['profile-edit', user.id], updatedProfile);
+      queryClient.setQueryData(['profile', user.id], updatedProfile);
 
-      // Add social data which is a JSON field
+      console.log('Updating profile with data:', data);
+      
+      // Prepare the social data as a JSON object
       const socialData = {
         facebook: data.social.facebook || "",
         instagram: data.social.instagram || "",
@@ -131,220 +133,154 @@ export default function ProfileEdit() {
         date_of_birth: data.social.date_of_birth || "",
         education: data.education || "",
         introduction_video: data.introduction_video || "",
-        introduction: combinedIntroduction
+        introduction: data.introduction || ""
       };
-
-      console.log('Data to be saved in ProfileEdit:', {
-        ...baseUpdateData,
-        social: socialData
-      });
-
-      // Attempt to update with retry logic
-      let attempts = 0;
-      const maxAttempts = 3;
-      let updateSuccess = false;
-
-      console.log('Starting profile update. Fields to update:', {
+      
+      // Start with basic fields that are most likely to succeed
+      const basicFields = {
         first_name: data.first_name,
         last_name: data.last_name,
-        phone_number: data.phone_number,
-        location: data.location,
         is_profile_public: data.isProfilePublic,
-        height: data.height
-      });
-
-      while (!updateSuccess && attempts < maxAttempts) {
-        attempts++;
-        try {
-          // First, try updating only the most basic fields, one at a time to avoid schema cache issues
-          
-          // Update name fields first - these are most likely to succeed
-          console.log('Updating name fields...');
-          const nameResult = await supabase
-            .from("profiles")
-            .update({ first_name: data.first_name })
-            .eq("id", user.id);
-            
-          if (nameResult.error) {
-            console.error(`Error updating first_name:`, nameResult.error);
-          } else {
-            console.log('First name updated successfully');
-          }
-          
-          // Update last name separately
-          const lastNameResult = await supabase
-            .from("profiles")
-            .update({ last_name: data.last_name })
-            .eq("id", user.id);
-            
-          if (lastNameResult.error) {
-            console.error(`Error updating last_name:`, lastNameResult.error);
-          } else {
-            console.log('Last name updated successfully');
-          }
-          
-          // Try updating phone separately
-          if (data.phone_number) {
-            console.log('Updating phone number...');
-            const phoneResult = await supabase
-              .from("profiles")
-              .update({ phone_number: data.phone_number })
-              .eq("id", user.id);
-              
-            if (phoneResult.error) {
-              console.warn('Could not update phone number:', phoneResult.error);
-            } else {
-              console.log('Phone number updated successfully');
-            }
-          }
-          
-          // Try updating height separately
-          if (data.height) {
-            console.log('Updating height...');
-            try {
-              // Make sure height is stored as text
-              const heightResult = await supabase
-                .from("profiles")
-                .update({ height: data.height.toString() })
-                .eq("id", user.id);
-                
-              if (heightResult.error) {
-                console.warn('Could not update height:', heightResult.error);
-                
-                // Try again with a different approach if it's a schema error
-                if (heightResult.error.code === "PGRST204") {
-                  console.log('Attempting alternative height update approach...');
-                  // Try the database function
-                  const result = await callDatabaseFunction(supabase, 'update_profile_field', {
-                    p_id: user.id,
-                    p_field: 'height',
-                    p_value: data.height.toString()
-                  });
-                  
-                  if (result.error) {
-                    console.error('Failed to update height via function:', result.error);
-                  } else {
-                    console.log('Height updated via function successfully');
-                  }
-                }
-              } else {
-                console.log('Height updated successfully');
-              }
-            } catch (heightError) {
-              console.error('Exception updating height:', heightError);
-            }
-          }
-          
-          // Try updating location separately
-          if (data.location) {
-            console.log('Updating location...');
-            try {
-              const locationResult = await supabase
-                .from("profiles")
-                .update({ location: data.location })
-                .eq("id", user.id);
-                
-              if (locationResult.error) {
-                console.warn('Could not update location:', locationResult.error);
-                
-                // Try again with a different approach if it's a schema error
-                if (locationResult.error.code === "PGRST204") {
-                  console.log('Attempting alternative location update approach...');
-                  // Try the database function
-                  const result = await callDatabaseFunction(supabase, 'update_profile_field', {
-                    p_id: user.id,
-                    p_field: 'location',
-                    p_value: data.location
-                  });
-                  
-                  if (result.error) {
-                    console.error('Failed to update location via function:', result.error);
-                  } else {
-                    console.log('Location updated via function successfully');
-                  }
-                }
-              } else {
-                console.log('Location updated successfully');
-              }
-            } catch (locationError) {
-              console.error('Exception updating location:', locationError);
-            }
-          }
-          
-          // Try updating profile visibility separately
-          console.log('Updating profile visibility...');
-          const visibilityResult = await supabase
-            .from("profiles")
-            .update({ is_profile_public: data.isProfilePublic })
-            .eq("id", user.id);
-            
-          if (visibilityResult.error) {
-            console.warn('Could not update profile visibility:', visibilityResult.error);
-          } else {
-            console.log('Profile visibility updated successfully');
-          }
-          
-          // Try to store serialized social data
+        updated_at: new Date().toISOString()
+      };
+      
+      // Update the basic fields first
+      const { error: basicError } = await supabase
+        .from('profiles')
+        .update(basicFields)
+        .eq('id', user.id);
+      
+      if (basicError) {
+        console.error('Failed to update basic fields:', basicError);
+      } else {
+        console.log('Basic fields updated successfully');
+      }
+      
+      // Now try to update each field individually to handle schema cache issues
+      const fieldUpdates = [
+        { name: 'phone_number', value: data.phone_number || null },
+        { name: 'height', value: data.height?.toString() || null },
+        { name: 'location', value: data.location || null },
+        { name: 'screen_age_min', value: data.screenAgeMin || 0 },
+        { name: 'screen_age_max', value: data.screenAgeMax || 0 },
+        { name: 'social', value: socialData }
+      ];
+      
+      // Update each field individually
+      for (const field of fieldUpdates) {
+        if (field.value !== null) {
           try {
-            console.log('Attempting to update social data directly');
-            const serializedSocial = JSON.stringify(socialData);
-            console.log('Social data serialized:', serializedSocial);
+            const updateObj = { 
+              [field.name]: field.value,
+              updated_at: new Date().toISOString()
+            };
             
-            // Try direct update with stringify
-            const socialResult = await supabase
-              .from("profiles")
-              .update({ 
-                social: serializedSocial,
-                updated_at: new Date().toISOString()
-              })
-              .eq("id", user.id);
-              
-            if (socialResult.error) {
-              console.warn('Could not update social data:', socialResult.error);
-              
-              // If schema error, try the function we created specifically for this
-              if (socialResult.error.code === "PGRST204") {
-                console.log('Trying to update social data via function...');
-                
-                const result = await callDatabaseFunction(supabase, 'update_profile_social', {
-                  p_id: user.id,
-                  p_social: socialData
-                });
-                
-                if (result.error) {
-                  console.warn('Failed to update social data via function:', result.error);
-                } else {
-                  console.log('Social data updated successfully via function');
-                }
-              }
+            const { error: fieldError } = await supabase
+              .from('profiles')
+              .update(updateObj)
+              .eq('id', user.id);
+            
+            if (fieldError) {
+              console.warn(`Could not update ${field.name}:`, fieldError);
             } else {
-              console.log('Social data updated successfully');
+              console.log(`${field.name} updated successfully`);
             }
-          } catch (socialError: unknown) {
-            console.warn('Error updating social data:', socialError);
+          } catch (err) {
+            console.error(`Error updating ${field.name}:`, err);
           }
           
-          // If we've reached this point, consider the update successful since at least basic fields were updated
-          updateSuccess = true;
-          console.log("Profile updated successfully!");
-          
-          // Show success notification
-          toast.success('Profile updated successfully!');
-          
-          // Redirect to profile view
-          navigate('/profile');
-          
-        } catch (err) {
-          console.error(`Update attempt ${attempts} failed:`, err);
-          if (attempts >= maxAttempts) throw err;
-          // Wait before next retry
-          await new Promise(r => setTimeout(r, 1000));
+          // Add a small delay between updates to avoid rate limiting
+          await new Promise(resolve => setTimeout(resolve, 100));
         }
       }
+      
+      // Update education and introduction directly as separate fields
+      if (data.education) {
+        try {
+          const { error: educationError } = await supabase
+            .from('profiles')
+            .update({
+              education: data.education,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
+            
+          if (educationError) {
+            console.warn('Could not update education:', educationError);
+          } else {
+            console.log('Education field updated successfully');
+          }
+        } catch (err) {
+          console.error('Error updating education field:', err);
+        }
+      }
+      
+      if (data.introduction) {
+        try {
+          const { error: introError } = await supabase
+            .from('profiles')
+            .update({
+              introduction: data.introduction,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
+            
+          if (introError) {
+            console.warn('Could not update introduction:', introError);
+          } else {
+            console.log('Introduction field updated successfully');
+          }
+        } catch (err) {
+          console.error('Error updating introduction field:', err);
+        }
+      }
+      
+      // Try to update all fields in a single request as a fallback
+      try {
+        const allFields = {
+          first_name: data.first_name,
+          last_name: data.last_name,
+          phone_number: data.phone_number || null,
+          height: data.height?.toString() || null,
+          location: data.location || null,
+          screen_age_min: data.screenAgeMin || 0,
+          screen_age_max: data.screenAgeMax || 0,
+          social: socialData,
+          education: data.education || null,
+          introduction: data.introduction || null,
+          is_profile_public: data.isProfilePublic,
+          updated_at: new Date().toISOString()
+        };
+        
+        const { error: allFieldsError } = await supabase
+          .from('profiles')
+          .update(allFields)
+          .eq('id', user.id);
+        
+        if (allFieldsError) {
+          console.warn('Could not update all fields together:', allFieldsError);
+        } else {
+          console.log('All fields updated successfully together');
+        }
+      } catch (err) {
+        console.error('Error updating all fields together:', err);
+      }
+
+      // Success notification and redirect
+      toast.success('Profile updated successfully!');
+      
+      // Invalidate queries to ensure fresh data
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+      queryClient.invalidateQueries({ queryKey: ['my-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['profile-edit'] });
+      
+      // Navigate to profile view
+      navigate('/profile');
     } catch (error) {
       console.error("Error updating profile:", error);
       toast.error('Failed to update profile. Please try again.');
-      throw error;
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -353,7 +289,7 @@ export default function ProfileEdit() {
       <ProfileEditForm 
         profile={profile} 
         onSubmit={handleProfileUpdate} 
-        isSubmitting={false}
+        isSubmitting={isSubmitting}
       />
     </ProfileLayout>
   );

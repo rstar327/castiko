@@ -6,6 +6,7 @@ import { AuthProvider } from '@/context/auth';
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import AppRoutes from './AppRoutes';
 import './App.css';
+import { refreshSchemaCache } from '@/integrations/supabase/client';
 
 // Initialize query client with default options
 const queryClient = new QueryClient({
@@ -41,6 +42,22 @@ export default function App() {
     }, 300);
     
     return () => clearTimeout(timer);
+  }, []);
+  
+  // Refresh schema cache
+  useEffect(() => {
+    // This ensures our schema cache is refreshed
+    const initializeApp = async () => {
+      try {
+        // Refresh schema cache to avoid "column not found in schema cache" errors
+        await refreshSchemaCache();
+        console.log('✅ App initialization completed successfully');
+      } catch (err) {
+        console.warn('⚠️ App initialization encountered some issues:', err);
+      }
+    };
+    
+    initializeApp();
   }, []);
   
   if (isInitialLoading) {
