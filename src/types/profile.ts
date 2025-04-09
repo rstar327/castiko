@@ -55,6 +55,8 @@ export interface DbProfile {
   screen_age_max: number | null;
   skills: string | null;
   languages: string | null;
+  education: string | null;
+  introduction: string | null;
   social: {
     facebook?: string | null;
     instagram?: string | null;
@@ -66,6 +68,7 @@ export interface DbProfile {
     introduction_video?: string | null;
   } | null;
   is_profile_public: boolean | null;
+  is_profile_complete: boolean | null;
   profile_image: string | null;
   photos: string[] | null;
   username: string | null;
