@@ -20,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useFetchProfile } from "@/hooks/use-fetch-profile";
+import { sendProfileViewNotification } from "@/services/notificationService";
 
 // Define the needed types
 type SocialData = {
@@ -61,6 +62,7 @@ const ProfilePage = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const [hasRecordedView, setHasRecordedView] = useState(false);
 
   // Check if user has a profile
   const { data: hasProfile, isLoading: checkingProfile } = useQuery({
@@ -240,6 +242,53 @@ const ProfilePage = () => {
       });
     }
   }, [profile]);
+
+  // Record profile view to create a notification
+  useEffect(() => {
+    const recordProfileView = async () => {
+      // Skip if:
+      // 1. This is the current user's profile (they're viewing their own profile)
+      // 2. We already recorded this view in this session
+      // 3. Profile data isn't loaded yet
+      if (!profile || !username || hasRecordedView || 
+          (currentUser && currentUser.id === profile.id)) {
+        return;
+      }
+      
+      try {
+        // Skip if missing required profile data
+        if (!profile.id || !profile.username) {
+          console.error("Missing profile data, cannot record view");
+          return;
+        }
+
+        // Create notification for the profile owner
+        if (currentUser?.id) {
+          const viewerName = currentUser 
+            ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() 
+            : 'Someone';
+            
+          await sendProfileViewNotification(
+            profile.id,
+            currentUser.id,
+            viewerName
+          );
+          
+          console.log(`Profile view recorded: ${currentUser.id} viewed ${profile.id}`);
+        } else {
+          console.log("Anonymous profile view - not recording notification");
+        }
+        
+        // Mark that we've recorded the view
+        setHasRecordedView(true);
+      } catch (error) {
+        console.error('Error recording profile view:', error);
+        // Don't show any error to the user as this is a background process
+      }
+    };
+    
+    recordProfileView();
+  }, [profile, currentUser, username, hasRecordedView]);
 
   // Loading state
   if (isLoading || checkingProfile || fetchingProfile) {

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supabase Auth Test</title>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .container {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    input {
+      display: block;
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    button {
+      background: #0070f3;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 10px;
+    }
+    button:hover {
+      background: #0051a8;
+    }
+    pre {
+      background: #f1f1f1;
+      padding: 10px;
+      border-radius: 4px;
+      overflow: auto;
+    }
+    .success {
+      color: green;
+      font-weight: bold;
+    }
+    .error {
+      color: red;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Supabase Auth Test</h1>
+  <p>This page helps debug authentication issues by testing Supabase auth directly.</p>
+  
+  <div class="container">
+    <h2>Sign Up</h2>
+    <input type="email" id="signupEmail" placeholder="Email">
+    <input type="password" id="signupPassword" placeholder="Password">
+    <button id="signupButton">Sign Up</button>
+    <div id="signupResult"></div>
+  </div>
+  
+  <div class="container">
+    <h2>Sign In</h2>
+    <input type="email" id="signinEmail" placeholder="Email">
+    <input type="password" id="signinPassword" placeholder="Password">
+    <button id="signinButton">Sign In</button>
+    <div id="signinResult"></div>
+  </div>
+  
+  <div class="container">
+    <h2>Current Session</h2>
+    <button id="getSessionButton">Get Current Session</button>
+    <button id="signOutButton">Sign Out</button>
+    <div id="sessionResult"></div>
+  </div>
+
+  <script>
+    // Initialize Supabase client
+    const getSupabaseClient = () => {
+      // Get environment variables from meta tags or use defaults
+      const supabaseUrl = document.querySelector('meta[name="supabase-url"]')?.content || window.SUPABASE_URL;
+      const supabaseAnonKey = document.querySelector('meta[name="supabase-anon-key"]')?.content || window.SUPABASE_ANON_KEY;
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        console.error('Missing Supabase credentials. Please set them in the JS file or as global variables.');
+        return null;
+      }
+      
+      return supabase.createClient(supabaseUrl, supabaseAnonKey);
+    };
+
+    // Get client instance
+    const supabaseClient = getSupabaseClient();
+    
+    if (!supabaseClient) {
+      document.body.innerHTML = `
+        <h1>Configuration Error</h1>
+        <p>Supabase URL and Anon Key are required.</p>
+        <p>Set these values in meta tags:</p>
+        <pre>
+&lt;meta name="supabase-url" content="YOUR_SUPABASE_URL"&gt;
+&lt;meta name="supabase-anon-key" content="YOUR_SUPABASE_ANON_KEY"&gt;
+        </pre>
+        <p>Or set them as global variables:</p>
+        <pre>
+window.SUPABASE_URL = "YOUR_SUPABASE_URL";
+window.SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+        </pre>
+      `;
+    } else {
+      // Sign Up
+      document.getElementById('signupButton').addEventListener('click', async () => {
+        const email = document.getElementById('signupEmail').value;
+        const password = document.getElementById('signupPassword').value;
+        const resultEl = document.getElementById('signupResult');
+        
+        try {
+          resultEl.innerHTML = 'Signing up...';
+          resultEl.className = '';
+          
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+          });
+          
+          if (error) throw error;
+          
+          console.log('Signup result:', data);
+          
+          if (data.user && data.session) {
+            resultEl.innerHTML = `<div class="success">Success! User created and signed in.</div>`;
+          } else if (data.user) {
+            resultEl.innerHTML = `<div class="success">Success! User created but email confirmation required.</div>`;
+          } else {
+            resultEl.innerHTML = `<div class="error">Unknown response. Check console.</div>`;
+          }
+          
+          resultEl.innerHTML += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+        } catch (error) {
+          console.error('Signup error:', error);
+          resultEl.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+          resultEl.innerHTML += `<pre>${JSON.stringify(error, null, 2)}</pre>`;
+        }
+      });
+      
+      // Sign In
+      document.getElementById('signinButton').addEventListener('click', async () => {
+        const email = document.getElementById('signinEmail').value;
+        const password = document.getElementById('signinPassword').value;
+        const resultEl = document.getElementById('signinResult');
+        
+        try {
+          resultEl.innerHTML = 'Signing in...';
+          resultEl.className = '';
+          
+          const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password,
+          });
+          
+          if (error) throw error;
+          
+          console.log('Signin result:', data);
+          
+          resultEl.innerHTML = `<div class="success">Success! Signed in.</div>`;
+          resultEl.innerHTML += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+          
+          // Refresh session display
+          document.getElementById('getSessionButton').click();
+        } catch (error) {
+          console.error('Signin error:', error);
+          resultEl.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+          resultEl.innerHTML += `<pre>${JSON.stringify(error, null, 2)}</pre>`;
+        }
+      });
+      
+      // Get Session
+      document.getElementById('getSessionButton').addEventListener('click', async () => {
+        const resultEl = document.getElementById('sessionResult');
+        
+        try {
+          resultEl.innerHTML = 'Getting session...';
+          resultEl.className = '';
+          
+          const { data, error } = await supabaseClient.auth.getSession();
+          
+          if (error) throw error;
+          
+          console.log('Session result:', data);
+          
+          if (data.session) {
+            resultEl.innerHTML = `<div class="success">Active session found</div>`;
+          } else {
+            resultEl.innerHTML = `<div>No active session</div>`;
+          }
+          
+          resultEl.innerHTML += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+        } catch (error) {
+          console.error('Get session error:', error);
+          resultEl.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+          resultEl.innerHTML += `<pre>${JSON.stringify(error, null, 2)}</pre>`;
+        }
+      });
+      
+      // Sign Out
+      document.getElementById('signOutButton').addEventListener('click', async () => {
+        const resultEl = document.getElementById('sessionResult');
+        
+        try {
+          resultEl.innerHTML = 'Signing out...';
+          resultEl.className = '';
+          
+          const { error } = await supabaseClient.auth.signOut();
+          
+          if (error) throw error;
+          
+          resultEl.innerHTML = `<div class="success">Successfully signed out</div>`;
+          
+          // Refresh session display
+          setTimeout(() => {
+            document.getElementById('getSessionButton').click();
+          }, 500);
+        } catch (error) {
+          console.error('Sign out error:', error);
+          resultEl.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+          resultEl.innerHTML += `<pre>${JSON.stringify(error, null, 2)}</pre>`;
+        }
+      });
+      
+      // Initialize - get current session
+      document.getElementById('getSessionButton').click();
+    }
+  </script>
+  
+  <script>
+    // Set your Supabase credentials here for testing
+    window.SUPABASE_URL = window.location.origin.includes('localhost') 
+      ? 'https://your-project-id.supabase.co' 
+      : window.location.origin;
+    window.SUPABASE_ANON_KEY = 'your-anon-key';
+
+    // Check for env vars
+    fetch('/env-config.js')
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Config file not found');
+        }
+        return response.text();
+      })
+      .then(text => {
+        // Extract values from the file
+        const urlMatch = text.match(/VITE_SUPABASE_URL\s*=\s*["']([^"']+)["']/);
+        const keyMatch = text.match(/VITE_SUPABASE_ANON_KEY\s*=\s*["']([^"']+)["']/);
+        
+        if (urlMatch && urlMatch[1]) {
+          window.SUPABASE_URL = urlMatch[1];
+        }
+        
+        if (keyMatch && keyMatch[1]) {
+          window.SUPABASE_ANON_KEY = keyMatch[1];
+        }
+        
+        console.log('Config loaded:', {
+          url: window.SUPABASE_URL.substring(0, 15) + '...',
+          key: window.SUPABASE_ANON_KEY.substring(0, 5) + '...'
+        });
+      })
+      .catch(error => {
+        console.error('Failed to load config:', error);
+      });
+  </script>
+</body>
+</html> 

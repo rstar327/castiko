@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -56,12 +55,9 @@ const Login = () => {
       <div className="flex flex-1 items-center justify-center px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-md">
           <div className="text-center mb-10">
-            <h1 className="text-3xl font-bold tracking-tight text-gray-900">Sign in to your account</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-gray-900">Sign in or create an account</h1>
             <p className="mt-2 text-sm text-gray-600">
-              Or{' '}
-              <Link to="/signup" className="font-medium text-primary hover:text-primary/80 transition-colors">
-                create a new account
-              </Link>
+              Access your existing profile or sign up to join Castiko
             </p>
           </div>
           
@@ -74,13 +70,6 @@ const Login = () => {
           )}
           
           <LoginForm />
-          
-          <p className="mt-6 text-center text-sm text-gray-500">
-            By continuing, you agree to our{' '}
-            <Link to="/terms" className="font-medium text-gray-700 hover:text-gray-900 transition-colors">
-              Terms and Conditions
-            </Link>
-          </p>
         </div>
       </div>
     </div>

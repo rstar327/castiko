@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import type { DbProfile } from "@/types/database.types";
+import { useAuth } from "@/context/auth";
+import { sendProfileViewNotification } from "@/services/notificationService";
 
 interface ProfileViewProps {
   username?: string;
@@ -30,9 +32,17 @@ function mapToDbProfile(data: any): DbProfile {
 // Create a function to ensure the data conforms to DbProfile
 function ensureDbProfile(data: any): DbProfile {
   return {
-    ...data,
+    id: data.id || '',
+    first_name: data.first_name || '',
+    last_name: data.last_name || '',
     username: data.username || '',
-    date_of_birth: data.date_of_birth || null
+    profile_image: data.profile_image || null,
+    introduction: data.introduction || null,
+    location: data.location || null,
+    skills: Array.isArray(data.skills) ? data.skills : [],
+    languages: Array.isArray(data.languages) ? data.languages : [],
+    education: data.education || null,
+    // ...other fields with defaults
   };
 }
 
@@ -40,22 +50,63 @@ export function ProfileView({ username }: ProfileViewProps) {
   const [profile, setProfile] = useState<DbProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasRecordedView, setHasRecordedView] = useState(false);
+  const { user: currentUser } = useAuth();
+  const isMounted = useRef(true);
+  
+  // Keep track of notification attempt
+  const notificationAttempted = useRef(false);
 
   useEffect(() => {
     async function fetchProfile() {
+      if (!username) {
+        setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('username', username || '')
-          .single();
-
-        if (error) throw error;
         
-        if (data) {
-          // Use the mapping function to ensure type compatibility
-          setProfile(ensureDbProfile(data));
+        // Add retry logic for profile fetching
+        let attempts = 0;
+        const maxAttempts = 3;
+        let lastError = null;
+        
+        while (attempts < maxAttempts) {
+          try {
+            const { data, error } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('username', username)
+              .single();
+
+            if (error) throw error;
+            
+            if (data) {
+              // Use the mapping function to ensure type compatibility
+              const profileData = ensureDbProfile(data);
+              setProfile(profileData);
+              
+              // Don't record the view here - do it in a separate effect
+              break; // Exit the retry loop on success
+            } else {
+              throw new Error('Profile not found');
+            }
+          } catch (err) {
+            lastError = err;
+            attempts++;
+            
+            if (attempts >= maxAttempts) break;
+            
+            // Wait with exponential backoff
+            await new Promise(resolve => 
+              setTimeout(resolve, Math.min(500 * Math.pow(2, attempts - 1), 2000))
+            );
+          }
+        }
+        
+        if (attempts >= maxAttempts) {
+          setError(lastError instanceof Error ? lastError.message : 'Failed to load profile');
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load profile');
@@ -64,10 +115,69 @@ export function ProfileView({ username }: ProfileViewProps) {
       }
     }
 
-    if (username) {
-      fetchProfile();
-    }
+    fetchProfile();
+    
+    return () => {
+      isMounted.current = false;
+    };
   }, [username]);
+
+  // Separate effect for recording profile view
+  useEffect(() => {
+    // Skip if:
+    // 1. Profile isn't loaded yet
+    // 2. Already recorded this view
+    // 3. User is viewing their own profile
+    // 4. Already attempted to send notification
+    if (!profile?.id || hasRecordedView || notificationAttempted.current || 
+        (currentUser && currentUser.id === profile.id)) {
+      return;
+    }
+    
+    // Mark that we've attempted to record the view
+    notificationAttempted.current = true;
+    
+    const recordProfileView = async () => {
+      try {
+        if (!profile?.id || !profile?.username) {
+          console.error("Missing profile data, cannot record view");
+          return;
+        }
+
+        // Only send notification if there's a current user (logged in viewer)
+        if (currentUser?.id) {
+          const viewerName = currentUser 
+            ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() 
+            : 'Someone';
+            
+          await sendProfileViewNotification(
+            profile.id,
+            currentUser.id,
+            viewerName
+          );
+          
+          console.log(`Profile view recorded: ${currentUser.id} viewed ${profile.id}`);
+        } else {
+          console.log("Anonymous profile view - not recording notification");
+        }
+        
+        // Mark that we've recorded the view
+        setHasRecordedView(true);
+      } catch (err) {
+        console.error("Error recording profile view:", err);
+        // Don't show any UI error for this background process
+      }
+    };
+    
+    // Add a small delay before recording view
+    const timer = setTimeout(() => {
+      if (isMounted.current) {
+        recordProfileView();
+      }
+    }, 1000); // 1 second delay to ensure profile has loaded
+    
+    return () => clearTimeout(timer);
+  }, [profile, currentUser, hasRecordedView]);
 
   if (loading) {
     return (

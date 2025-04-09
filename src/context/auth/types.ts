@@ -11,10 +11,9 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: Error | null;
-  login: (phoneNumber: string) => Promise<void>;
-  logout: () => Promise<void>;
-  signup: (phoneNumber: string) => Promise<void>;
-  verifyOTP: (otp: string) => Promise<void>;
+  loginWithEmail: (email: string, password: string) => Promise<any>;
   loginWithGoogle: () => Promise<void>;
-  updateUser: (data: Partial<UserProfile>) => Promise<void>;
+  signUpWithEmail: (email: string, password: string) => Promise<any>;
+  logout: () => Promise<void>;
+  updateUser: (data: Partial<UserProfile>) => Promise<UserProfile | void>;
 }

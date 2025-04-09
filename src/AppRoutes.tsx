@@ -12,6 +12,8 @@ import FAQs from "@/pages/FAQs";
 import Signup from "@/pages/Signup";
 import Index from "@/pages/Index";
 import RequireAuth from "@/components/auth/RequireAuth";
+import AuthCallbackPage from "@/pages/AuthCallback";
+import SignupSuccess from "@/pages/SignupSuccess";
 
 // Lazy loaded authenticated pages
 const Dashboard = React.lazy(() => import("@/pages/Dashboard"));
@@ -41,10 +43,14 @@ const AppRoutes = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/signup-success" element={<SignupSuccess />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/otp-verification" element={<OTPVerification />} />
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/faqs" element={<FAQs />} />
+      
+      {/* Auth callback route - handles Supabase email verification */}
+      <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
       {/* Lazy loaded authenticated routes */}
       <Route path="/dashboard" element={

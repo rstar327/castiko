@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 
 export async function loginWithGoogle() {
@@ -14,6 +13,9 @@ export async function loginWithGoogle() {
       provider: 'google',
       options: {
         redirectTo: redirectTo,
+        skipBrowserRedirect: false,
+        // Ensure cookies are set properly in the same site
+        scopes: 'email profile',
       },
     });
     
@@ -27,8 +29,10 @@ export async function loginWithGoogle() {
       
       // Mark this auth attempt in session storage
       sessionStorage.setItem('auth_in_progress', 'true');
+      sessionStorage.setItem('auth_redirect_timestamp', Date.now().toString());
       
       // Let Supabase handle the redirect
+      window.location.href = data.url;
       return { success: true };
     } else {
       console.error('No redirect URL received from Supabase');
@@ -37,7 +41,7 @@ export async function loginWithGoogle() {
   } catch (error) {
     console.error('Google auth error:', error);
     
-    let errorMessage = 'Authentication failed. Please try again or use phone authentication.';
+    let errorMessage = 'Authentication failed. Please try again or use email authentication.';
     if (error instanceof Error) {
       errorMessage = error.message;
     }

@@ -8,11 +8,10 @@ const defaultAuthValues: AuthContextType = {
   isLoading: false,
   isAuthenticated: false,
   error: null,
-  login: async (_: string) => { console.warn('Auth provider not initialized'); },
-  logout: async () => { console.warn('Auth provider not initialized'); },
-  signup: async (_: string) => { console.warn('Auth provider not initialized'); },
+  loginWithEmail: async (_: string, __: string) => { console.warn('Auth provider not initialized'); },
   loginWithGoogle: async () => { console.warn('Auth provider not initialized'); },
-  verifyOTP: async (_: string) => { console.warn('Auth provider not initialized'); },
+  signUpWithEmail: async (_: string, __: string) => { console.warn('Auth provider not initialized'); },
+  logout: async () => { console.warn('Auth provider not initialized'); },
   updateUser: async (_: Partial<UserProfile>) => { console.warn('Auth provider not initialized'); },
 };
 

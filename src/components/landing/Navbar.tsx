@@ -118,12 +118,9 @@ export default function Navbar() {
                 </DropdownMenu>
               </div>
             ) : (
-              <div className="flex items-center space-x-3">
-                <Button variant="ghost" onClick={() => navigate('/login')}>
+              <div className="flex items-center">
+                <Button onClick={() => navigate('/login')}>
                   Login
-                </Button>
-                <Button onClick={() => navigate('/register')}>
-                  Register
                 </Button>
               </div>
             )}
@@ -194,21 +191,12 @@ export default function Navbar() {
             ) : (
               <div className="flex flex-col space-y-2 pt-3 mt-3 border-t">
                 <Button 
-                  variant="outline" 
                   onClick={() => {
                     navigate('/login');
                     setMobileMenuOpen(false);
                   }}
                 >
                   Login
-                </Button>
-                <Button 
-                  onClick={() => {
-                    navigate('/register');
-                    setMobileMenuOpen(false);
-                  }}
-                >
-                  Register
                 </Button>
               </div>
             )}

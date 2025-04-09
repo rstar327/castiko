@@ -2,32 +2,71 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/hooks/use-toast';
-import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Mail, Lock, ArrowRight } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
 import ConfigWarning from '@/components/ui/config-warning';
+import { supabase } from '@/integrations/supabase/client';
 
 type LocationState = {
   from?: {
     pathname: string;
   };
+  prefillEmail?: string;
 };
 
+// Create schema for login form
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Please enter your password'),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
+
 const LoginForm = () => {
-  const [phoneNumber, setPhoneNumber] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [hasConfigError, setHasConfigError] = useState<boolean>(false);
-  const { login, loginWithGoogle } = useAuth();
+  const { loginWithEmail, loginWithGoogle } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   
   // Get the intended destination from location state or default to dashboard
   const from = (location.state as LocationState)?.from?.pathname || '/dashboard';
+  const prefillEmail = (location.state as LocationState)?.prefillEmail || '';
+
+  const form = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: prefillEmail,
+      password: '',
+    },
+  });
+
+  // Clear old auth error flags when component mounts
+  useEffect(() => {
+    const authRedirectTimestamp = sessionStorage.getItem('auth_redirect_timestamp');
+    
+    // If timestamp exists and it's older than 2 minutes, clear the flag
+    if (authRedirectTimestamp) {
+      const timestamp = parseInt(authRedirectTimestamp, 10);
+      const now = Date.now();
+      
+      if (now - timestamp > 2 * 60 * 1000) { // 2 minutes
+        sessionStorage.removeItem('auth_in_progress');
+        sessionStorage.removeItem('auth_redirect_timestamp');
+      }
+    }
+  }, []);
 
   // Check for configuration errors
   useEffect(() => {
@@ -53,13 +92,14 @@ const LoginForm = () => {
     if (authInProgress) {
       // Clear the flag
       sessionStorage.removeItem('auth_in_progress');
+      sessionStorage.removeItem('auth_redirect_timestamp');
       
       // We're back at the login page, which means auth likely failed
-      setAuthError('Authentication failed. Please check browser settings or try phone authentication.');
+      setAuthError('Authentication failed. Please check browser settings or try email authentication.');
       
       toast({
         title: "Authentication Failed",
-        description: "Please try using phone authentication instead.",
+        description: "Please try using email authentication instead.",
         variant: "destructive",
       });
     }
@@ -69,30 +109,7 @@ const LoginForm = () => {
     const error = params.get('error');
     const errorDescription = params.get('error_description');
     
-    // Check if the error is likely a configuration issue (DNS_PROBE_FINISHED_NXDOMAIN)
-    if (
-      (error && (
-        error.includes('DNS') || 
-        error.includes('domain') || 
-        error.includes('NXDOMAIN') || 
-        error.includes('cannot be reached')
-      )) ||
-      (errorDescription && (
-        errorDescription.includes('DNS') || 
-        errorDescription.includes('domain') || 
-        errorDescription.includes('NXDOMAIN') || 
-        errorDescription.includes('cannot be reached')
-      ))
-    ) {
-      setHasConfigError(true);
-      console.error('Supabase DNS resolution error:', error, errorDescription);
-      
-      toast({
-        title: "Configuration Error",
-        description: "There's an issue with your Supabase project URL. Please check your configuration.",
-        variant: "destructive",
-      });
-    } else if (error || errorDescription) {
+    if (error || errorDescription) {
       const errorMsg = errorDescription || error || 'Authentication error';
       setAuthError(errorMsg);
       console.error('Auth error from URL:', errorMsg);
@@ -105,28 +122,90 @@ const LoginForm = () => {
     }
   }, [location.search, toast]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!phoneNumber || phoneNumber.length < 10) {
-      toast({
-        title: "Invalid Phone Number",
-        description: "Please enter a valid phone number",
-        variant: "destructive",
-      });
-      return;
-    }
-    
+  const onSubmit = async (data: LoginFormValues) => {
     setIsSubmitting(true);
+    setAuthError(null);
     
     try {
-      await login(phoneNumber);
-      navigate('/verify-otp', { state: { phoneNumber, isLogin: true, from } });
+      console.log('Starting login process for:', data.email);
+      
+      // Clear any auth in progress flags
+      sessionStorage.removeItem('auth_in_progress');
+      sessionStorage.removeItem('auth_redirect_timestamp');
+      
+      // Attempt direct login with Supabase client for more immediate feedback
+      const { data: authData, error } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      });
+      
+      if (error) {
+        console.error('Login error:', error);
+        
+        // Handle "User already registered" error - this means they need to verify email
+        if (error.message?.includes('Email not confirmed')) {
+          toast({
+            title: "Email Not Verified",
+            description: "Please check your email to verify your account or try the 'Try Logging In' option from your verification page.",
+            variant: "destructive",
+          });
+          navigate('/signup-success', { state: { email: data.email } });
+          return;
+        }
+        
+        // Specific handling for common error codes
+        if (error.message?.includes('Invalid login credentials')) {
+          throw new Error('Invalid email or password. Please check your credentials and try again.');
+        }
+        
+        throw error;
+      }
+      
+      console.log('Login successful, session obtained:', {
+        hasSession: !!authData.session,
+        userId: authData.session?.user?.id
+      });
+      
+      // If we have session data, store it and navigate to dashboard
+      if (authData.session) {
+        // Store the session in localStorage as a backup
+        try {
+          localStorage.setItem('supabase_auth_token', JSON.stringify(authData.session));
+          console.log('Session stored in localStorage');
+        } catch (e) {
+          console.warn('Could not store session in localStorage', e);
+        }
+        
+        // Do a final session check to verify everything is working correctly
+        const finalCheck = await supabase.auth.getSession();
+        if (!finalCheck.data.session) {
+          console.warn('Session validation failed after successful login');
+          throw new Error('Session validation failed. Please try again.');
+        }
+        
+        toast({
+          title: "Login Successful",
+          description: "You have been logged in successfully.",
+        });
+        
+        console.log('Redirecting to dashboard after successful login');
+        navigate(from);
+      } else {
+        console.warn('No session data returned from login');
+        throw new Error('Login failed. Please try again.');
+      }
     } catch (error) {
-      console.error('Phone login error:', error);
+      console.error('Login error:', error);
+      
+      const errorMessage = error instanceof Error 
+        ? error.message 
+        : "Login failed. Please check your credentials and try again.";
+      
+      setAuthError(errorMessage);
+      
       toast({
         title: "Login Failed",
-        description: error instanceof Error ? error.message : "Failed to send OTP. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -151,7 +230,7 @@ const LoginForm = () => {
       
       const errorMessage = error instanceof Error 
         ? error.message 
-        : "Failed to connect to Google. Please try the phone authentication option.";
+        : "Failed to connect to Google. Please try the email authentication option.";
       
       setAuthError(errorMessage);
       
@@ -183,7 +262,6 @@ const LoginForm = () => {
             <div className="mt-2 text-sm">
               <p>Recommended solutions:</p>
               <ul className="list-disc pl-5 mt-1">
-                <li>Use the phone authentication method below instead</li>
                 <li>Try using a different browser</li>
                 <li>Check if third-party cookies are enabled</li>
                 <li>Disable any ad blockers or privacy extensions</li>
@@ -219,24 +297,63 @@ const LoginForm = () => {
         </div>
       </div>
       
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-1">
-            Phone Number
-          </label>
-          <Input
-            id="phoneNumber"
-            name="phoneNumber"
-            type="tel"
-            placeholder="Enter your phone number"
-            required
-            value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
-            disabled={hasConfigError}
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+                    <Input 
+                      placeholder="Enter your email" 
+                      className="pl-10"
+                      disabled={isSubmitting || hasConfigError}
+                      autoComplete="email"
+                      {...field}
+                    />
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        
-        <div>
+          
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between">
+                  <FormLabel>Password</FormLabel>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs text-primary hover:text-primary/80 transition-colors"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <FormControl>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+                    <Input 
+                      type="password" 
+                      placeholder="Enter your password" 
+                      className="pl-10"
+                      disabled={isSubmitting || hasConfigError}
+                      autoComplete="current-password"
+                      {...field}
+                    />
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
           <Button
             type="submit"
             disabled={isSubmitting || hasConfigError}
@@ -245,17 +362,28 @@ const LoginForm = () => {
             {isSubmitting ? (
               <>
                 <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
-                Sending OTP...
+                Signing in...
               </>
-            ) : "Continue with OTP"}
+            ) : "Sign in"}
           </Button>
-        </div>
-      </form>
+        </form>
+      </Form>
       
-      <div className="mt-6">
-        <Link to="/forgot-password" className="text-sm font-medium text-primary hover:text-primary/80 transition-colors">
-          Forgot your password?
-        </Link>
+      <div className="mt-8 border-t pt-6">
+        <div className="text-center mb-4">
+          <p className="text-gray-700 font-medium">New to Castiko?</p>
+        </div>
+        <Button 
+          variant="outline" 
+          className="w-full flex items-center justify-center" 
+          onClick={() => navigate('/signup')}
+        >
+          Create an account
+          <ArrowRight className="ml-2 h-4 w-4" />
+        </Button>
+        <p className="text-xs text-gray-500 text-center mt-3">
+          Join our community of actors and creators
+        </p>
       </div>
     </div>
   );

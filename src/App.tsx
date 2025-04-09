@@ -62,10 +62,13 @@ export default function App() {
               <Toaster
                 position="top-right"
                 toastOptions={{
-                  duration: 3000,
+                  duration: 5000,
                   style: {
                     background: '#363636',
                     color: '#fff',
+                    fontSize: '14px',
+                    padding: '16px',
+                    maxWidth: '420px',
                   },
                 }}
               />
