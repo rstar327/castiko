@@ -128,7 +128,7 @@ const ProfilePage = () => {
 
   // Fetch profile data
   const profileQuery = useQuery<Profile>({
-    queryKey: ['profile', username],
+    queryKey: ['profile', username, Date.now()],
     queryFn: async () => {
       console.log('Fetching profile for username:', username);
       
@@ -148,6 +148,7 @@ const ProfilePage = () => {
         
         while (attempts < maxAttempts) {
           try {
+            // Force cache refresh by adding headers
             const { data, error } = await supabase
               .from('profiles')
               .select('*')
@@ -172,6 +173,22 @@ const ProfilePage = () => {
 
             // Transform and return the data
             const dbProfile = data as unknown as DatabaseProfile;
+            
+            // Log the raw data for debugging
+            console.log('Raw profile data from database:', dbProfile);
+
+            // Handle social data which might be a string
+            let socialData = dbProfile.social;
+            if (typeof dbProfile.social === 'string') {
+              try {
+                socialData = JSON.parse(dbProfile.social);
+                console.log('Parsed social data from string:', socialData);
+              } catch (err) {
+                console.error('Failed to parse social data string:', err);
+                socialData = null;
+              }
+            }
+
             const profile = {
               ...dbProfile,
               screenAgeMin: dbProfile.screen_age_min ?? 0,
@@ -182,11 +199,11 @@ const ProfilePage = () => {
               date_of_birth: dbProfile.date_of_birth ?? null,
               skills: typeof dbProfile.skills === 'string' ? dbProfile.skills.split(',') : [],
               languages: typeof dbProfile.languages === 'string' ? dbProfile.languages.split(',') : [],
-              social: typeof dbProfile.social === 'object' && dbProfile.social !== null ? {
-                facebook: dbProfile.social.facebook ?? null,
-                instagram: dbProfile.social.instagram ?? null,
-                imdb: dbProfile.social.imdb ?? null,
-                website: dbProfile.social.website ?? null
+              social: typeof socialData === 'object' && socialData !== null ? {
+                facebook: socialData.facebook ?? null,
+                instagram: socialData.instagram ?? null,
+                imdb: socialData.imdb ?? null,
+                website: socialData.website ?? null
               } : null
             } as unknown as Profile;
 
@@ -225,39 +242,30 @@ const ProfilePage = () => {
   React.useEffect(() => {
     console.log('Profile page mounted - forcing data refresh');
     
-    if (username) {
-      // Force immediate refetch for username profiles
-      const refetch = async () => {
-        try {
-          if (profileData && typeof profileData === 'object' && 'refetch' in profileData) {
-            // @ts-ignore - we've verified refetch exists
-            await profileData.refetch();
-            console.log('Profile data refreshed');
-          }
-        } catch (err) {
-          console.error('Error refreshing profile data:', err);
+    // Disable cache for profile data
+    const fetchLatestProfile = async () => {
+      try {
+        // Force immediate refetch to get the latest data
+        if (username) {
+          await refetchProfile();
+        } else if (currentUser?.id) {
+          await currentUserProfile.refetch();
         }
-      };
-      
-      refetch();
-      
-      // Also set up polling for profile updates
-      const intervalId = setInterval(() => {
-        console.log('Polling for profile updates');
-        if (profileData && typeof profileData === 'object' && 'refetch' in profileData) {
-          // @ts-ignore - we've verified refetch exists
-          profileData.refetch({ cancelRefetch: false });
-        }
-      }, 5000); // Poll every 5 seconds
-      
-      return () => {
-        console.log('Cleaning up profile page');
-        clearInterval(intervalId);
-      };
-    } else if (currentUser?.id) {
-      // For current user profiles, refresh less frequently
-      currentUserProfile.refetch();
-    }
+        console.log('Profile data refreshed');
+      } catch (err) {
+        console.error('Error refreshing profile data:', err);
+      }
+    };
+    
+    fetchLatestProfile();
+    
+    // Set up polling to periodically refresh data
+    const intervalId = setInterval(fetchLatestProfile, 3000); // Poll every 3 seconds
+    
+    return () => {
+      console.log('Cleaning up profile page');
+      clearInterval(intervalId);
+    };
   }, [username, currentUser?.id, refetchProfile, currentUserProfile]);
 
   // Log the profile data in the component

@@ -7,6 +7,7 @@ export interface SocialLinks {
   website?: string | null;
   introduction_video?: string | null;
   date_of_birth?: string | null;
+  education?: string | null;
   additional_videos?: Array<{
     platform: 'youtube' | 'instagram';
     url: string;
@@ -74,7 +75,19 @@ export interface DbProfile {
 
 export const dbToProfile = (dbProfile: DbProfile): Profile => {
   // Extract date_of_birth from social object for backward compatibility
-  const dateOfBirth = dbProfile.social?.date_of_birth || '';
+  
+  // Handle social data that might be stored as a string
+  let socialObject = dbProfile.social;
+  if (typeof dbProfile.social === 'string') {
+    try {
+      socialObject = JSON.parse(dbProfile.social);
+    } catch (e) {
+      console.error('Failed to parse social JSON string:', e);
+      socialObject = null;
+    }
+  }
+  
+  const dateOfBirth = socialObject?.date_of_birth || '';
   
   return {
     id: dbProfile.id,
@@ -85,17 +98,17 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
     location: dbProfile.location || '',
     screenAgeMin: dbProfile.screen_age_min || 0,
     screenAgeMax: dbProfile.screen_age_max || 0,
-    skills: dbProfile.skills ? dbProfile.skills.split(',').map(s => s.trim()) : [],
-    languages: dbProfile.languages ? dbProfile.languages.split(',').map(l => l.trim()) : [],
-    education: dbProfile.social?.education || '',
-    introduction: dbProfile.social?.introduction || '',
+    skills: dbProfile.skills ? (typeof dbProfile.skills === 'string' ? dbProfile.skills.split(',').map(s => s.trim()) : dbProfile.skills) : [],
+    languages: dbProfile.languages ? (typeof dbProfile.languages === 'string' ? dbProfile.languages.split(',').map(l => l.trim()) : dbProfile.languages) : [],
+    education: socialObject?.education || '',
+    introduction: socialObject?.introduction || '',
     social: {
-      facebook: dbProfile.social?.facebook || '',
-      instagram: dbProfile.social?.instagram || '',
-      imdb: dbProfile.social?.imdb || '',
-      website: dbProfile.social?.website || '',
+      facebook: socialObject?.facebook || '',
+      instagram: socialObject?.instagram || '',
+      imdb: socialObject?.imdb || '',
+      website: socialObject?.website || '',
       date_of_birth: dateOfBirth,
-      introduction_video: dbProfile.social?.introduction_video || undefined
+      introduction_video: socialObject?.introduction_video || undefined
     },
     isProfileComplete: false, // Default since field doesn't exist
     isProfilePublic: dbProfile.is_profile_public || false,

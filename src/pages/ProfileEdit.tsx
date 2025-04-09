@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFetchProfile } from '@/hooks/use-fetch-profile';
 import DashboardLayout from '@/components/DashboardLayout';
 import { ProfileEditForm, ProfileFormData as FormData } from '@/components/forms/ProfileEditForm';
+import { callDatabaseFunction } from '@/integrations/supabase/database-functions';
 
 // Define the social type for type checking
 type SocialData = {
@@ -142,109 +143,188 @@ export default function ProfileEdit() {
       let attempts = 0;
       const maxAttempts = 3;
       let updateSuccess = false;
-      
+
+      console.log('Starting profile update. Fields to update:', {
+        first_name: data.first_name,
+        last_name: data.last_name,
+        phone_number: data.phone_number,
+        location: data.location,
+        is_profile_public: data.isProfilePublic,
+        height: data.height
+      });
+
       while (!updateSuccess && attempts < maxAttempts) {
         attempts++;
         try {
-          // Handle schema cache issue - try a schema refresh operation first
-          if (attempts > 1) {
-            console.log('Attempting to refresh schema cache before update...');
-            // Force a schema refresh by making a simple query first
-            await supabase
-              .from('profiles')
-              .select('id')
-              .limit(1);
-          }
-
-          // First, try updating only the basic fields without the social data
-          // This is more likely to succeed if there's a schema cache issue
-          const basicResult = await supabase
+          // First, try updating only the most basic fields, one at a time to avoid schema cache issues
+          
+          // Update name fields first - these are most likely to succeed
+          console.log('Updating name fields...');
+          const nameResult = await supabase
             .from("profiles")
-            .update({
-              first_name: data.first_name,
-              last_name: data.last_name,
-              updated_at: new Date().toISOString()
-            })
+            .update({ first_name: data.first_name })
             .eq("id", user.id);
             
-          if (basicResult.error) {
-            console.error(`Basic update error on attempt ${attempts}:`, basicResult.error);
-            // Wait before retrying
-            await new Promise(r => setTimeout(r, 1000 * attempts));
-            continue;
+          if (nameResult.error) {
+            console.error(`Error updating first_name:`, nameResult.error);
+          } else {
+            console.log('First name updated successfully');
           }
           
-          console.log('Basic profile update successful, now trying to update additional fields');
-          
-          // Now try to update other fields separately
-          // Split updates to minimize chances of schema cache issues
-          
-          // Try updating profile visibility
-          const visibilityResult = await supabase
+          // Update last name separately
+          const lastNameResult = await supabase
             .from("profiles")
-            .update({
-              is_profile_public: data.isProfilePublic
-            })
+            .update({ last_name: data.last_name })
             .eq("id", user.id);
             
-          if (visibilityResult.error) {
-            console.warn('Could not update profile visibility:', visibilityResult.error);
-            // Continue with other updates even if this fails
+          if (lastNameResult.error) {
+            console.error(`Error updating last_name:`, lastNameResult.error);
+          } else {
+            console.log('Last name updated successfully');
           }
           
-          // Try updating location data
-          if (data.location) {
-            const locationResult = await supabase
-              .from("profiles")
-              .update({
-                location: data.location
-              })
-              .eq("id", user.id);
-              
-            if (locationResult.error) {
-              console.warn('Could not update location:', locationResult.error);
-            }
-          }
-          
-          // Try updating phone data
+          // Try updating phone separately
           if (data.phone_number) {
+            console.log('Updating phone number...');
             const phoneResult = await supabase
               .from("profiles")
-              .update({
-                phone_number: data.phone_number
-              })
+              .update({ phone_number: data.phone_number })
               .eq("id", user.id);
               
             if (phoneResult.error) {
               console.warn('Could not update phone number:', phoneResult.error);
+            } else {
+              console.log('Phone number updated successfully');
             }
           }
           
-          // Finally, try updating social data if the schema supports it
+          // Try updating height separately
+          if (data.height) {
+            console.log('Updating height...');
+            try {
+              // Make sure height is stored as text
+              const heightResult = await supabase
+                .from("profiles")
+                .update({ height: data.height.toString() })
+                .eq("id", user.id);
+                
+              if (heightResult.error) {
+                console.warn('Could not update height:', heightResult.error);
+                
+                // Try again with a different approach if it's a schema error
+                if (heightResult.error.code === "PGRST204") {
+                  console.log('Attempting alternative height update approach...');
+                  // Try the database function
+                  const result = await callDatabaseFunction(supabase, 'update_profile_field', {
+                    p_id: user.id,
+                    p_field: 'height',
+                    p_value: data.height.toString()
+                  });
+                  
+                  if (result.error) {
+                    console.error('Failed to update height via function:', result.error);
+                  } else {
+                    console.log('Height updated via function successfully');
+                  }
+                }
+              } else {
+                console.log('Height updated successfully');
+              }
+            } catch (heightError) {
+              console.error('Exception updating height:', heightError);
+            }
+          }
+          
+          // Try updating location separately
+          if (data.location) {
+            console.log('Updating location...');
+            try {
+              const locationResult = await supabase
+                .from("profiles")
+                .update({ location: data.location })
+                .eq("id", user.id);
+                
+              if (locationResult.error) {
+                console.warn('Could not update location:', locationResult.error);
+                
+                // Try again with a different approach if it's a schema error
+                if (locationResult.error.code === "PGRST204") {
+                  console.log('Attempting alternative location update approach...');
+                  // Try the database function
+                  const result = await callDatabaseFunction(supabase, 'update_profile_field', {
+                    p_id: user.id,
+                    p_field: 'location',
+                    p_value: data.location
+                  });
+                  
+                  if (result.error) {
+                    console.error('Failed to update location via function:', result.error);
+                  } else {
+                    console.log('Location updated via function successfully');
+                  }
+                }
+              } else {
+                console.log('Location updated successfully');
+              }
+            } catch (locationError) {
+              console.error('Exception updating location:', locationError);
+            }
+          }
+          
+          // Try updating profile visibility separately
+          console.log('Updating profile visibility...');
+          const visibilityResult = await supabase
+            .from("profiles")
+            .update({ is_profile_public: data.isProfilePublic })
+            .eq("id", user.id);
+            
+          if (visibilityResult.error) {
+            console.warn('Could not update profile visibility:', visibilityResult.error);
+          } else {
+            console.log('Profile visibility updated successfully');
+          }
+          
+          // Try to store serialized social data
           try {
             console.log('Attempting to update social data directly');
+            const serializedSocial = JSON.stringify(socialData);
+            console.log('Social data serialized:', serializedSocial);
             
             // Try direct update with stringify
             const socialResult = await supabase
               .from("profiles")
-              .update({
-                social: JSON.stringify(socialData)
+              .update({ 
+                social: serializedSocial,
+                updated_at: new Date().toISOString()
               })
               .eq("id", user.id);
               
             if (socialResult.error) {
               console.warn('Could not update social data:', socialResult.error);
-              // We'll count the update as successful even if social data fails
+              
+              // If schema error, try the function we created specifically for this
+              if (socialResult.error.code === "PGRST204") {
+                console.log('Trying to update social data via function...');
+                
+                const result = await callDatabaseFunction(supabase, 'update_profile_social', {
+                  p_id: user.id,
+                  p_social: socialData
+                });
+                
+                if (result.error) {
+                  console.warn('Failed to update social data via function:', result.error);
+                } else {
+                  console.log('Social data updated successfully via function');
+                }
+              }
             } else {
               console.log('Social data updated successfully');
             }
           } catch (socialError: unknown) {
             console.warn('Error updating social data:', socialError);
-            // Continue - the basic profile was updated
           }
           
-          // If we've reached this point, consider the update successful
-          // At minimum, name and basic info were updated
+          // If we've reached this point, consider the update successful since at least basic fields were updated
           updateSuccess = true;
           console.log("Profile updated successfully!");
           

@@ -84,8 +84,8 @@ export default function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-6">
-            <Link to="/features" className="text-gray-600 hover:text-gray-900">Features</Link>
-            <Link to="/how-it-works" className="text-gray-600 hover:text-gray-900">How It Works</Link>
+            <Link to="/#features" className="text-gray-600 hover:text-gray-900">Features</Link>
+            <Link to="/#how-it-works" className="text-gray-600 hover:text-gray-900">How It Works</Link>
             <Link to="/notifications" className="text-gray-600 hover:text-gray-900">Notifications</Link>
             <Link to="/faqs" className="text-gray-600 hover:text-gray-900">FAQs</Link>
 
@@ -138,14 +138,14 @@ export default function Navbar() {
         {mobileMenuOpen && (
           <div className="md:hidden pt-4 pb-3 space-y-3 border-t mt-3">
             <Link 
-              to="/features" 
+              to="/#features" 
               className="block px-3 py-2 rounded-md hover:bg-gray-100"
               onClick={() => setMobileMenuOpen(false)}
             >
               Features
             </Link>
             <Link 
-              to="/how-it-works" 
+              to="/#how-it-works" 
               className="block px-3 py-2 rounded-md hover:bg-gray-100"
               onClick={() => setMobileMenuOpen(false)}
             >

@@ -75,7 +75,7 @@ export default function NotificationsPage() {
     // Set fetching flag to prevent parallel requests
     isCurrentlyFetching.current = true;
     lastFetchTime.current = now;
-    
+
     try {
       setIsLoading(true);
       setHasError(false);
@@ -108,7 +108,7 @@ export default function NotificationsPage() {
           setHasError(true);
         }
       }
-    } finally {
+      } finally {
       if (isMounted.current) {
         setIsLoading(false);
       }
@@ -169,8 +169,8 @@ export default function NotificationsPage() {
       fetchNotifications();
       const cleanup = setupRealtimeSubscription();
       
-      return () => {
-        isMounted.current = false;
+    return () => {
+      isMounted.current = false;
         if (cleanup) cleanup();
       };
     } else {
@@ -192,7 +192,7 @@ export default function NotificationsPage() {
       await markNotificationAsRead(notificationId);
       
       // Update local state
-      setNotifications(prev => 
+      setNotifications(prev =>
         prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
       );
     } catch (error) {
@@ -248,31 +248,31 @@ export default function NotificationsPage() {
   
   // Render loading skeleton
   const renderLoadingSkeleton = () => (
-    <div className="space-y-4">
-      {[1, 2, 3].map((i) => (
+      <div className="space-y-4">
+        {[1, 2, 3].map((i) => (
         <div key={i} className="bg-white rounded-lg shadow p-4 animate-pulse">
-          <div className="flex gap-4">
-            <Skeleton className="w-10 h-10 rounded-full" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-4 w-1/4" />
-              <Skeleton className="h-4 w-3/4" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+            <div className="flex gap-4">
+              <Skeleton className="w-10 h-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-1/4" />
+                <Skeleton className="h-4 w-3/4" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+      </div>
+    );
   
   // Render empty state
   const renderEmptyState = () => (
     <div className="bg-white rounded-lg shadow p-8 text-center">
-      <Bell className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+        <Bell className="w-12 h-12 text-gray-400 mx-auto mb-4" />
       <h2 className="text-xl font-semibold text-gray-900 mb-2">No Notifications Right Now</h2>
-      <p className="text-gray-600">
+        <p className="text-gray-600">
         When someone views your profile, you'll receive a notification here.
-      </p>
-    </div>
-  );
+        </p>
+      </div>
+    );
   
   // Render error state - only shown when we've exhausted retries
   const renderErrorState = () => (
@@ -284,10 +284,10 @@ export default function NotificationsPage() {
       <p className="text-gray-600 mb-4">
         When someone views your profile, you'll receive a notification here.
       </p>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={handleRetry}
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleRetry} 
         className="mx-auto flex items-center gap-2"
         disabled={isCurrentlyFetching.current}
       >
@@ -366,7 +366,7 @@ export default function NotificationsPage() {
                     onClick={() => handleMarkAsRead(notification.id)}
                   >
                     Mark as read
-                  </Button>
+          </Button>
                 )}
               </div>
             </div>
@@ -382,14 +382,14 @@ export default function NotificationsPage() {
   // Render unauthenticated state
   const renderUnauthenticated = () => (
     <div className="bg-white rounded-lg shadow p-8 text-center">
-      <Bell className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-      <h2 className="text-xl font-semibold text-gray-900 mb-2">Sign in to view notifications</h2>
-      <p className="text-gray-600">
-        Please sign in to view your notifications.
-      </p>
-    </div>
-  );
-  
+          <Bell className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Sign in to view notifications</h2>
+          <p className="text-gray-600">
+            Please sign in to view your notifications.
+          </p>
+        </div>
+      );
+
   return (
     <>
       <Navbar />
@@ -411,7 +411,7 @@ export default function NotificationsPage() {
               </Button>
             )}
           </div>
-          
+
           {/* Main content */}
           <div className="space-y-4">
             {!isAuthenticated && renderUnauthenticated()}
@@ -429,8 +429,8 @@ export default function NotificationsPage() {
                     ) : (
                       <div className="space-y-4">
                         {notifications.map(renderNotification)}
-                      </div>
-                    )}
+            </div>
+          )}
                   </>
                 )}
               </>
