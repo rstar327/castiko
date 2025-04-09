@@ -9,6 +9,7 @@ interface ProfileViewNotificationData {
   viewerId?: string;
 }
 
+// Basic notification interface
 export interface NotificationData {
   id: string;
   created_at: string;
@@ -17,10 +18,32 @@ export interface NotificationData {
   type: string;
   read: boolean;
   metadata?: any;
+  title?: string;
+}
+
+// Database notification type from Supabase
+interface DbNotification {
+  id: string;
+  user_id: string;
+  title?: string;
+  message: string;
+  type: string;
+  read: boolean;
+  created_at: string;
+  metadata?: {
+    viewer_id?: string;
+    viewer_name?: string;
+    timestamp?: string;
+    [key: string]: any;
+  };
 }
 
 // Define a more specific notification type with metadata
-interface ProfileViewNotification extends NotificationData {
+interface ProfileViewNotification {
+  user_id: string;
+  message: string;
+  type: string;
+  read: boolean;
   metadata: {
     viewer_id: string;
     viewer_name: string;
@@ -100,9 +123,8 @@ export async function sendProfileViewNotification(
     // Check if this viewer has already viewed the profile in the last 24 hours
     if (existingNotifications && existingNotifications.length > 0) {
       const recentViewFromSameUser = existingNotifications.find(
-        (notification) => {
-          const metadata = notification.metadata as { viewer_id?: string } | null;
-          return metadata?.viewer_id === viewerId;
+        (notification: DbNotification) => {
+          return notification.metadata?.viewer_id === viewerId;
         }
       );
 
@@ -125,7 +147,7 @@ export async function sendProfileViewNotification(
           viewer_name: viewerName,
           timestamp: new Date().toISOString(),
         }
-      } as ProfileViewNotification)
+      })
       .select()
       .single();
 
