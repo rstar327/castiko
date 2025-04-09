@@ -21,6 +21,40 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { useToast } from '@/hooks/use-toast';
 import { useFetchProfile } from "@/hooks/use-fetch-profile";
 import { sendProfileViewNotification } from "@/services/notificationService";
+import { SupabaseClient } from '@supabase/supabase-js';
+import { Database } from '@/integrations/supabase/types';
+import { UserProfile } from '@/context/auth/types';
+
+// Create an extended UserProfile type that includes profile fields
+interface ProfileUser extends UserProfile {
+  first_name?: string;
+  last_name?: string;
+}
+
+// Add a type for profile views 
+type ProfileView = {
+  id: string;
+  profile_id: string;
+  viewer_id: string;
+  timestamp: string;
+};
+
+// Define extended database type
+interface ExtendedDatabase extends Database {
+  public: {
+    Tables: {
+      profile_views: {
+        Row: ProfileView;
+        Insert: Omit<ProfileView, 'id'>;
+        Update: Partial<ProfileView>;
+      };
+    } & Database['public']['Tables'];
+  } & Omit<Database['public'], 'Tables'>;
+}
+
+// Create a typed client for the extended database
+// This is a type-only extension - it doesn't modify the actual client
+const extendedSupabase = supabase as unknown as SupabaseClient<ExtendedDatabase>;
 
 // Define the needed types
 type SocialData = {
@@ -269,7 +303,7 @@ const ProfilePage = () => {
         try {
           attempt++;
           // Record the view in profile_views table
-          const { error: viewError } = await supabase
+          const { error: viewError } = await extendedSupabase
             .from('profile_views')
             .insert({
               profile_id: profileData.id,
@@ -313,7 +347,7 @@ const ProfilePage = () => {
       // Always try to send notification even if recording view failed
       try {
         // Send notification to profile owner (unless it's the viewer's own profile)
-        const userName = `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || 'Someone';
+        const userName = `${(currentUser as ProfileUser)?.first_name || ''} ${(currentUser as ProfileUser)?.last_name || ''}`.trim() || 'Someone';
         await sendProfileViewNotification(profileData.id, currentUser.id, userName);
       } catch (notifError) {
         console.error("Error sending profile view notification:", notifError);

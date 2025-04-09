@@ -53,7 +53,7 @@ export default function ProfileEdit() {
         // Transform database data to Profile type
         const profileData = {
           ...data,
-          date_of_birth: data.date_of_birth ?? null,
+          date_of_birth: (data as any)?.date_of_birth ?? null,
           social: typeof data.social === 'object' && data.social !== null ? {
             facebook: (data.social as SocialData).facebook ?? null,
             instagram: (data.social as SocialData).instagram ?? null,
