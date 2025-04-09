@@ -58,7 +58,8 @@ export async function sendNotification(
   userId: string,
   title: string,
   message: string,
-  type: 'info' | 'success' | 'warning' | 'error' | 'profile-view' = 'info'
+  type: 'info' | 'success' | 'warning' | 'error' | 'profile-view' = 'info',
+  metadata?: any
 ) {
   if (!userId) {
     console.warn('No user ID provided for notification');
@@ -73,8 +74,9 @@ export async function sendNotification(
         title,
         message,
         type,
-        read: false
-      });
+        read: false,
+        ...(metadata ? { metadata } : {})
+      } as any);
       
     if (error) throw error;
     return data;
@@ -147,7 +149,7 @@ export async function sendProfileViewNotification(
           viewer_name: viewerName,
           timestamp: new Date().toISOString(),
         }
-      })
+      } as any)
       .select()
       .single();
 
