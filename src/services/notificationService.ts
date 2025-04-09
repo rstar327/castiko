@@ -16,7 +16,16 @@ export interface NotificationData {
   message: string;
   type: string;
   read: boolean;
-  metadata: any;
+  metadata?: any;
+}
+
+// Define a more specific notification type with metadata
+interface ProfileViewNotification extends NotificationData {
+  metadata: {
+    viewer_id: string;
+    viewer_name: string;
+    timestamp: string;
+  };
 }
 
 /**
@@ -115,8 +124,8 @@ export async function sendProfileViewNotification(
           viewer_id: viewerId,
           viewer_name: viewerName,
           timestamp: new Date().toISOString(),
-        } as any,
-      })
+        }
+      } as ProfileViewNotification)
       .select()
       .single();
 

@@ -264,9 +264,17 @@ const ProfilePage = () => {
 
         // Create notification for the profile owner
         if (currentUser?.id) {
-          const viewerName = currentUser 
-            ? `${currentUser?.first_name || ''} ${currentUser?.last_name || ''}`.trim() 
-            : 'Someone';
+          // Helper function to safely get user's name from metadata
+          const getViewerName = (user: any): string => {
+            // Try to get from user metadata first
+            const userMetadata = user.user_metadata || {};
+            const firstName = userMetadata.first_name || userMetadata.firstName || '';
+            const lastName = userMetadata.last_name || userMetadata.lastName || '';
+            
+            return `${firstName} ${lastName}`.trim() || 'Someone';
+          };
+          
+          const viewerName = getViewerName(currentUser);
             
           await sendProfileViewNotification(
             profile.id,

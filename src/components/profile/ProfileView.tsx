@@ -157,9 +157,18 @@ export function ProfileView({ username }: ProfileViewProps) {
 
         // Only send notification if there's a current user (logged in viewer)
         if (currentUser?.id) {
-          const viewerName = currentUser 
-            ? `${currentUser?.first_name || ''} ${currentUser?.last_name || ''}`.trim() 
-            : 'Someone';
+          // Helper function to safely get the name from a user object
+          const getViewerName = (user: any): string => {
+            // Handle case where user metadata might contain the name fields
+            const userMetadata = user.user_metadata || {};
+            const firstName = userMetadata.first_name || userMetadata.firstName || '';
+            const lastName = userMetadata.last_name || userMetadata.lastName || '';
+            
+            // If empty, try to get from app metadata or just use empty string
+            return `${firstName} ${lastName}`.trim() || 'Someone';
+          };
+          
+          const viewerName = getViewerName(currentUser);
             
           await sendProfileViewNotification(
             profile.id,
