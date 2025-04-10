@@ -2,6 +2,8 @@
 
 -- Check and modify the 'social' column structure to support all required fields
 DO $$
+DECLARE
+  column_type text;
 BEGIN
   -- Ensure the 'social' column exists and is JSONB type
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
@@ -9,8 +11,10 @@ BEGIN
     ALTER TABLE public.profiles ADD COLUMN social JSONB DEFAULT '{}'::jsonb;
   ELSE
     -- If column exists but isn't JSONB, alter it
-    IF (SELECT data_type FROM information_schema.columns 
-        WHERE table_name = 'profiles' AND column_name = 'social') != 'jsonb' THEN
+    SELECT data_type INTO column_type FROM information_schema.columns 
+    WHERE table_name = 'profiles' AND column_name = 'social';
+    
+    IF column_type != 'jsonb' THEN
       ALTER TABLE public.profiles ALTER COLUMN social TYPE JSONB USING social::jsonb;
     END IF;
   END IF;
@@ -38,9 +42,11 @@ BEGIN
                 WHERE table_name = 'profiles' AND column_name = 'skills') THEN
     ALTER TABLE public.profiles ADD COLUMN skills TEXT[] DEFAULT ARRAY[]::text[];
   ELSE
-    -- If column exists but isn't an array, alter it
-    IF (SELECT data_type FROM information_schema.columns 
-        WHERE table_name = 'profiles' AND column_name = 'skills') != 'ARRAY' THEN
+    -- If column exists but isn't an array, check its type
+    SELECT data_type INTO column_type FROM information_schema.columns 
+    WHERE table_name = 'profiles' AND column_name = 'skills';
+    
+    IF column_type != 'ARRAY' THEN
       ALTER TABLE public.profiles ALTER COLUMN skills TYPE TEXT[] USING 
         CASE 
           WHEN skills IS NULL THEN ARRAY[]::text[]
@@ -55,9 +61,11 @@ BEGIN
                 WHERE table_name = 'profiles' AND column_name = 'languages') THEN
     ALTER TABLE public.profiles ADD COLUMN languages TEXT[] DEFAULT ARRAY[]::text[];
   ELSE
-    -- If column exists but isn't an array, alter it
-    IF (SELECT data_type FROM information_schema.columns 
-        WHERE table_name = 'profiles' AND column_name = 'languages') != 'ARRAY' THEN
+    -- If column exists but isn't an array, check its type
+    SELECT data_type INTO column_type FROM information_schema.columns 
+    WHERE table_name = 'profiles' AND column_name = 'languages';
+    
+    IF column_type != 'ARRAY' THEN
       ALTER TABLE public.profiles ALTER COLUMN languages TYPE TEXT[] USING 
         CASE 
           WHEN languages IS NULL THEN ARRAY[]::text[]

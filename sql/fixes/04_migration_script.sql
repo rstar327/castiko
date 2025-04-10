@@ -2,10 +2,16 @@
 
 -- Clean up null values in arrays
 UPDATE public.profiles
-SET 
-  skills = ARRAY[]::text[] WHERE skills IS NULL,
-  languages = ARRAY[]::text[] WHERE languages IS NULL,
-  photos = ARRAY[]::text[] WHERE photos IS NULL;
+SET skills = ARRAY[]::text[] 
+WHERE skills IS NULL;
+
+UPDATE public.profiles
+SET languages = ARRAY[]::text[] 
+WHERE languages IS NULL;
+
+UPDATE public.profiles
+SET photos = ARRAY[]::text[] 
+WHERE photos IS NULL;
 
 -- Fix social JSON structure for all profiles
 UPDATE public.profiles
