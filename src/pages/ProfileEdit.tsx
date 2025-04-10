@@ -134,7 +134,9 @@ export default function ProfileEdit() {
         education: data.education || "",
         introduction_video: data.introduction_video || "",
         introduction: data.introduction || "",
-        additional_videos: data.additional_videos || []
+        additional_videos: Array.isArray(data.additional_videos)
+          ? data.additional_videos
+          : []
       };
       
       // Start with basic fields that are most likely to succeed

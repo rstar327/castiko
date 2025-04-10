@@ -162,7 +162,9 @@ export default function ProfileEditPage() {
         education: formData.education || "",
         introduction_video: formData.introduction_video || "",
         introduction: formData.introduction || "",
-        additional_videos: formData.additional_videos || []
+        additional_videos: Array.isArray(formData.additional_videos) 
+          ? formData.additional_videos
+          : []
       };
       
       // Start with basic fields that are most likely to succeed
