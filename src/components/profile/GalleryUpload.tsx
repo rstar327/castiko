@@ -76,12 +76,15 @@ export function GalleryUpload({
         // Create a unique file name
         const fileExt = file.name.split('.').pop();
         const fileName = `${user.id}_gallery_${Date.now()}_${Math.floor(Math.random() * 1000)}.${fileExt}`;
-        const filePath = `gallery/${fileName}`;
+        const filePath = `${user.id}/gallery/${fileName}`;
 
         // Upload to Supabase Storage
         const { data, error } = await supabase.storage
-          .from('profile-images')
-          .upload(filePath, file);
+          .from('profiles')
+          .upload(filePath, file, {
+            cacheControl: '3600',
+            upsert: true
+          });
 
         if (error) {
           console.error('Error uploading image:', error);
@@ -95,7 +98,7 @@ export function GalleryUpload({
 
         // Get the public URL
         const { data: urlData } = supabase.storage
-          .from('profile-images')
+          .from('profiles')
           .getPublicUrl(filePath);
 
         if (urlData.publicUrl) {

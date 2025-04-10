@@ -54,6 +54,8 @@ To apply these fixes, you need to run them in your Supabase SQL Editor in the fo
 2. `02_social_json_trigger.sql` - Adds a trigger to maintain proper JSON structure
 3. `03_debug_view.sql` - Creates a view to help with debugging profile issues
 4. `04_migration_script.sql` - Updates existing profiles with the proper structure
+5. `05_storage_bucket_policy.sql` - Fixes storage bucket configuration for image uploads
+6. `06_fix_profiles_debug.sql` - Provides debugging utilities for profile photos
 
 These scripts will fix:
 - Missing date_of_birth and whatsapp_link fields
@@ -61,5 +63,6 @@ These scripts will fix:
 - Photo gallery not saving properly
 - Skills and languages not being stored as arrays
 - Introduction video and additional video links not being saved
+- Storage permission issues for uploading profile and gallery images
 
 After applying the fixes, you may need to edit your profile again to update the data.
