@@ -160,7 +160,9 @@ export default function ProfileEditPage() {
         website: formData.social.website || "",
         date_of_birth: formData.social.date_of_birth || "",
         education: formData.education || "",
-        introduction_video: formData.introduction_video || ""
+        introduction_video: formData.introduction_video || "",
+        introduction: formData.introduction || "",
+        additional_videos: formData.additional_videos || []
       };
       
       // Start with basic fields that are most likely to succeed
@@ -168,6 +170,7 @@ export default function ProfileEditPage() {
         first_name: formData.first_name,
         last_name: formData.last_name,
         is_profile_public: formData.isProfilePublic,
+        whatsapp_link: formData.whatsapp_link || "",
         updated_at: new Date().toISOString()
       };
       
@@ -190,7 +193,11 @@ export default function ProfileEditPage() {
         { name: 'location', value: formData.location || null },
         { name: 'screen_age_min', value: formData.screenAgeMin || 0 },
         { name: 'screen_age_max', value: formData.screenAgeMax || 0 },
-        { name: 'social', value: socialData }
+        { name: 'social', value: socialData },
+        { name: 'skills', value: Array.isArray(formData.skills) ? formData.skills : [] },
+        { name: 'languages', value: Array.isArray(formData.languages) ? formData.languages : [] },
+        { name: 'profile_image', value: formData.profile_image || null },
+        { name: 'photos', value: Array.isArray(formData.photos) ? formData.photos : [] }
       ];
       
       // Update each field individually
@@ -272,10 +279,15 @@ export default function ProfileEditPage() {
           location: formData.location || null,
           screen_age_min: formData.screenAgeMin || 0,
           screen_age_max: formData.screenAgeMax || 0,
+          skills: Array.isArray(formData.skills) ? formData.skills : [],
+          languages: Array.isArray(formData.languages) ? formData.languages : [],
+          profile_image: formData.profile_image || null,
+          photos: Array.isArray(formData.photos) ? formData.photos : [],
           social: socialData,
           education: formData.education || null,
           introduction: formData.introduction || null,
           is_profile_public: formData.isProfilePublic,
+          whatsapp_link: formData.whatsapp_link || "",
           updated_at: new Date().toISOString()
         };
         

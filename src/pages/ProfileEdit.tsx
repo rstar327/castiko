@@ -133,7 +133,8 @@ export default function ProfileEdit() {
         date_of_birth: data.social.date_of_birth || "",
         education: data.education || "",
         introduction_video: data.introduction_video || "",
-        introduction: data.introduction || ""
+        introduction: data.introduction || "",
+        additional_videos: data.additional_videos || []
       };
       
       // Start with basic fields that are most likely to succeed
@@ -141,6 +142,7 @@ export default function ProfileEdit() {
         first_name: data.first_name,
         last_name: data.last_name,
         is_profile_public: data.isProfilePublic,
+        whatsapp_link: data.whatsapp_link || "",
         updated_at: new Date().toISOString()
       };
       
@@ -163,7 +165,11 @@ export default function ProfileEdit() {
         { name: 'location', value: data.location || null },
         { name: 'screen_age_min', value: data.screenAgeMin || 0 },
         { name: 'screen_age_max', value: data.screenAgeMax || 0 },
-        { name: 'social', value: socialData }
+        { name: 'social', value: socialData },
+        { name: 'skills', value: Array.isArray(data.skills) ? data.skills : [] },
+        { name: 'languages', value: Array.isArray(data.languages) ? data.languages : [] },
+        { name: 'profile_image', value: data.profile_image || null },
+        { name: 'photos', value: Array.isArray(data.photos) ? data.photos : [] }
       ];
       
       // Update each field individually
@@ -245,10 +251,15 @@ export default function ProfileEdit() {
           location: data.location || null,
           screen_age_min: data.screenAgeMin || 0,
           screen_age_max: data.screenAgeMax || 0,
+          skills: Array.isArray(data.skills) ? data.skills : [],
+          languages: Array.isArray(data.languages) ? data.languages : [],
+          profile_image: data.profile_image || null,
+          photos: Array.isArray(data.photos) ? data.photos : [],
           social: socialData,
           education: data.education || null,
           introduction: data.introduction || null,
           is_profile_public: data.isProfilePublic,
+          whatsapp_link: data.whatsapp_link || "",
           updated_at: new Date().toISOString()
         };
         

@@ -8,7 +8,7 @@
  * to submit their changes.
  */
 
-import { useForm, Controller, UseFormRegister, Control, FieldErrors } from "react-hook-form";
+import { useForm, Controller, UseFormRegister, Control, FieldErrors, UseFormWatch, UseFormGetValues, UseFormGetFieldState, UseFormSetError, UseFormClearErrors, UseFormSetValue, UseFormTrigger, UseFormReturn, UseFormReset, UseFormResetField, UseFormSetFocus, UseFormUnregister } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -94,18 +94,18 @@ interface FormComponentProps {
 }
 
 interface ExtendedFormComponentProps extends FormComponentProps {
-  watch?: any;
-  getValues?: any;
-  getFieldState?: any;
-  setError?: any;
-  clearErrors?: any;
-  setValue?: any;
-  trigger?: any;
-  formState?: any;
-  reset?: any;
-  resetField?: any;
-  setFocus?: any;
-  unregister?: any;
+  watch?: UseFormWatch<ProfileFormData>;
+  getValues?: UseFormGetValues<ProfileFormData>;
+  getFieldState?: UseFormGetFieldState<ProfileFormData>;
+  setError?: UseFormSetError<ProfileFormData>;
+  clearErrors?: UseFormClearErrors<ProfileFormData>;
+  setValue?: UseFormSetValue<ProfileFormData>;
+  trigger?: UseFormTrigger<ProfileFormData>;
+  formState?: UseFormReturn<ProfileFormData>['formState'];
+  reset?: UseFormReset<ProfileFormData>;
+  resetField?: UseFormResetField<ProfileFormData>;
+  setFocus?: UseFormSetFocus<ProfileFormData>;
+  unregister?: UseFormUnregister<ProfileFormData>;
 }
 
 const FormWrapper: React.FC<ExtendedFormComponentProps> = ({ register, control, errors, children, ...rest }) => {
@@ -204,7 +204,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
     try {
       await onSubmit({
         ...data,
-        additional_videos: additionalVideos
+        additional_videos: additionalVideos,
+        profile_image: data.profile_image || '',
+        photos: Array.isArray(data.photos) ? data.photos : []
       });
     } catch (error) {
       console.error("Error updating profile:", error);
