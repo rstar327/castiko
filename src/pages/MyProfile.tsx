@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,7 +9,7 @@ import {
   User, Edit, MapPin, Calendar, Languages, 
   Instagram, Facebook, ExternalLink, Briefcase,
   Mail, Phone, ArrowRight, Award, Film, Clock,
-  Bell
+  Bell, Home
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,19 +26,6 @@ export default function MyProfile() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = React.useState('about');
-
-  // Set up history navigation - if user goes back, redirect to home
-  useEffect(() => {
-    const handlePopState = () => {
-      navigate('/', { replace: true });
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, [navigate]);
 
   const { data: profile, isLoading, error } = useQuery<Profile>({
     queryKey: ['my-profile', user?.id],
@@ -154,27 +141,38 @@ export default function MyProfile() {
         <div className="mb-2 sm:mb-0">
           {/* Empty div to maintain layout */}
         </div>
-        {profile.isProfilePublic && (
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => {
-              if (user?.id) {
-                // Use username-based URL if available, otherwise use ID
-                const urlPath = profile.username 
-                  ? `/actor/u/${profile.username}` 
-                  : `/actor/${user.id}`;
-                
-                console.log("Opening public profile at:", urlPath);
-                window.open(urlPath, '_blank');
-              }
-            }}
-            className="flex items-center gap-2 w-full sm:w-auto justify-center"
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2"
           >
-            <ExternalLink className="h-4 w-4" />
-            View Public Profile
+            <Home className="h-4 w-4" />
+            Home
           </Button>
-        )}
+          {profile.isProfilePublic && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (user?.id) {
+                  // Use username-based URL if available, otherwise use ID
+                  const urlPath = profile.username 
+                    ? `/actor/u/${profile.username}` 
+                    : `/actor/${user.id}`;
+                  
+                  console.log("Opening public profile at:", urlPath);
+                  window.open(urlPath, '_blank');
+                }
+              }}
+              className="flex items-center gap-2"
+            >
+              <ExternalLink className="h-4 w-4" />
+              View Public Profile
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
