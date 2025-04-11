@@ -61,7 +61,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setUser(session.user);
           
           // Redirect to My Profile after login, except if on specific paths
-          const excludedPaths = ['/profile/edit', '/settings', '/notifications', '/dashboard', '/my-profile'];
+          const excludedPaths = ['/profile/edit', '/settings', '/notifications', '/my-profile'];
           const isExcludedPath = excludedPaths.some(path => location.pathname.startsWith(path));
           
           // Check if this is a post-login navigation (not initial app load)

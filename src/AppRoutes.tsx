@@ -54,11 +54,10 @@ const AppRoutes = () => {
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
       {/* Lazy loaded authenticated routes */}
+      {/* Dashboard route redirects to my-profile */}
       <Route path="/dashboard" element={
         <RequireAuth>
-          <Suspense fallback={<LoadingPage />}>
-            <Dashboard />
-          </Suspense>
+          <Navigate to="/my-profile" replace />
         </RequireAuth>
       } />
       <Route path="/profile" element={

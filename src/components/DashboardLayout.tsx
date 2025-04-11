@@ -76,8 +76,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
       icon: <Home className="w-5 h-5" />,
     },
     {
-      name: 'Profile',
-      path: '/profile',
+      name: 'My Profile',
+      path: '/my-profile',
       icon: <User className="w-5 h-5" />,
     },
     {

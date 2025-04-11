@@ -40,8 +40,8 @@ const LoginForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  // Get the intended destination from location state or default to dashboard
-  const from = (location.state as LocationState)?.from?.pathname || '/dashboard';
+  // Get the intended destination from location state or default to my-profile
+  const from = (location.state as LocationState)?.from?.pathname || '/my-profile';
   const prefillEmail = (location.state as LocationState)?.prefillEmail || '';
 
   const form = useForm<LoginFormValues>({
@@ -166,7 +166,7 @@ const LoginForm = () => {
         userId: authData.session?.user?.id
       });
       
-      // If we have session data, store it and navigate to dashboard
+      // If we have session data, store it and navigate to my-profile
       if (authData.session) {
         // Store the session in localStorage as a backup
         try {
@@ -188,7 +188,7 @@ const LoginForm = () => {
           description: "You have been logged in successfully.",
         });
         
-        console.log('Redirecting to dashboard after successful login');
+        console.log('Redirecting to my-profile after successful login');
         navigate(from);
       } else {
         console.warn('No session data returned from login');

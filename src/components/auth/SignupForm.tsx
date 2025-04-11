@@ -47,8 +47,8 @@ const SignupForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  // Get the intended destination from location state or default to dashboard
-  const from = (location.state as LocationState)?.from?.pathname || '/dashboard';
+  // Get the intended destination from location state or default to my-profile
+  const from = (location.state as LocationState)?.from?.pathname || '/my-profile';
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -156,7 +156,7 @@ const SignupForm = () => {
               title: "Login Successful",
               description: "You have been logged in successfully.",
             });
-            navigate('/dashboard');
+            navigate('/my-profile');
             return;
           }
         }
@@ -190,7 +190,7 @@ const SignupForm = () => {
             console.warn('Could not store session in localStorage:', e);
           }
           
-          navigate('/dashboard');
+          navigate('/my-profile');
           return;
         } else {
           console.log('Auto-login failed, showing verification page');
@@ -220,7 +220,7 @@ const SignupForm = () => {
           description: "Your account has been created successfully!",
         });
         
-        navigate('/dashboard');
+        navigate('/my-profile');
         return;
       }
       
@@ -281,7 +281,7 @@ const SignupForm = () => {
           description: "Your account has been created and you've been signed in!",
         });
         
-        navigate('/dashboard');
+        navigate('/my-profile');
         return true;
       }
       
