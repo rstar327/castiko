@@ -164,19 +164,11 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
           <div className="px-4 sm:px-6 py-4 flex items-center justify-between">
             <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
             
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/"
-                className="text-sm font-medium text-primary hover:text-primary/80 flex items-center"
-              >
-                <Home className="h-4 w-4 mr-1" />
-                <span className="hidden sm:inline">Home</span>
-              </Link>
-              
+            <div className="flex items-center">
               {user && (
                 <Link
-                  to="/my-profile"
-                  className="text-sm font-medium text-primary hover:text-primary/80 hidden sm:inline"
+                  to="/profile"
+                  className="text-sm font-medium text-primary hover:text-primary/80 hidden sm:inline mr-4"
                 >
                   My Profile
                 </Link>

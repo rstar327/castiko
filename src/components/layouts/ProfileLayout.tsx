@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
-import { User, Settings, Image, Eye, EyeOff, ArrowLeft, Home } from 'lucide-react';
+import { User, Settings, Image, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
 
 interface ProfileLayoutProps {
   children: React.ReactNode;
@@ -30,11 +29,6 @@ export default function ProfileLayout({
     
     return () => clearTimeout(timer);
   }, [location.pathname]);
-
-  // Handle back button/navigation - redirect to home page
-  const handleGoHome = () => {
-    navigate('/');
-  };
 
   // Fetch profile visibility status
   const { data: profileData, isLoading: isProfileLoading } = useQuery({
@@ -114,17 +108,6 @@ export default function ProfileLayout({
               </div>
             )}
           </div>
-          
-          {/* Home button */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleGoHome}
-            className="flex items-center gap-1"
-          >
-            <Home className="h-4 w-4" />
-            <span className="hidden sm:inline">Home</span>
-          </Button>
         </div>
       </header>
 
