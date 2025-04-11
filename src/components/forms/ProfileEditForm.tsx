@@ -26,7 +26,6 @@ import { useNavigate } from "react-router-dom";
 import React from "react";
 import { useAuth } from "@/context/auth";
 import { Profile } from "@/types/profile";
-import type { ProfileFormData } from "@/types/profile";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -174,6 +173,9 @@ const profileFormSchema = z.object({
 
 // Define our form's schema type
 type FormSchema = z.infer<typeof profileFormSchema>;
+
+// Export ProfileFormData to be used in other components
+export type ProfileFormData = FormSchema;
 
 interface ProfileEditFormProps {
   profile: Profile;

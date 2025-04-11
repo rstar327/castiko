@@ -8,10 +8,11 @@ export interface SocialLinks {
   introduction_video?: string | null;
   date_of_birth?: string | null;
   education?: string | null;
+  introduction?: string | null;
   additional_videos?: Array<{
     platform: 'youtube' | 'instagram';
     url: string;
-  }> | null;
+  }> | null | string;
 }
 
 export interface Profile {
@@ -82,14 +83,32 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
   // Extract date_of_birth from social object for backward compatibility
   
   // Handle social data that might be stored as a string
-  let socialObject = dbProfile.social;
+  let socialObject: SocialLinks = {
+    facebook: null,
+    instagram: null,
+    imdb: null,
+    website: null,
+    date_of_birth: null,
+    education: null,
+    introduction: null,
+    introduction_video: null,
+    additional_videos: null
+  };
+
   if (typeof dbProfile.social === 'string') {
     try {
-      socialObject = JSON.parse(dbProfile.social);
+      socialObject = {
+        ...socialObject,
+        ...JSON.parse(dbProfile.social)
+      };
     } catch (e) {
       console.error('Failed to parse social JSON string:', e);
-      socialObject = null;
     }
+  } else if (dbProfile.social) {
+    socialObject = {
+      ...socialObject,
+      ...dbProfile.social
+    };
   }
   
   const dateOfBirth = socialObject?.date_of_birth || '';
@@ -101,11 +120,12 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
   
   // Handle additional videos, defaulting to empty array if not present
   let additionalVideos: Array<{ platform: 'youtube' | 'instagram'; url: string }> = [];
+  
   if (socialObject?.additional_videos) {
     try {
       if (typeof socialObject.additional_videos === 'string') {
         additionalVideos = JSON.parse(socialObject.additional_videos);
-      } else {
+      } else if (Array.isArray(socialObject.additional_videos)) {
         additionalVideos = socialObject.additional_videos as Array<{ platform: 'youtube' | 'instagram'; url: string }>;
       }
     } catch (e) {

@@ -2,16 +2,20 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
+import { UserProfile } from '@/context/auth/types';
 
 // Define the shape of our auth context
 interface AuthContextType {
-  user: User | null;
+  user: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  error: Error | null;
   signOut: () => Promise<void>;
+  logout: () => Promise<void>; // Alias for signOut for backward compatibility
   updateUser: (updates: any) => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
+  signUpWithEmail: (email: string, password: string) => Promise<void>;
 }
 
 // Create the context with a default value
@@ -19,10 +23,13 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   isAuthenticated: false,
   isLoading: false, // Initialize as false to avoid showing loading screen immediately
+  error: null,
   signOut: async () => {},
+  logout: async () => {}, // Alias for signOut
   updateUser: async () => {},
   loginWithEmail: async () => {},
   loginWithGoogle: async () => {},
+  signUpWithEmail: async () => {},
 });
 
 // Custom hook to use the auth context
@@ -30,8 +37,9 @@ export const useAuth = () => useContext(AuthContext);
 
 // Provider component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false); // Start with false
+  const [error, setError] = useState<Error | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -58,7 +66,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         ]);
         
         if (session?.user) {
-          setUser(session.user);
+          // Cast the user to UserProfile
+          setUser(session.user as unknown as UserProfile);
           
           // Redirect to My Profile after login, except if on specific paths
           const excludedPaths = ['/profile/edit', '/settings', '/notifications', '/my-profile'];
@@ -92,7 +101,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (event === 'SIGNED_IN' && session?.user) {
-          setUser(session.user);
+          setUser(session.user as unknown as UserProfile);
           // Mark that user just logged in
           sessionStorage.setItem('just_logged_in', 'true');
           navigate('/my-profile');
@@ -113,6 +122,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signOut = async () => {
     await supabase.auth.signOut();
   };
+
+  // Alias for signOut
+  const logout = signOut;
 
   // Update user metadata
   const updateUser = async (updates: any) => {
@@ -185,15 +197,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  // Sign up with email
+  const signUpWithEmail = async (email: string, password: string) => {
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+      });
+      
+      if (error) throw error;
+      
+      // Set flag for post-signup redirection
+      sessionStorage.setItem('just_logged_in', 'true');
+    } catch (error) {
+      console.error('Email signup error:', error);
+      throw error;
+    }
+  };
+
   // Value object to be provided by context
   const value = {
     user,
     isAuthenticated: !!user,
     isLoading,
+    error,
     signOut,
+    logout,
     updateUser,
     loginWithEmail,
     loginWithGoogle,
+    signUpWithEmail
   };
 
   return (

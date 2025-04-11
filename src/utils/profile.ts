@@ -7,9 +7,9 @@ export type Profile = {
   location: string;
   screenAgeMin: number;
   screenAgeMax: number;
-  skills: Skill[];
-  languages: Language[];
-  education: Education[];
+  skills: string[];
+  languages: string[];
+  education: string[];
   introduction: string;
   social?: {
     facebook: string;
@@ -38,9 +38,9 @@ export type DbProfile = {
   location: string | null;
   screen_age_min: number | null;
   screen_age_max: number | null;
-  skills: Skill[] | null;
-  languages: Language[] | null;
-  education: Education[] | null;
+  skills: string[] | null;
+  languages: string[] | null;
+  education: string[] | null;
   introduction: string | null;
   social: {
     facebook?: string | null;
