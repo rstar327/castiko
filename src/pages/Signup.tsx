@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/context/auth';
 import SignupForm from '@/components/auth/SignupForm';
 import AuthLoadingState from '@/components/auth/AuthLoadingState';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import AuthLayout from '@/components/layouts/AuthLayout';
 
 const Signup = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -35,47 +35,34 @@ const Signup = () => {
     }
   }, [isAuthenticated, isLoading, navigate, from]);
 
-  // Show loading state while checking authentication
-  if (isLoading) {
+  // Only show loading state when checking authentication AND there's a from location
+  if (isLoading && location.state?.from) {
     return <AuthLoadingState />;
   }
 
   return (
-    <div className="min-h-screen flex flex-col pt-16 sm:pt-20">
-      <div className="px-8 sm:px-12 mb-8">
-        <Link 
-          to="/" 
-          className="inline-flex items-center text-gray-500 hover:text-gray-900 transition-colors text-sm"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          <span>Back to Home</span>
-        </Link>
-      </div>
-      
-      <div className="flex flex-1 items-center justify-center px-4 sm:px-6 lg:px-8">
-        <div className="w-full max-w-md">
-          <div className="text-center mb-10">
-            <h1 className="text-3xl font-bold tracking-tight text-gray-900">Create your account</h1>
-            <p className="mt-2 text-sm text-gray-600">
-              Or{' '}
-              <Link to="/login" className="font-medium text-primary hover:text-primary/80 transition-colors">
-                sign in to existing account
-              </Link>
-            </p>
-          </div>
-          
-          {authError && (
-            <Alert variant="destructive" className="mb-6">
-              <AlertDescription>
-                {authError}
-              </AlertDescription>
-            </Alert>
-          )}
-          
-          <SignupForm />
+    <AuthLayout title="Create your account">
+      <div className="space-y-6">
+        {authError && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertDescription>
+              {authError}
+            </AlertDescription>
+          </Alert>
+        )}
+        
+        <SignupForm />
+        
+        <div className="text-center">
+          <p className="text-sm text-gray-600">
+            Already have an account?{' '}
+            <Link to="/login" className="text-primary hover:underline">
+              Sign in
+            </Link>
+          </p>
         </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

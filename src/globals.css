@@ -1,0 +1,47 @@
+/* Add responsive typography for mobile screens */
+@media (max-width: 640px) {
+  html {
+    font-size: 14px;
+  }
+  
+  h1, .h1 {
+    font-size: 1.75rem;
+  }
+  
+  h2, .h2 {
+    font-size: 1.5rem;
+  }
+  
+  h3, .h3 {
+    font-size: 1.25rem;
+  }
+  
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+/* Add better touch targets for mobile */
+@media (max-width: 640px) {
+  button, 
+  [role="button"],
+  .btn,
+  input[type="submit"],
+  input[type="button"],
+  a.btn,
+  .select-trigger {
+    min-height: 40px;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  
+  .card {
+    padding: 1rem;
+  }
+  
+  /* Improve spacing for mobile */
+  .mobile-stack > * + * {
+    margin-top: 0.75rem;
+  }
+} 

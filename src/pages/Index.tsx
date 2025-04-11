@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
 import HowItWorksSection from '@/components/landing/HowItWorksSection';
@@ -8,13 +8,17 @@ import OtherWorkSection from '@/components/landing/OtherWorkSection';
 import Footer from '@/components/landing/Footer';
 
 const Index = () => {
+  const howItWorksRef = useRef<HTMLDivElement>(null);
+  
   return (
     <div className="min-h-screen bg-white overflow-x-hidden">
       <div className="flex flex-col w-full">
-        <Navbar />
+        <Navbar howItWorksRef={howItWorksRef} />
         <main className="flex-1">
           <HeroSection />
-          <HowItWorksSection />
+          <div ref={howItWorksRef}>
+            <HowItWorksSection />
+          </div>
           <CreatorStorySection />
           <NotificationsSection />
           <OtherWorkSection />

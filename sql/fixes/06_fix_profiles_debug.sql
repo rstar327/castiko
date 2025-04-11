@@ -5,6 +5,33 @@ UPDATE profiles
 SET photos = ARRAY[]::text[]
 WHERE photos IS NULL;
 
+-- Now create policies for storage objects, but only if they don't already exist
+DO $$ 
+BEGIN
+  -- Check if the "Allow public read access" policy already exists, and skip creation if it does
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies 
+    WHERE tablename = 'objects' 
+    AND policyname = 'Allow public read access'
+  ) THEN
+    EXECUTE 'CREATE POLICY "Allow public read access" 
+      ON storage.objects FOR SELECT
+      USING (bucket_id = ''profiles'' OR bucket_id = ''profile-images'')';
+  END IF;
+
+  -- Check if the delete policy already exists, and only create it if it doesn't
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies 
+    WHERE tablename = 'objects' 
+    AND policyname = 'Allow authenticated users to delete their own objects'
+  ) THEN
+    EXECUTE 'CREATE POLICY "Allow authenticated users to delete their own objects" 
+      ON storage.objects FOR DELETE
+      TO authenticated
+      USING ((auth.uid())::text = (storage.foldername(name))[1])';
+  END IF;
+END $$;
+
 -- Create a view for debugging profiles and photos
 CREATE OR REPLACE VIEW debug_profile_photos AS
 SELECT 

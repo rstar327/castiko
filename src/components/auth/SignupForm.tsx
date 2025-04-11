@@ -337,16 +337,7 @@ const SignupForm = () => {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Authentication Error</AlertTitle>
           <AlertDescription>
-            {authError}
-            <div className="mt-2 text-sm">
-              <p>Recommended solutions:</p>
-              <ul className="list-disc pl-5 mt-1">
-                <li>Use email authentication instead</li>
-                <li>Try using a different browser</li>
-                <li>Check if third-party cookies are enabled</li>
-                <li>Disable any ad blockers or privacy extensions</li>
-              </ul>
-            </div>
+            Invalid email or password.
           </AlertDescription>
         </Alert>
       )}
@@ -470,7 +461,7 @@ const SignupForm = () => {
                       Terms of Service
                     </Link>{' '}
                     and{' '}
-                    <Link to="/privacy" className="text-primary hover:text-primary/80 transition-colors">
+                    <Link to="/terms" className="text-primary hover:text-primary/80 transition-colors">
                       Privacy Policy
                     </Link>
                   </FormLabel>
@@ -505,25 +496,25 @@ const SignupForm = () => {
       </div>
       
       <div className="mt-10">
-        <h3 className="text-sm font-medium text-gray-500 text-center">Why join ActorSpotlight?</h3>
+        {/* <h3 className="text-sm font-medium text-gray-500 text-center">Why join ?</h3> */}
         <ul className="mt-4 space-y-3">
           <li className="flex items-start">
             <div className="flex-shrink-0">
-              <Check className="h-5 w-5 text-green-500" />
+              {/* <Check className="h-5 w-5 text-green-500" /> */}
             </div>
-            <p className="ml-3 text-sm text-gray-600">Create a professional acting portfolio in minutes</p>
+            {/* <p className="ml-3 text-sm text-gray-600">Create a professional acting portfolio in minutes</p> */}
           </li>
           <li className="flex items-start">
             <div className="flex-shrink-0">
-              <Check className="h-5 w-5 text-green-500" />
+              {/* <Check className="h-5 w-5 text-green-500" /> */}
             </div>
-            <p className="ml-3 text-sm text-gray-600">Share your work with casting directors effortlessly</p>
+            {/* <p className="ml-3 text-sm text-gray-600">Share your work with casting directors effortlessly</p> */}
           </li>
           <li className="flex items-start">
             <div className="flex-shrink-0">
-              <Check className="h-5 w-5 text-green-500" />
+              {/* <Check className="h-5 w-5 text-green-500" /> */}
             </div>
-            <p className="ml-3 text-sm text-gray-600">See exactly who's viewing your profile in real-time</p>
+            {/* <p className="ml-3 text-sm text-gray-600">See exactly who's viewing your profile in real-time</p> */}
           </li>
         </ul>
       </div>

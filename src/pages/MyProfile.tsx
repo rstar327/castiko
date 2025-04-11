@@ -8,7 +8,8 @@ import { useToast } from '@/hooks/use-toast';
 import { 
   User, Edit, MapPin, Calendar, Languages, 
   Instagram, Facebook, ExternalLink, Briefcase,
-  Mail, Phone, ArrowRight, Award, Film, Clock
+  Mail, Phone, ArrowRight, Award, Film, Clock,
+  Bell
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,11 +19,13 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import ProfileLayout from '@/components/layouts/ProfileLayout';
+import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 
 export default function MyProfile() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = React.useState('about');
 
   const { data: profile, isLoading, error } = useQuery<Profile>({
     queryKey: ['my-profile', user?.id],
@@ -134,45 +137,82 @@ export default function MyProfile() {
 
   return (
     <ProfileLayout activeTab="view">
-      <div className="flex flex-col lg:flex-row gap-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2">
+        <div className="mb-2 sm:mb-0">
+          {/* Empty div to maintain layout */}
+        </div>
+        {profile.isProfilePublic && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (user?.id) {
+                // Use username-based URL if available, otherwise use ID
+                const urlPath = profile.username 
+                  ? `/actor/u/${profile.username}` 
+                  : `/actor/${user.id}`;
+                
+                console.log("Opening public profile at:", urlPath);
+                window.open(urlPath, '_blank');
+              }
+            }}
+            className="flex items-center gap-2 w-full sm:w-auto justify-center"
+          >
+            <ExternalLink className="h-4 w-4" />
+            View Public Profile
+          </Button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-4">
+        <Button variant="default" className="flex items-center gap-2">
+          <User className="h-4 w-4" />
+          View Profile
+        </Button>
+        <Button variant="ghost" className="flex items-center gap-2" onClick={() => navigate('/profile/edit')}>
+          <Edit className="h-4 w-4" />
+          Edit Profile
+        </Button>
+        <Button variant="ghost" className="flex items-center gap-2" onClick={() => navigate('/notifications')}>
+          <Bell className="h-4 w-4" />
+          Notifications
+        </Button>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-4">
         {/* Left Column - Profile Summary */}
         <div className="w-full lg:w-1/3">
-          <Card className="mb-6">
+          <Card className="mb-4">
             <CardHeader className="relative pb-0">
-              <div className="absolute top-4 right-4">
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  onClick={() => navigate('/profile/edit')}
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="flex flex-col items-center">
-                <Avatar className="h-24 w-24 mb-4">
-                  <AvatarImage src={profile.profileImage || undefined} alt={`${profile.first_name} ${profile.last_name}`} />
-                  <AvatarFallback className="text-xl">{initials}</AvatarFallback>
-                </Avatar>
-                <CardTitle className="text-center text-2xl font-bold mb-1">
-                  {profile.first_name} {profile.last_name}
-                </CardTitle>
-                {profile.location && (
-                  <div className="flex items-center text-gray-500 mb-2">
-                    <MapPin className="h-4 w-4 mr-1" />
-                    <span>{profile.location}</span>
+              <div className="flex flex-col">
+                <div className="flex items-start gap-4">
+                  <Avatar className="h-20 w-20 sm:h-24 sm:w-24">
+                    <AvatarImage src={profile.profileImage || undefined} alt={`${profile.first_name} ${profile.last_name}`} />
+                    <AvatarFallback className="text-xl">{initials}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <CardTitle className="text-xl sm:text-2xl font-bold text-left">
+                      {profile.first_name} {profile.last_name}
+                    </CardTitle>
+                    {profile.location && (
+                      <div className="flex items-center text-gray-500 mt-1">
+                        <MapPin className="h-4 w-4 mr-1" />
+                        <span>{profile.location}</span>
+                      </div>
+                    )}
+                    {!profile.isProfileComplete && (
+                      <Badge variant="outline" className="mt-2 text-amber-600 border-amber-600">
+                        Profile Incomplete
+                      </Badge>
+                    )}
                   </div>
-                )}
-                {!profile.isProfileComplete && (
-                  <Badge variant="outline" className="mb-2 text-amber-600 border-amber-600">
-                    Profile Incomplete
-                  </Badge>
-                )}
+                </div>
               </div>
             </CardHeader>
-            <CardContent className="pt-4 pb-6">
-              <div className="space-y-4">
+            <CardContent className="pt-4">
+              <div className="space-y-6">
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500">Screen Age Range</h3>
+                  <h3 className="text-sm font-medium text-gray-500 text-left">Screen Age Range</h3>
                   <p className="flex items-center mt-1">
                     <Clock className="h-4 w-4 mr-2 text-gray-400" />
                     {profile.screenAgeMin} - {profile.screenAgeMax} years
@@ -180,7 +220,7 @@ export default function MyProfile() {
                 </div>
                 
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500">Height</h3>
+                  <h3 className="text-sm font-medium text-gray-500 text-left">Height</h3>
                   <p className="flex items-center mt-1">
                     <User className="h-4 w-4 mr-2 text-gray-400" />
                     {profile.height}
@@ -188,12 +228,18 @@ export default function MyProfile() {
                 </div>
                 
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500">Contact</h3>
-                  <div className="mt-1 space-y-2">
+                  <h3 className="text-sm font-medium text-gray-500 text-left">Contact</h3>
+                  <div className="mt-2 space-y-2">
                     <p className="flex items-center">
                       <Phone className="h-4 w-4 mr-2 text-gray-400" />
                       {profile.phone_number}
                     </p>
+                    {profile.date_of_birth && (
+                      <p className="flex items-center">
+                        <Calendar className="h-4 w-4 mr-2 text-gray-400" />
+                        Date of Birth: {profile.date_of_birth}
+                      </p>
+                    )}
                     {profile.whatsapp_link && (
                       <a 
                         href={profile.whatsapp_link} 
@@ -212,8 +258,8 @@ export default function MyProfile() {
                 
                 {profile.social && Object.values(profile.social).some(v => v) && (
                   <div>
-                    <h3 className="text-sm font-medium text-gray-500">Social Media</h3>
-                    <div className="flex flex-wrap gap-3 mt-2">
+                    <h3 className="text-sm font-medium text-gray-500 text-left">Social Media</h3>
+                    <div className="flex gap-3 mt-2">
                       {profile.social.instagram && (
                         <a 
                           href={`https://instagram.com/${profile.social.instagram}`} 
@@ -259,41 +305,32 @@ export default function MyProfile() {
                 )}
               </div>
             </CardContent>
-            <CardFooter className="pt-0 flex justify-center">
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => navigate('/profile/edit')}
-              >
-                Edit Profile
-              </Button>
-            </CardFooter>
           </Card>
         </div>
 
         {/* Right Column - Detailed Information */}
         <div className="w-full lg:w-2/3">
-          <Tabs defaultValue="about" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="about">About</TabsTrigger>
-              <TabsTrigger value="skills">Skills & Languages</TabsTrigger>
-              <TabsTrigger value="media">Media</TabsTrigger>
+          <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="about" className="w-full">
+            <TabsList className="grid w-full grid-cols-3 mb-4">
+              <TabsTrigger value="about" className="text-xs sm:text-sm">About</TabsTrigger>
+              <TabsTrigger value="skills" className="text-xs sm:text-sm">Skills & Languages</TabsTrigger>
+              <TabsTrigger value="media" className="text-xs sm:text-sm">Media</TabsTrigger>
             </TabsList>
             
             {/* About Tab */}
-            <TabsContent value="about" className="mt-4">
+            <TabsContent value="about">
               <Card>
                 <CardHeader>
-                  <CardTitle>About Me</CardTitle>
+                  <CardTitle className="text-left">About Me</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
                   {profile.education && (
                     <div>
-                      <h3 className="text-base font-medium flex items-center gap-2">
+                      <h3 className="text-base font-medium text-left flex items-center gap-2">
                         <Briefcase className="h-4 w-4" />
                         Education & Training
                       </h3>
-                      <p className="mt-2 text-gray-700 whitespace-pre-line">{profile.education}</p>
+                      <p className="mt-2 text-gray-700 text-left">{profile.education}</p>
                     </div>
                   )}
                   
@@ -301,23 +338,11 @@ export default function MyProfile() {
                   
                   {profile.introduction && (
                     <div>
-                      <h3 className="text-base font-medium flex items-center gap-2">
+                      <h3 className="text-base font-medium text-left flex items-center gap-2">
                         <User className="h-4 w-4" />
                         Introduction
                       </h3>
-                      <p className="mt-2 text-gray-700 whitespace-pre-line">{profile.introduction}</p>
-                    </div>
-                  )}
-
-                  {profile.date_of_birth && (
-                    <div>
-                      <h3 className="text-base font-medium flex items-center gap-2">
-                        <Calendar className="h-4 w-4" />
-                        Date of Birth
-                      </h3>
-                      <p className="mt-2 text-gray-700">
-                        {new Date(profile.date_of_birth).toLocaleDateString()}
-                      </p>
+                      <p className="mt-2 text-gray-700 text-left">{profile.introduction}</p>
                     </div>
                   )}
                 </CardContent>
@@ -379,12 +404,13 @@ export default function MyProfile() {
                     <div className="mb-6">
                       <h3 className="text-base font-medium mb-3">Introduction Video</h3>
                       <div className="aspect-video bg-gray-100 rounded-md flex items-center justify-center">
-                        {profile.introduction.includes('youtube.com') || profile.introduction.includes('youtu.be') ? (
+                        {isValidYouTubeUrl(profile.introduction) ? (
                           <iframe
                             className="w-full h-full rounded-md"
-                            src={profile.introduction.replace('youtube.com/watch?v=', 'youtube.com/embed/')}
+                            src={getYouTubeEmbedUrl(profile.introduction)}
                             title="Introduction Video"
                             allowFullScreen
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           />
                         ) : (
                           <div className="text-center p-4">

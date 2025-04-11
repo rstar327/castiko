@@ -18,7 +18,7 @@ const CreatorStorySection = () => {
                   This is what my profile looks like. If you find this useful, you can say thanks by buying me a coffee :)
                 </p>
                 <Button asChild variant="outline" size="sm" className="w-fit">
-                  <a href="#" className="inline-flex items-center">
+                  <a href="https://buymeacoffee.com/shivtandan" className="inline-flex items-center">
                     <Coffee className="mr-2 h-4 w-4" /> Buy me a coffee
                   </a>
                 </Button>

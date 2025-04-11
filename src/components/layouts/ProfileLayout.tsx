@@ -108,38 +108,8 @@ export default function ProfileLayout({
               </div>
             )}
           </div>
-
-          <nav>
-            <Link 
-              to="/dashboard" 
-              className="flex items-center text-sm text-gray-600 hover:text-gray-900"
-            >
-              <ArrowLeft className="h-4 w-4 mr-1" />
-              Back to Dashboard
-            </Link>
-          </nav>
         </div>
       </header>
-
-      {/* Profile Tabs */}
-      <div className="container mx-auto px-4 py-4 sticky top-16 bg-gray-50 z-10">
-        <div className="flex overflow-x-auto pb-2">
-          {tabs.map((tab) => (
-            <Link
-              key={tab.id}
-              to={tab.path}
-              className={`flex items-center px-4 py-2 whitespace-nowrap mr-2 rounded-md text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? 'bg-primary text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </Link>
-          ))}
-        </div>
-      </div>
 
       <Separator />
 

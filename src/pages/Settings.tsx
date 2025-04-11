@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -7,17 +7,137 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/context/auth';
+import { supabase } from '@/integrations/supabase/client';
 
 const Settings = () => {
   const { toast } = useToast();
+  const { user, updateUser } = useAuth();
   const [isPublic, setIsPublic] = useState(true);
+  const [username, setUsername] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const handleSaveSettings = () => {
-    // In a real app, this would save to backend
-    toast({
-      title: "Settings saved",
-      description: "Your profile settings have been updated successfully."
-    });
+  // Load user profile data when component mounts
+  useEffect(() => {
+    async function fetchProfileData() {
+      if (!user?.id) return;
+      
+      try {
+        // Get user profile from profiles table
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('is_profile_public, username')
+          .eq('id', user.id)
+          .single();
+        
+        if (error) {
+          console.error('Error fetching profile:', error);
+          return;
+        }
+        
+        if (data) {
+          // Set the profile visibility state
+          setIsPublic(data.is_profile_public ?? true);
+          // Set the username state
+          setUsername(data.username || '');
+        }
+      } catch (error) {
+        console.error('Error loading profile settings:', error);
+      }
+    }
+    
+    fetchProfileData();
+  }, [user?.id]);
+  
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Only allow alphanumeric characters and underscores
+    const sanitizedValue = e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase();
+    setUsername(sanitizedValue);
+  };
+  
+  const handleSaveSettings = async () => {
+    if (!user?.id) {
+      toast({
+        title: "Authentication Error",
+        description: "You must be logged in to save settings.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    setIsSubmitting(true);
+    
+    try {
+      // Check if username already exists (if changed)
+      if (username) {
+        const { data: existingUser, error: checkError } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('username', username)
+          .neq('id', user.id)
+          .maybeSingle();
+        
+        if (checkError) {
+          throw new Error('Error checking username availability');
+        }
+        
+        if (existingUser) {
+          toast({
+            title: "Username Unavailable",
+            description: "This username is already taken. Please choose another one.",
+            variant: "destructive"
+          });
+          setIsSubmitting(false);
+          return;
+        }
+      }
+      
+      // Update profile in the profiles table
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          is_profile_public: isPublic,
+          username: username || null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', user.id);
+      
+      if (error) {
+        throw new Error('Failed to update profile settings');
+      }
+      
+      // Also update the user metadata
+      await updateUser({
+        user_metadata: {
+          is_profile_public: isPublic,
+          username
+        }
+      });
+      
+      toast({
+        title: "Settings saved",
+        description: "Your profile settings have been updated successfully."
+      });
+      
+      // Generate shareable URL for user feedback
+      const profileUrl = username ? `castiko.com/actor/u/${username}` : '';
+      
+      if (profileUrl) {
+        toast({
+          title: "Profile URL Created",
+          description: `Your profile is now accessible at: ${profileUrl}`
+        });
+      }
+    } catch (error) {
+      console.error('Error saving settings:', error);
+      toast({
+        title: "Settings Error",
+        description: error instanceof Error ? error.message : "Failed to save settings. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
   
   const handleDeleteAccount = () => {
@@ -28,6 +148,8 @@ const Settings = () => {
       variant: "destructive"
     });
   };
+  
+  const isValidUsername = username.length >= 3 || username.length === 0;
   
   return (
     <DashboardLayout title="Settings">
@@ -54,63 +176,40 @@ const Settings = () => {
             
             <div className="space-y-4">
               <div>
-                <Label htmlFor="whatsapp">WhatsApp Contact</Label>
-                <Input 
-                  id="whatsapp" 
-                  type="tel" 
-                  placeholder="+91 98765 43210"
-                  className="mt-1"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  This number will be used for the WhatsApp contact button
-                </p>
-              </div>
-              
-              <div>
                 <Label htmlFor="username">Profile URL</Label>
                 <div className="flex mt-1">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
-                    castiko.com/actor/
+                    castiko.com/actor/u/
                   </span>
                   <Input 
                     id="username" 
-                    className="rounded-l-none"
+                    className={`rounded-l-none ${!isValidUsername ? 'border-red-500' : ''}`}
                     placeholder="yourname" 
+                    value={username}
+                    onChange={handleUsernameChange}
                   />
                 </div>
+                {!isValidUsername && (
+                  <p className="text-red-500 text-sm mt-1">
+                    Username must be at least 3 characters long
+                  </p>
+                )}
+                {username && isValidUsername && (
+                  <p className="text-green-600 text-sm mt-1">
+                    Your profile will be accessible at: castiko.com/actor/u/{username}
+                  </p>
+                )}
               </div>
             </div>
           </div>
           
-          <Button onClick={handleSaveSettings} className="mt-6">
-            Save Settings
+          <Button 
+            onClick={handleSaveSettings} 
+            className="mt-6"
+            disabled={isSubmitting || !isValidUsername}
+          >
+            {isSubmitting ? 'Saving...' : 'Save Settings'}
           </Button>
-        </Card>
-        
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold mb-6">Notification Settings</h2>
-          
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <Label htmlFor="email-notifications" className="text-base">Email Notifications</Label>
-                <p className="text-sm text-gray-500 mt-1">
-                  Receive email when someone views your profile
-                </p>
-              </div>
-              <Switch id="email-notifications" defaultChecked />
-            </div>
-            
-            <div className="flex items-center justify-between">
-              <div>
-                <Label htmlFor="app-notifications" className="text-base">In-App Notifications</Label>
-                <p className="text-sm text-gray-500 mt-1">
-                  Receive notifications in the app dashboard
-                </p>
-              </div>
-              <Switch id="app-notifications" defaultChecked />
-            </div>
-          </div>
         </Card>
         
         <Card className="p-6 border-red-200">

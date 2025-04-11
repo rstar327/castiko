@@ -27,6 +27,8 @@ export interface Profile {
   languages: string[];
   education: string;
   introduction: string;
+  introduction_video: string;
+  additional_videos: Array<{ platform: 'youtube' | 'instagram'; url: string }>;
   social: {
     facebook: string;
     instagram: string;
@@ -95,6 +97,21 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
   // Get education and introduction from both direct field and social object
   const education = dbProfile.education || socialObject?.education || '';
   const introduction = dbProfile.introduction || socialObject?.introduction || '';
+  const introductionVideo = socialObject?.introduction_video || '';
+  
+  // Handle additional videos, defaulting to empty array if not present
+  let additionalVideos: Array<{ platform: 'youtube' | 'instagram'; url: string }> = [];
+  if (socialObject?.additional_videos) {
+    try {
+      if (typeof socialObject.additional_videos === 'string') {
+        additionalVideos = JSON.parse(socialObject.additional_videos);
+      } else {
+        additionalVideos = socialObject.additional_videos as Array<{ platform: 'youtube' | 'instagram'; url: string }>;
+      }
+    } catch (e) {
+      console.error('Failed to parse additional_videos:', e);
+    }
+  }
   
   return {
     id: dbProfile.id,
@@ -109,21 +126,23 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
     languages: dbProfile.languages ? (typeof dbProfile.languages === 'string' ? dbProfile.languages.split(',').map(l => l.trim()) : dbProfile.languages) : [],
     education: education,
     introduction: introduction,
+    introduction_video: introductionVideo,
+    additional_videos: additionalVideos,
     social: {
       facebook: socialObject?.facebook || '',
       instagram: socialObject?.instagram || '',
       imdb: socialObject?.imdb || '',
       website: socialObject?.website || '',
       date_of_birth: dateOfBirth,
-      introduction_video: socialObject?.introduction_video || undefined
+      introduction_video: introductionVideo
     },
-    isProfileComplete: !!dbProfile.is_profile_complete, // Convert to boolean
+    isProfileComplete: !!dbProfile.is_profile_complete,
     isProfilePublic: dbProfile.is_profile_public || false,
     profileImage: dbProfile.profile_image || '',
     photos: dbProfile.photos || [],
     username: dbProfile.username || '',
     whatsapp_link: dbProfile.whatsapp_link || '',
-    date_of_birth: dateOfBirth // For backward compatibility
+    date_of_birth: dateOfBirth
   };
 };
 
@@ -140,6 +159,7 @@ export type ProfileFormData = {
   languages: string[];
   education: string;
   introduction: string;
+  date_of_birth: string;
   social: {
     facebook: string;
     instagram: string;

@@ -140,28 +140,33 @@ export default function ProfileEditPage() {
     setIsSubmitting(true);
     
     try {
+      // Extract date_of_birth directly from the formData
+      const dateOfBirth = formData.date_of_birth || '';
+
+      console.log('Profile update - date of birth:', dateOfBirth);
+      
       // Update local cache optimistically to avoid loading flicker
       const updatedProfile = { 
         ...profile, 
         ...formData,
+        date_of_birth: dateOfBirth,
         social: {
-          ...formData.social
+          ...formData.social,
+          date_of_birth: dateOfBirth // Ensure consistent in both places
         }
       };
       queryClient.setQueryData(['profile', user.id], updatedProfile);
 
       console.log('Starting profile update with data:', formData);
       
-      // Prepare the social data as a JSON object
+      // Prepare the social data as a JSON object including video data
       const socialData = {
         facebook: formData.social.facebook || "",
         instagram: formData.social.instagram || "",
         imdb: formData.social.imdb || "",
         website: formData.social.website || "",
-        date_of_birth: formData.social.date_of_birth || "",
-        education: formData.education || "",
+        date_of_birth: dateOfBirth, // Ensure consistent in both places
         introduction_video: formData.introduction_video || "",
-        introduction: formData.introduction || "",
         additional_videos: Array.isArray(formData.additional_videos) 
           ? formData.additional_videos
           : []
@@ -172,6 +177,7 @@ export default function ProfileEditPage() {
         first_name: formData.first_name,
         last_name: formData.last_name,
         is_profile_public: formData.isProfilePublic,
+        date_of_birth: dateOfBirth, // Explicitly set date_of_birth field
         whatsapp_link: formData.whatsapp_link || "",
         updated_at: new Date().toISOString()
       };
@@ -195,12 +201,35 @@ export default function ProfileEditPage() {
         { name: 'location', value: formData.location || null },
         { name: 'screen_age_min', value: formData.screenAgeMin || 0 },
         { name: 'screen_age_max', value: formData.screenAgeMax || 0 },
+        { name: 'date_of_birth', value: dateOfBirth }, // Explicit update for the date_of_birth field
         { name: 'social', value: socialData },
         { name: 'skills', value: Array.isArray(formData.skills) ? formData.skills : [] },
         { name: 'languages', value: Array.isArray(formData.languages) ? formData.languages : [] },
         { name: 'profile_image', value: formData.profile_image || null },
-        { name: 'photos', value: Array.isArray(formData.photos) ? formData.photos : [] }
+        { name: 'photos', value: Array.isArray(formData.photos) ? formData.photos : [] },
+        // Add direct updates for video fields as separate columns
+        { name: 'introduction_video', value: formData.introduction_video || null },
+        { name: 'additional_videos', value: Array.isArray(formData.additional_videos) ? formData.additional_videos : [] }
       ];
+      
+      // Prioritize updating date_of_birth first
+      try {
+        const { error: dobError } = await supabase
+          .from('profiles')
+          .update({
+            date_of_birth: dateOfBirth,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', user.id);
+          
+        if (dobError) {
+          console.warn('Could not update date_of_birth directly:', dobError);
+        } else {
+          console.log('Date of birth field updated successfully');
+        }
+      } catch (err) {
+        console.error('Error updating date_of_birth field:', err);
+      }
       
       // Update each field individually
       for (const field of fieldUpdates) {
@@ -271,6 +300,28 @@ export default function ProfileEditPage() {
         }
       }
       
+      // Specifically update video fields to ensure they're saved properly
+      try {
+        const videoUpdateObj = {
+          introduction_video: formData.introduction_video || "",
+          additional_videos: Array.isArray(formData.additional_videos) ? formData.additional_videos : [],
+          updated_at: new Date().toISOString()
+        };
+        
+        const { error: videoError } = await supabase
+          .from('profiles')
+          .update(videoUpdateObj)
+          .eq('id', user.id);
+          
+        if (videoError) {
+          console.warn('Could not update video fields:', videoError);
+        } else {
+          console.log('Video fields updated successfully');
+        }
+      } catch (err) {
+        console.error('Error updating video fields:', err);
+      }
+      
       // Try to update all fields in a single request as a fallback
       try {
         const allFields = {
@@ -290,6 +341,9 @@ export default function ProfileEditPage() {
           introduction: formData.introduction || null,
           is_profile_public: formData.isProfilePublic,
           whatsapp_link: formData.whatsapp_link || "",
+          date_of_birth: dateOfBirth,
+          introduction_video: formData.introduction_video || "", 
+          additional_videos: Array.isArray(formData.additional_videos) ? formData.additional_videos : [],
           updated_at: new Date().toISOString()
         };
         
@@ -356,7 +410,7 @@ export default function ProfileEditPage() {
           <CardContent>
             <ProfileEditFormComponent 
               profile={profile} 
-              onSubmit={(formData) => handleProfileUpdate(formData as ProfileFormData)} 
+              onSubmit={handleProfileUpdate} 
               isSubmitting={isSubmitting}
             />
           </CardContent>

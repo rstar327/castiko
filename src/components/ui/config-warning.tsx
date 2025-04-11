@@ -2,18 +2,8 @@ import React from 'react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
-// Import the icon, but provide a fallback if it's not available
-let ExclamationTriangleIcon: React.FC<React.SVGProps<SVGSVGElement>> | null = null;
-try {
-  // Try to import from Radix UI
-  const module = require('@radix-ui/react-icons');
-  ExclamationTriangleIcon = module.ExclamationTriangleIcon;
-} catch (error) {
-  // If import fails, we'll use a custom fallback below
-  console.warn('Could not load @radix-ui/react-icons, using fallback icon');
-}
-
-// Fallback icon component
+// Use a fallback icon instead of trying to dynamically import
+// This avoids the runtime error with require statements in ESM modules
 const FallbackExclamationIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
   <svg 
     xmlns="http://www.w3.org/2000/svg" 
@@ -33,8 +23,8 @@ const FallbackExclamationIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props)
   </svg>
 );
 
-// Use either the imported icon or our fallback
-const WarningIcon = ExclamationTriangleIcon || FallbackExclamationIcon;
+// Use the fallback icon directly
+const WarningIcon = FallbackExclamationIcon;
 
 interface ConfigWarningProps {
   title?: string;

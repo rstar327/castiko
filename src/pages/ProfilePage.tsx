@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { User, MapPin, Calendar, Clock, Film, BookOpen, Languages, Instagram, Facebook, ExternalLink, Pencil } from 'lucide-react';
+import { User, MapPin, Calendar, Clock, Film, BookOpen, Languages, Instagram, Facebook, ExternalLink, Pencil, Phone } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/auth';
@@ -24,6 +24,7 @@ import { sendProfileViewNotification } from "@/services/notificationService";
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Database } from '@/integrations/supabase/types';
 import { UserProfile } from '@/context/auth/types';
+import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 
 // Create an extended UserProfile type that includes profile fields
 interface ProfileUser extends UserProfile {
@@ -89,7 +90,7 @@ type DatabaseProfile = {
 };
 
 const ProfilePage = () => {
-  const { username } = useParams<{ username?: string }>();
+  const { id, username } = useParams<{ id?: string; username?: string }>();
   const { user: currentUser, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -97,6 +98,9 @@ const ProfilePage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const [hasRecordedView, setHasRecordedView] = useState(false);
+  
+  // Determine the profile identifier (username has higher priority)
+  const profileIdentifier = username || id;
 
   // Check if user has a profile
   const { data: hasProfile, isLoading: checkingProfile } = useQuery({
@@ -110,35 +114,35 @@ const ProfilePage = () => {
         .maybeSingle();
       return !!data;
     },
-    enabled: !username && !!currentUser?.id
+    enabled: !profileIdentifier && !!currentUser?.id
   });
 
   // Redirect to edit if no profile exists
   React.useEffect(() => {
-    if (!username && isAuthenticated && currentUser && hasProfile === false) {
+    if (!profileIdentifier && isAuthenticated && currentUser && hasProfile === false) {
       navigate('/profile/edit');
     }
-  }, [username, isAuthenticated, currentUser, hasProfile, navigate]);
+  }, [profileIdentifier, isAuthenticated, currentUser, hasProfile, navigate]);
 
   // Add this hook near the top of the component
   const currentUserProfile = useFetchProfile(currentUser?.id, {
-    enabled: !!currentUser?.id && !username,
+    enabled: !!currentUser?.id && !profileIdentifier,
     staleTime: 300000 // 5 minutes
   });
 
   // Fetch profile data
   const profileQuery = useQuery<Profile>({
-    queryKey: ['profile', username, Date.now()],
+    queryKey: ['profile', profileIdentifier, Date.now()],
     queryFn: async () => {
-      console.log('Fetching profile for username:', username);
+      console.log('Fetching profile for identifier:', profileIdentifier);
       
       try {
-        // If no username, use current user profile
-        if (!username && currentUserProfile.data) {
+        // If no identifier, use current user profile
+        if (!profileIdentifier && currentUserProfile.data) {
           return currentUserProfile.data;
         }
 
-        if (!username) {
+        if (!profileIdentifier) {
           throw new Error('No profile identifier provided');
         }
 
@@ -148,12 +152,30 @@ const ProfilePage = () => {
         
         while (attempts < maxAttempts) {
           try {
-            // Force cache refresh by adding headers
-            const { data, error } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('username', username)
-              .single();
+            // Determine which column to query based on the identifier
+            let query;
+            
+            // Check if profileIdentifier is a UUID (assuming UUID v4)
+            const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profileIdentifier);
+            
+            if (isUUID) {
+              // Query by ID
+              query = supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', profileIdentifier)
+                .single();
+            } else {
+              // Query by username
+              query = supabase
+                .from('profiles')
+                .select('*')
+                .eq('username', profileIdentifier)
+                .single();
+            }
+            
+            // Execute the query
+            const { data, error } = await query;
 
             if (error) {
               if (error.code.includes('INSUFFICIENT_RESOURCES') || 
@@ -229,7 +251,7 @@ const ProfilePage = () => {
         setIsLoading(false);
       }
     },
-    enabled: !!username,
+    enabled: !!profileIdentifier,
     staleTime: 300000, // Cache for 5 minutes
     refetchOnWindowFocus: false,
     retry: false // We handle retries manually
@@ -246,7 +268,7 @@ const ProfilePage = () => {
     const fetchLatestProfile = async () => {
       try {
         // Force immediate refetch to get the latest data
-        if (username) {
+        if (profileIdentifier) {
           await refetchProfile();
         } else if (currentUser?.id) {
           await currentUserProfile.refetch();
@@ -266,7 +288,7 @@ const ProfilePage = () => {
       console.log('Cleaning up profile page');
       clearInterval(intervalId);
     };
-  }, [username, currentUser?.id, refetchProfile, currentUserProfile]);
+  }, [profileIdentifier, currentUser?.id, refetchProfile, currentUserProfile]);
 
   // Log the profile data in the component
   React.useEffect(() => {
@@ -372,7 +394,7 @@ const ProfilePage = () => {
     if (profile) {
       recordProfileView(profile);
     }
-  }, [profile, currentUser, username, hasRecordedView]);
+  }, [profile, currentUser, profileIdentifier, hasRecordedView]);
 
   // Loading state
   if (isLoading || checkingProfile || fetchingProfile) {
@@ -434,7 +456,7 @@ const ProfilePage = () => {
   }
 
   // Check if this is the current user's profile and it's incomplete
-  if (!username && currentUser?.id === profile?.id && !profile.isProfileComplete) {
+  if (!profileIdentifier && currentUser?.id === profile?.id && !profile.isProfileComplete) {
     return (
       <>
         <Navbar />
@@ -495,6 +517,12 @@ const ProfilePage = () => {
                     <Clock className="w-4 h-4 mr-1" />
                     <span className="text-sm">Screen Age: {profile.screenAgeMin}-{profile.screenAgeMax}</span>
                   </div>
+                  {profile.date_of_birth && (
+                    <div className="flex items-center">
+                      <Calendar className="w-4 h-4 mr-1" />
+                      <span className="text-sm">Date of Birth: {profile.date_of_birth}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex gap-4">
@@ -536,12 +564,19 @@ const ProfilePage = () => {
                       Introduction
                     </h2>
                     <div className="aspect-video rounded-lg overflow-hidden bg-gray-100">
-                      <iframe 
-                        src={profile.introduction} 
-                        title="Introduction Video"
-                        className="w-full h-full"
-                        allowFullScreen
-                      ></iframe>
+                      {isValidYouTubeUrl(profile.introduction) ? (
+                        <iframe 
+                          src={getYouTubeEmbedUrl(profile.introduction)} 
+                          title="Introduction Video"
+                          className="w-full h-full"
+                          allowFullScreen
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        ></iframe>
+                      ) : (
+                        <div className="flex items-center justify-center h-full">
+                          <p className="text-gray-500">Video not available</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

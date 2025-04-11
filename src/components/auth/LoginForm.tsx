@@ -258,15 +258,7 @@ const LoginForm = () => {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Authentication Error</AlertTitle>
           <AlertDescription>
-            {authError}
-            <div className="mt-2 text-sm">
-              <p>Recommended solutions:</p>
-              <ul className="list-disc pl-5 mt-1">
-                <li>Try using a different browser</li>
-                <li>Check if third-party cookies are enabled</li>
-                <li>Disable any ad blockers or privacy extensions</li>
-              </ul>
-            </div>
+            Invalid email or password.
           </AlertDescription>
         </Alert>
       )}

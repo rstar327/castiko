@@ -16,7 +16,7 @@ import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessa
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
@@ -26,6 +26,7 @@ import { useNavigate } from "react-router-dom";
 import React from "react";
 import { useAuth } from "@/context/auth";
 import { Profile } from "@/types/profile";
+import type { ProfileFormData } from "@/types/profile";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -87,69 +88,92 @@ interface DatabaseProfileData {
 }
 
 interface FormComponentProps {
-  register: UseFormRegister<ProfileFormData>;
-  control: Control<ProfileFormData>;
-  errors: FieldErrors<ProfileFormData>;
+  register: UseFormRegister<FormSchema>;
+  control: Control<FormSchema>;
+  errors: FieldErrors<FormSchema>;
   children: React.ReactNode;
 }
 
 interface ExtendedFormComponentProps extends FormComponentProps {
-  watch?: UseFormWatch<ProfileFormData>;
-  getValues?: UseFormGetValues<ProfileFormData>;
-  getFieldState?: UseFormGetFieldState<ProfileFormData>;
-  setError?: UseFormSetError<ProfileFormData>;
-  clearErrors?: UseFormClearErrors<ProfileFormData>;
-  setValue?: UseFormSetValue<ProfileFormData>;
-  trigger?: UseFormTrigger<ProfileFormData>;
-  formState?: UseFormReturn<ProfileFormData>['formState'];
-  reset?: UseFormReset<ProfileFormData>;
-  resetField?: UseFormResetField<ProfileFormData>;
-  setFocus?: UseFormSetFocus<ProfileFormData>;
-  unregister?: UseFormUnregister<ProfileFormData>;
+  watch?: UseFormWatch<FormSchema>;
+  getValues?: UseFormGetValues<FormSchema>;
+  getFieldState?: UseFormGetFieldState<FormSchema>;
+  setError?: UseFormSetError<FormSchema>;
+  clearErrors?: UseFormClearErrors<FormSchema>;
+  setValue?: UseFormSetValue<FormSchema>;
+  trigger?: UseFormTrigger<FormSchema>;
+  formState?: UseFormReturn<FormSchema>['formState'];
+  reset?: UseFormReset<FormSchema>;
+  resetField?: UseFormResetField<FormSchema>;
+  setFocus?: UseFormSetFocus<FormSchema>;
+  unregister?: UseFormUnregister<FormSchema>;
 }
 
 const FormWrapper: React.FC<ExtendedFormComponentProps> = ({ register, control, errors, children, ...rest }) => {
   return <>{children}</>;
 };
 
-const formSchema = z.object({
-  first_name: z.string().min(1, "First name is required"),
-  last_name: z.string().min(1, "Last name is required"),
-  phone_number: z.string().min(1, "Phone number is required"),
-  height: z.string().min(1, "Height is required"),
-  location: z.string().min(1, "Location is required"),
-  screenAgeMin: z.coerce.number().min(0).default(0),
-  screenAgeMax: z.coerce.number().min(0).default(0),
+// Validate date format (YYYY-MM-DD)
+const isValidDateFormat = (value: string): boolean => {
+  if (!value) return false;
+  // Basic regex to check YYYY-MM-DD format
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (!dateRegex.test(value)) return false;
+
+  // Check if it's a valid date
+  const date = new Date(value);
+  return !isNaN(date.getTime());
+};
+
+const profileFormSchema = z.object({
+  id: z.string().optional(),
+  first_name: z.string().min(1, { message: "First name is required" }),
+  last_name: z.string().min(1, { message: "Last name is required" }),
+  phone_number: z.string().default(""),
+  height: z.string().default(""),
+  location: z.string().default(""),
+  screenAgeMin: z.number().default(0),
+  screenAgeMax: z.number().default(0),
   skills: z.array(z.string()).default([]),
   languages: z.array(z.string()).default([]),
-  education: z.string().min(1, "Education and training is required"),
+  education: z.string().default(""),
   introduction: z.string().default(""),
-  introduction_video: z.string().default(""),
-  additional_videos: z.array(z.object({
-    platform: z.enum(['youtube', 'instagram']),
-    url: z.string()
-  })).default([]),
+  username: z.string().optional(),
+  date_of_birth: z.string()
+    .min(1, { message: "Date of birth is required" })
+    .refine(
+      isValidDateFormat,
+      { message: "Please enter a valid date in YYYY-MM-DD format" }
+    ),
   social: z.object({
-    instagram: z.string().default(""),
     facebook: z.string().default(""),
+    instagram: z.string().default(""),
     imdb: z.string().default(""),
     website: z.string().default(""),
-    date_of_birth: z.string().default("")
+    date_of_birth: z.string().default(""),
+    introduction_video: z.string().optional(),
   }).default({
-    instagram: "",
     facebook: "",
+    instagram: "",
     imdb: "",
     website: "",
     date_of_birth: ""
   }),
   whatsapp_link: z.string().default(""),
   profile_image: z.string().default(""),
+  profileImage: z.string().default(""),
   photos: z.array(z.string()).default([]),
   isProfilePublic: z.boolean().default(true),
   isProfileComplete: z.boolean().default(false),
+  introduction_video: z.string().default(""),
+  additional_videos: z.array(z.object({
+    platform: z.enum(['youtube', 'instagram']),
+    url: z.string()
+  })).default([]),
 });
 
-export type ProfileFormData = z.infer<typeof formSchema>;
+// Define our form's schema type
+type FormSchema = z.infer<typeof profileFormSchema>;
 
 interface ProfileEditFormProps {
   profile: Profile;
@@ -167,47 +191,92 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
   const [newVideoPlatform, setNewVideoPlatform] = useState<"youtube" | "instagram">("youtube");
   const [additionalVideos, setAdditionalVideos] = useState<Array<{ platform: "youtube" | "instagram", url: string }>>([]);
 
-  const form = useForm<ProfileFormData>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof profileFormSchema>>({
+    resolver: zodResolver(profileFormSchema),
     defaultValues: {
+      id: profile.id,
       first_name: profile.first_name || '',
       last_name: profile.last_name || '',
       phone_number: profile.phone_number || '',
       height: profile.height || '',
       location: profile.location || '',
-      screenAgeMin: profile.screenAgeMin,
-      screenAgeMax: profile.screenAgeMax,
+      screenAgeMin: profile.screenAgeMin || 0,
+      screenAgeMax: profile.screenAgeMax || 0,
       skills: Array.isArray(profile.skills) ? profile.skills : [],
       languages: Array.isArray(profile.languages) ? profile.languages : [],
       education: profile.education || '',
       introduction: profile.introduction || '',
+      date_of_birth: profile.date_of_birth || '',
+      username: profile.username || '',
       social: {
         facebook: profile.social?.facebook || '',
         instagram: profile.social?.instagram || '',
         imdb: profile.social?.imdb || '',
         website: profile.social?.website || '',
-        date_of_birth: profile.social?.date_of_birth || profile.date_of_birth || ''
+        date_of_birth: profile.date_of_birth || '',
+        introduction_video: profile.introduction_video || '',
       },
       whatsapp_link: profile.whatsapp_link || '',
-      isProfileComplete: profile.isProfileComplete,
-      isProfilePublic: profile.isProfilePublic,
+      isProfileComplete: profile.isProfileComplete || false,
+      isProfilePublic: profile.isProfilePublic || false,
       photos: profile.photos || [],
-      introduction_video: profile.social?.introduction_video || '',
-      additional_videos: [],
-      profile_image: profile.profileImage || ''
+      profile_image: profile.profileImage || '',
+      profileImage: profile.profileImage || '',
+      introduction_video: profile.introduction_video || '',
+      additional_videos: Array.isArray(profile.additional_videos) ? profile.additional_videos : [],
     }
   });
 
-  const handleFormSubmit = async (data: ProfileFormData) => {
+  // Initialize the additional videos from the profile if available
+  useEffect(() => {
+    if (profile.additional_videos && Array.isArray(profile.additional_videos) && profile.additional_videos.length > 0) {
+      setAdditionalVideos(profile.additional_videos);
+    }
+  }, [profile.additional_videos]);
+
+  const handleFormSubmit = async (data: z.infer<typeof profileFormSchema>) => {
     if (!user) return;
     
     try {
-      await onSubmit({
-        ...data,
+      // Make sure date_of_birth is properly formatted
+      const dateOfBirth = data.date_of_birth || '';
+      
+      // Convert the form data to ProfileFormData
+      const formData: ProfileFormData = {
+        id: data.id,
+        first_name: data.first_name,
+        last_name: data.last_name,
+        phone_number: data.phone_number,
+        height: data.height,
+        location: data.location,
+        screenAgeMin: data.screenAgeMin,
+        screenAgeMax: data.screenAgeMax,
+        skills: data.skills,
+        languages: data.languages,
+        education: data.education,
+        introduction: data.introduction,
+        social: {
+          facebook: data.social.facebook,
+          instagram: data.social.instagram,
+          imdb: data.social.imdb,
+          website: data.social.website,
+          date_of_birth: dateOfBirth, // Use the extracted date of birth
+          introduction_video: data.introduction_video,
+        },
+        date_of_birth: dateOfBirth, // Explicitly set this field
+        isProfileComplete: data.isProfileComplete,
+        isProfilePublic: data.isProfilePublic,
+        profileImage: data.profileImage || data.profile_image,
+        photos: data.photos,
+        whatsapp_link: data.whatsapp_link,
+        introduction_video: data.introduction_video,
         additional_videos: additionalVideos,
-        profile_image: data.profile_image || '',
-        photos: Array.isArray(data.photos) ? data.photos : []
-      });
+        profile_image: data.profile_image || data.profileImage,
+        username: data.username,
+      };
+      
+      console.log("Submitting with date_of_birth:", dateOfBirth);
+      await onSubmit(formData);
     } catch (error) {
       console.error("Error updating profile:", error);
       toast({
@@ -218,8 +287,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
     }
   };
 
-  const watchedSkills = form.watch("skills");
-  const watchedLanguages = form.watch("languages");
+  const watchedSkills = form.watch("skills") || [];
+  const watchedLanguages = form.watch("languages") || [];
 
   const addSkill = () => {
     if (selectedSkill && !watchedSkills.includes(selectedSkill)) {
@@ -251,7 +320,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
         platform: newVideoPlatform,
         url: newVideoUrl
       };
-      setAdditionalVideos([...additionalVideos, newVideo]);
+      const updatedVideos = [...additionalVideos, newVideo];
+      setAdditionalVideos(updatedVideos);
       setNewVideoUrl("");
     }
   };
@@ -262,6 +332,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
   const handleProfileImageUploaded = (url: string) => {
     form.setValue("profile_image", url);
+    form.setValue("profileImage", url);
   };
 
   const handleGalleryImagesUploaded = (urls: string[]) => {
@@ -356,43 +427,55 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               {/* Date of Birth */}
               <FormField
                 control={form.control}
-                name="social.date_of_birth"
+                name="date_of_birth"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel>Date of Birth</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ? (
-                              format(new Date(field.value), "dd/MM/yyyy")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value ? new Date(field.value) : undefined}
-                          onSelect={(date) => 
-                            field.onChange(date ? format(date, "yyyy-MM-dd") : "")}
-                          initialFocus
-                          captionLayout="dropdown-buttons"
-                          fromYear={1920}
-                          toYear={2023}
-                          className="rounded-md"
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <FormLabel className="flex items-center">
+                      Date of Birth
+                      <span className="ml-2 text-xs text-gray-500">(Required)</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="YYYY-MM-DD (e.g. 1990-01-15)"
+                        {...field}
+                        value={field.value || ""}
+                        pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
+                        onBlur={(e) => {
+                          // Try to format the date if it's not in YYYY-MM-DD format
+                          const value = e.target.value;
+                          if (value && !isValidDateFormat(value)) {
+                            try {
+                              // Try parsing as MM/DD/YYYY
+                              const parts = value.split(/[-./]/);  // Simple regex without unnecessary escapes
+                              if (parts.length === 3) {
+                                let year, month, day;
+                                if (parts[0].length === 4) {
+                                  // Already YYYY-MM-DD format but fails validation
+                                  year = parts[0];
+                                  month = parts[1].padStart(2, '0'); 
+                                  day = parts[2].padStart(2, '0');
+                                } else {
+                                  // Assume MM/DD/YYYY or DD/MM/YYYY
+                                  year = parts[2].length === 4 ? parts[2] : `19${parts[2]}`;
+                                  month = parts[0].padStart(2, '0');
+                                  day = parts[1].padStart(2, '0');
+                                }
+                                
+                                const formatted = `${year}-${month}-${day}`;
+                                if (isValidDateFormat(formatted)) {
+                                  field.onChange(formatted);
+                                }
+                              }
+                            } catch (error) {
+                              console.error("Error formatting date:", error);
+                            }
+                          }
+                        }}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Enter your date of birth in YYYY-MM-DD format (e.g. 1990-01-15).
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -501,7 +584,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                     <FormLabel>Current Location</FormLabel>
                     <Select 
                       onValueChange={field.onChange} 
-                      defaultValue={field.value}
+                      defaultValue={field.value?.toString() || ""}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -535,8 +618,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                             type="number"
                             min={0}
                             placeholder="Min Age"
-                            {...field}
-                            onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            value={field.value || 0}
+                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                           />
                         </FormControl>
                         <FormMessage />
@@ -554,8 +637,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                             type="number"
                             min={0}
                             placeholder="Max Age"
-                            {...field}
-                            onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            value={field.value || 0}
+                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                           />
                         </FormControl>
                         <FormMessage />
@@ -578,6 +661,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       placeholder="Details about your education and training"
                       className="min-h-32"
                       {...field}
+                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -597,6 +681,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       placeholder="Write a brief introduction about yourself"
                       className="min-h-32"
                       {...field}
+                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -608,8 +693,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
             <div className="space-y-2">
               <FormLabel>Skills</FormLabel>
               <div className="flex flex-wrap gap-2 mb-2">
-                {watchedSkills.map((skill) => (
-                  <Badge key={skill} className="flex items-center gap-1">
+                {watchedSkills && watchedSkills.map((skill, index) => (
+                  <Badge key={index} className="flex items-center gap-1">
                     {skill}
                     <X 
                       className="h-3 w-3 cursor-pointer" 
@@ -641,8 +726,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
             <div className="space-y-2">
               <FormLabel>Languages</FormLabel>
               <div className="flex flex-wrap gap-2 mb-2">
-                {watchedLanguages.map((language) => (
-                  <Badge key={language} className="flex items-center gap-1">
+                {watchedLanguages && watchedLanguages.map((language, index) => (
+                  <Badge key={index} className="flex items-center gap-1">
                     {language}
                     <X 
                       className="h-3 w-3 cursor-pointer" 
@@ -746,7 +831,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                     <FormControl>
                       <Input 
                         placeholder="YouTube URL" 
-                        {...field} 
+                        {...field}
+                        value={field.value || ""}
                       />
                     </FormControl>
                     <FormDescription>

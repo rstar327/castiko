@@ -65,7 +65,7 @@ export default function AuthCallback() {
           setError(errorMsg);
           toast({
             title: "Authentication Error",
-            description: errorMsg,
+            description: "Invalid email or password.",
             variant: "destructive",
           });
           navigate('/login');
@@ -161,7 +161,7 @@ export default function AuthCallback() {
         setError(errorMessage);
         toast({
           title: "Authentication Error",
-          description: errorMessage,
+          description: "Invalid email or password.",
           variant: "destructive",
         });
         navigate('/login');

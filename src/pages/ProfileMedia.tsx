@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Film, ImageIcon, Upload, Youtube } from 'lucide-react';
+import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 
 // Define the social type for type checking
 type SocialData = {
@@ -194,7 +195,7 @@ export default function ProfileMedia() {
     if (!user?.id) return;
 
     // Validate URL
-    if (youtubeUrl && !youtubeUrl.includes('youtube.com') && !youtubeUrl.includes('youtu.be')) {
+    if (youtubeUrl && !isValidYouTubeUrl(youtubeUrl)) {
       toast({
         title: 'Invalid URL',
         description: 'Please enter a valid YouTube URL.',
@@ -357,15 +358,16 @@ export default function ProfileMedia() {
               </div>
 
               {/* Preview */}
-              {youtubeUrl && (youtubeUrl.includes('youtube.com') || youtubeUrl.includes('youtu.be')) && (
+              {youtubeUrl && isValidYouTubeUrl(youtubeUrl) && (
                 <div className="mt-4">
                   <h3 className="text-sm font-medium mb-2">Preview</h3>
                   <div className="aspect-video bg-gray-100 rounded-md overflow-hidden">
                     <iframe
                       className="w-full h-full"
-                      src={youtubeUrl.replace('youtube.com/watch?v=', 'youtube.com/embed/')}
+                      src={getYouTubeEmbedUrl(youtubeUrl)}
                       title="YouTube video"
                       allowFullScreen
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     />
                   </div>
                 </div>

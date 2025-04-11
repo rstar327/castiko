@@ -32,7 +32,7 @@ const RequireAuth: React.FC<RequireAuthProps> = ({ children }) => {
         <div className="w-full max-w-md">
           <ConfigWarning 
             title="Authentication Error" 
-            description="There was an error verifying your credentials. Please try logging in again."
+            description="Invalid email or password."
           />
         </div>
       </div>
