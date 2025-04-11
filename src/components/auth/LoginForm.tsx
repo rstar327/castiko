@@ -218,13 +218,26 @@ const LoginForm = () => {
     setIsGoogleLoading(true);
     
     try {
+      console.log('Starting Google login process');
+      
+      // Clear any previous auth flags
+      sessionStorage.removeItem('auth_in_progress');
+      sessionStorage.removeItem('auth_redirect_timestamp');
+      
       toast({
         title: "Google Authentication",
         description: "Redirecting to Google...",
       });
       
+      // Google login will redirect to the OAuth provider
       await loginWithGoogle();
-      // No need to navigate - Supabase will handle the redirect
+      
+      // Set a flag so we know where the user is coming from
+      sessionStorage.setItem('google_auth_attempted', 'true');
+      
+      // The following code will not run as the page will redirect
+      // but we keep it here as a fallback
+      console.log('Waiting for redirect to Google auth...');
     } catch (error) {
       console.error('Google login failed:', error);
       

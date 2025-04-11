@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
  * AuthCallback component
  * 
  * This component handles the callback from Supabase authentication,
- * especially for email verification links.
+ * especially for email verification links and OAuth providers like Google.
  */
 export default function AuthCallback() {
   const [isLoading, setIsLoading] = useState(true);
@@ -31,19 +31,19 @@ export default function AuthCallback() {
           search: !!location.search
         });
         
-        // If we already have a session and there's no hash/params to process, go straight to dashboard
+        // If we already have a session and there's no hash/params to process, go straight to my-profile
         if (initialCheck.data.session && !location.hash && !location.search) {
-          console.log('Already authenticated, redirecting to dashboard');
+          console.log('Already authenticated, redirecting to my-profile');
           toast({
             title: "Already Signed In",
             description: "You are already authenticated.",
           });
-          navigate('/dashboard', { replace: true });
+          navigate('/my-profile', { replace: true });
           return;
         }
         
         // Get URL parameters from the callback
-        const params = new URLSearchParams(location.hash.substring(1));
+        const params = new URLSearchParams(location.hash ? location.hash.substring(1) : location.search);
         const accessToken = params.get('access_token');
         const refreshToken = params.get('refresh_token');
         const type = params.get('type');
@@ -65,7 +65,7 @@ export default function AuthCallback() {
           setError(errorMsg);
           toast({
             title: "Authentication Error",
-            description: "Invalid email or password.",
+            description: errorMsg || "There was a problem with authentication.",
             variant: "destructive",
           });
           navigate('/login');
@@ -97,6 +97,9 @@ export default function AuthCallback() {
             if (data.session) {
               localStorage.setItem('supabase_auth_token', JSON.stringify(data.session));
               console.log('Session stored in localStorage');
+              
+              // Set session flag for redirection
+              sessionStorage.setItem('just_logged_in', 'true');
             }
           } catch (e) {
             console.warn('Could not store session in localStorage', e);
@@ -107,6 +110,11 @@ export default function AuthCallback() {
             toast({
               title: "Verification Successful",
               description: "Your email has been verified. You are now signed in.",
+            });
+          } else {
+            toast({
+              title: "Login Successful",
+              description: "You have been logged in successfully.",
             });
           }
           
@@ -128,9 +136,47 @@ export default function AuthCallback() {
             return;
           }
           
-          // Redirect to dashboard
-          console.log('Authentication complete, redirecting to dashboard');
-          navigate('/dashboard', { replace: true });
+          // Redirect to my-profile
+          console.log('Authentication complete, redirecting to my-profile');
+          navigate('/my-profile', { replace: true });
+          return;
+        }
+        
+        // Special handling for OAuth callback without explicit tokens in URL
+        // Some OAuth providers like Google might not include tokens directly in the URL
+        if (location.search && location.search.includes('code=')) {
+          console.log('OAuth code detected, letting Supabase handle the exchange');
+          
+          // Give Supabase a chance to process the OAuth code
+          // Wait a brief moment for Supabase to handle the token exchange
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          
+          // Then check if we have a session
+          const { data: sessionData } = await supabase.auth.getSession();
+          
+          if (sessionData && sessionData.session) {
+            console.log('Obtained session after OAuth code exchange:', sessionData.session.user?.id);
+            
+            // Set session flag for redirection
+            sessionStorage.setItem('just_logged_in', 'true');
+            
+            toast({
+              title: "Login Successful",
+              description: "You have been logged in with Google successfully.",
+            });
+            
+            navigate('/my-profile', { replace: true });
+            return;
+          }
+          
+          // If we couldn't get a session from the OAuth code, show an error
+          console.error('Failed to obtain session from OAuth code');
+          toast({
+            title: "Authentication Failed",
+            description: "Could not complete the Google login. Please try again.",
+            variant: "destructive"
+          });
+          navigate('/login', { replace: true });
           return;
         }
         
@@ -139,12 +185,12 @@ export default function AuthCallback() {
         const { data: sessionData } = await supabase.auth.getSession();
         
         if (sessionData && sessionData.session) {
-          console.log('Found existing session, redirecting to dashboard:', sessionData.session.user?.id);
+          console.log('Found existing session, redirecting to my-profile:', sessionData.session.user?.id);
           toast({
             title: "Already Signed In",
             description: "You're already signed in to your account.",
           });
-          navigate('/dashboard', { replace: true });
+          navigate('/my-profile', { replace: true });
           return;
         }
         
@@ -161,7 +207,7 @@ export default function AuthCallback() {
         setError(errorMessage);
         toast({
           title: "Authentication Error",
-          description: "Invalid email or password.",
+          description: errorMessage,
           variant: "destructive",
         });
         navigate('/login');

@@ -150,14 +150,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       sessionStorage.setItem('auth_in_progress', 'true');
       sessionStorage.setItem('auth_redirect_timestamp', Date.now().toString());
       
-      const { error } = await supabase.auth.signInWithOAuth({
+      // Make sure we redirect back to the auth callback page
+      const redirectTo = `${window.location.origin}/auth/callback`;
+      console.log('Setting Google OAuth redirect to:', redirectTo);
+      
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
-        },
+          redirectTo,
+          queryParams: {
+            // Request access to user's profile information
+            access_type: 'offline',
+            prompt: 'consent'
+          }
+        }
       });
       
       if (error) throw error;
+      
+      // data.url contains the authorization URL that the browser should redirect to
+      if (data?.url) {
+        console.log('Redirecting to Google authentication URL');
+        // This will redirect the browser and leave this page
+        window.location.href = data.url;
+      } else {
+        throw new Error('No redirect URL returned from authentication provider');
+      }
     } catch (error) {
       console.error('Google login error:', error);
       // Remove auth in progress flag since we're not redirecting
