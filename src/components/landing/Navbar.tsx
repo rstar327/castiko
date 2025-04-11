@@ -120,10 +120,6 @@ export default function Navbar({ howItWorksRef }: { howItWorksRef?: React.RefObj
                       FAQs
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => navigate('/dashboard')}>
-                      Dashboard
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} className="text-red-600">
                       <LogOut className="h-4 w-4 mr-2" />
                       Logout
@@ -176,13 +172,6 @@ export default function Navbar({ howItWorksRef }: { howItWorksRef?: React.RefObj
                 >
                   <HelpCircle className="h-4 w-4 mr-2" />
                   FAQs
-                </Link>
-                <Link 
-                  to="/dashboard" 
-                  className="flex items-center px-3 py-2 rounded-md hover:bg-gray-100"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Dashboard
                 </Link>
                 <button 
                   onClick={() => {
