@@ -5,6 +5,7 @@ import { User, Settings, Image, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
+import SimpleFooter from '@/components/shared/SimpleFooter';
 
 interface ProfileLayoutProps {
   children: React.ReactNode;
@@ -86,7 +87,7 @@ export default function ProfileLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Top Navigation Bar */}
       <header className="bg-white border-b sticky top-0 z-10">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
@@ -114,9 +115,12 @@ export default function ProfileLayout({
       <Separator />
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-6">
+      <main className="container mx-auto px-4 py-6 flex-grow">
         {children}
       </main>
+      
+      {/* Footer */}
+      <SimpleFooter />
     </div>
   );
 } 

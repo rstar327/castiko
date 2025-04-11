@@ -13,6 +13,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
+import SimpleFooter from '@/components/shared/SimpleFooter';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -445,6 +446,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
           </Tabs>
         </div>
       </div>
+      <SimpleFooter />
     </div>
   );
 }

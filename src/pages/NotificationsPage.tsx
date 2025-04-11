@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { format, formatDistanceToNow } from 'date-fns';
 import { useNavigate } from "react-router-dom";
 import { getNotifications, markNotificationAsRead, markAllNotificationsAsRead } from "@/services/notificationService";
+import SimpleFooter from '@/components/shared/SimpleFooter';
 
 // Use the database type definition
 import { Database } from "@/integrations/supabase/types";
@@ -438,6 +439,7 @@ export default function NotificationsPage() {
           </div>
         </div>
       </div>
+      <SimpleFooter />
     </>
   );
 } 

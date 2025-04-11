@@ -7,14 +7,20 @@ const Footer = () => {
   return (
     <footer className="bg-[#f5f5f5] py-16 px-6 sm:px-8 rounded-t-[40px]">
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16 mb-16">
-          {/* Logo and Tagline Section - Centered on all screens */}
-          <div className="flex flex-col items-center justify-center mx-auto md:mx-0">
-            <div className="mb-6 h-14 w-14 bg-primary rounded-full flex items-center justify-center">
-              {/* Logo placeholder */}
-              <span className="text-white font-bold text-xl">C</span>
-            </div>
-            <h3 className="text-2xl font-semibold mb-6 text-gray-900 font-vollkorn text-center">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+          {/* Logo Section */}
+          <div className="flex justify-center md:justify-start">
+            <img 
+              src="/logo.png" 
+              alt="Castiko Logo" 
+              className="h-16 w-auto object-contain mix-blend-multiply"
+              style={{ filter: 'contrast(1.1) brightness(0.95)', maxWidth: '180px' }}
+            />
+          </div>
+          
+          {/* Tagline Section - Centered */}
+          <div className="flex flex-col items-center justify-center">
+            <h3 className="text-2xl font-semibold mb-5 text-gray-900 font-vollkorn text-center">
               Castiko
             </h3>
             <p className="text-gray-600 font-catamaran text-lg max-w-[240px] text-center leading-relaxed">

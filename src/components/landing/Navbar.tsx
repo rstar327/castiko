@@ -84,8 +84,16 @@ export default function Navbar({ howItWorksRef }: { howItWorksRef?: React.RefObj
       <div className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="text-2xl font-bold text-primary">
-            Castiko
+          <Link to="/" className="flex items-center">
+            <img 
+              src="/logo.png" 
+              alt="Castiko Logo" 
+              className="h-14 w-auto object-contain mix-blend-multiply"
+              style={{ 
+                filter: 'contrast(1.1) brightness(0.95)',
+                maxWidth: '180px'
+              }}
+            />
           </Link>
 
           {/* Desktop Navigation */}

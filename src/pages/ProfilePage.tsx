@@ -25,6 +25,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { Database } from '@/integrations/supabase/types';
 import { UserProfile } from '@/context/auth/types';
 import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
+import SimpleFooter from '@/components/shared/SimpleFooter';
 
 // Create an extended UserProfile type that includes profile fields
 interface ProfileUser extends UserProfile {
@@ -714,6 +715,7 @@ const ProfilePage = () => {
           </footer>
         </div>
       </div>
+      <SimpleFooter />
     </>
   );
 };

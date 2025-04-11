@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/hooks/use-toast';
+import SimpleFooter from '@/components/shared/SimpleFooter';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -159,7 +160,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
       </div>
       
       {/* Main content - adjusted to accommodate right sidebar */}
-      <div className="flex-1">
+      <div className="flex-1 flex flex-col">
         <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-20">
           <div className="px-4 sm:px-6 py-4 flex items-center justify-between">
             <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
@@ -187,9 +188,11 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
           </div>
         </header>
         
-        <main className="py-6 px-4 sm:px-6">
+        <main className="py-6 px-4 sm:px-6 flex-grow">
           {children}
         </main>
+        
+        <SimpleFooter />
       </div>
     </div>
   );
