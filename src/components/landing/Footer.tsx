@@ -13,8 +13,14 @@ const Footer = () => {
             <img 
               src="/logo.png" 
               alt="Castiko Logo" 
-              className="h-16 w-auto object-contain mix-blend-multiply"
-              style={{ filter: 'contrast(1.1) brightness(0.95)', maxWidth: '180px' }}
+              className="h-16 w-auto object-contain"
+              style={{ 
+                filter: 'contrast(1.1) brightness(0.95)',
+                maxWidth: '180px',
+                isolation: 'isolate',
+                mixBlendMode: 'multiply',
+                backgroundColor: 'transparent'
+              }}
             />
           </div>
           

@@ -121,7 +121,20 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
       >
         <div className="h-full flex flex-col">
           <div className="px-6 pt-8 pb-6 border-b border-gray-200">
-            <h2 className="text-2xl font-semibold text-gray-900">Castiko</h2>
+            <Link to="/">
+              <img 
+                src="/logo.png" 
+                alt="Castiko Logo" 
+                className="h-10 w-auto object-contain"
+                style={{ 
+                  filter: 'contrast(1.1) brightness(0.95)',
+                  maxWidth: '150px',
+                  isolation: 'isolate',
+                  mixBlendMode: 'multiply',
+                  backgroundColor: 'transparent'
+                }}
+              />
+            </Link>
           </div>
           
           <div className="flex-1 overflow-y-auto py-6 px-4">
