@@ -100,19 +100,21 @@ export function useFetchProfile(userId: string | undefined, options?: Partial<Us
             // Transform database data to Profile type
             const profileData = {
               ...data,
+              date_of_birth: (data as any).date_of_birth ?? null,
+              introduction_video: (data as any).introduction_video ?? null,
               social: typeof data.social === 'object' && data.social !== null ? {
                 facebook: (data.social as SocialData).facebook ?? '',
                 instagram: (data.social as SocialData).instagram ?? '',
                 imdb: (data.social as SocialData).imdb ?? '',
                 website: (data.social as SocialData).website ?? '',
                 introduction_video: (data.social as SocialData).introduction_video ?? '',
-                date_of_birth: (data.social as SocialData).date_of_birth ?? data.date_of_birth ?? '',
+                date_of_birth: (data.social as SocialData).date_of_birth ?? (data as any).date_of_birth ?? '',
               } : {
                 facebook: '',
                 instagram: '',
                 imdb: '',
                 website: '',
-                date_of_birth: data.date_of_birth ?? '',
+                date_of_birth: (data as any).date_of_birth ?? '',
                 introduction_video: ''
               }
             } as unknown as DbProfile;
@@ -121,10 +123,10 @@ export function useFetchProfile(userId: string | undefined, options?: Partial<Us
             const profile = dbToProfile(profileData);
             
             // Double-check the date_of_birth is properly set
-            if (data.date_of_birth && (!profile.date_of_birth || profile.date_of_birth === '')) {
-              profile.date_of_birth = data.date_of_birth;
+            if ((data as any).date_of_birth && (!profile.date_of_birth || profile.date_of_birth === '')) {
+              profile.date_of_birth = (data as any).date_of_birth;
               if (profile.social) {
-                profile.social.date_of_birth = data.date_of_birth;
+                profile.social.date_of_birth = (data as any).date_of_birth;
               }
             }
             

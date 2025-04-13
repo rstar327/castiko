@@ -43,7 +43,7 @@ export interface MediaItem {
 /**
  * Type guard to check if a JSON value is a MediaItem
  */
-export function isMediaItem(value: Json): value is MediaItem {
+export function isMediaItem(value: unknown): value is MediaItem {
   if (!value || typeof value !== 'object') return false;
   
   const item = value as any;
@@ -61,7 +61,7 @@ export function isMediaItem(value: Json): value is MediaItem {
 /**
  * Type guard to check if a JSON value is an array of MediaItems
  */
-export function isMediaItemArray(value: Json): value is MediaItem[] {
+export function isMediaItemArray(value: unknown): value is MediaItem[] {
   if (!Array.isArray(value)) return false;
   return value.every(isMediaItem);
 }

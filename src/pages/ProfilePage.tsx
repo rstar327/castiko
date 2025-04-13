@@ -94,7 +94,7 @@ type DatabaseProfile = {
 };
 
 const ProfilePage = () => {
-  const { id, username } = useParams<{ id?: string; username?: string }>();
+  const { id, username } = useParams();
   const { user: currentUser, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

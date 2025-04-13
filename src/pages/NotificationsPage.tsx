@@ -5,11 +5,22 @@ import { Button } from '@/components/ui/button';
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 
+// Define the notification type to match the database schema
+interface Notification {
+  id: string;
+  user_id: string;
+  title: string;
+  message: string;
+  type: string;
+  read: boolean;
+  created_at: string;
+}
+
 // Simple empty notifications page to verify the component loads correctly
 export default function NotificationsPage() {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
-  const [notifications, setNotifications] = useState([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -65,7 +76,7 @@ export default function NotificationsPage() {
         </div>
       ) : notifications.length > 0 ? (
         <div className="bg-white rounded-lg shadow-sm border border-gray-100 divide-y divide-gray-100">
-          {notifications.map((notification: any) => (
+          {notifications.map((notification) => (
             <div 
               key={notification.id} 
               className="p-4 hover:bg-gray-50 transition-colors"

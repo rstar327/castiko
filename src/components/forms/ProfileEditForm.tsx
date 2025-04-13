@@ -513,7 +513,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                         <DatePicker
                           label="Date of Birth"
                           value={field.value ? dayjs(field.value) : null}
-                          onChange={(newValue) => {
+                          onChange={(newValue: dayjs.Dayjs | null) => {
                             // Format date as YYYY-MM-DD for database
                             const formattedDate = newValue ? newValue.format('YYYY-MM-DD') : '';
                             field.onChange(formattedDate);

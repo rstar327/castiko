@@ -104,7 +104,8 @@ export default function MyProfile() {
         photos: string[] | null;
         username: string | null;
         whatsapp_link: string | null;
-        
+        introduction_video: string | null;
+        additional_videos: string | null;
       };
 
       // Ensure data has all required fields for DbProfile
@@ -112,6 +113,8 @@ export default function MyProfile() {
         ...data,
         // Add missing fields if they don't exist
         date_of_birth: ((data as unknown) as DatabaseProfile).date_of_birth ?? null,
+        introduction_video: (data as any).introduction_video ?? null,
+        additional_videos: (data as any).additional_videos ?? null,
         skills: Array.isArray(data.skills) ? data.skills.join(',') : data.skills ?? null,
         languages: Array.isArray(data.languages) ? data.languages.join(',') : data.languages ?? null,
         social: typeof data.social === 'object' && data.social !== null ? {
@@ -254,7 +257,7 @@ export default function MyProfile() {
           )}
           
           <Button 
-            variant="primary"
+            variant="default"
             className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-white bg-primary"
             onClick={() => safeNavigate('/my-profile')}
           >

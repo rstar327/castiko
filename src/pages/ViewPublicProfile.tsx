@@ -143,7 +143,7 @@ const copyToClipboard = (text: string): void => {
 
 export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPublicProfileProps) {
   // For username-based route, we use the username param; otherwise use the id param
-  const { id, username } = useParams<{ id: string; username: string }>();
+  const { id, username } = useParams();
   const [activeTab, setActiveTab] = React.useState('about');
   const [profileId, setProfileId] = React.useState<string | null>(isUsernameRoute ? null : id || null);
   
@@ -277,7 +277,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             : [],
         education: data.education || '',
         introduction: data.introduction || '',
-        introduction_video: data.introduction_video || '',
+        introduction_video: (data as any).introduction_video || '',
         social: data.social as SocialLinks || {},
         is_profile_complete: !!data.is_profile_complete,
         is_profile_public: !!data.is_profile_public,
@@ -285,7 +285,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         photos: Array.isArray(data.photos) ? data.photos : [],
         username: data.username || '',
         whatsapp_link: data.whatsapp_link || '',
-        date_of_birth: data.date_of_birth || '',
+        date_of_birth: (data as any).date_of_birth || '',
       };
 
       console.log('Successfully fetched profile data:', profileData);
