@@ -1,11 +1,12 @@
-import React from 'react';
-import { useParams, Navigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useParams, Navigate, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { Session } from '@supabase/supabase-js';
 import { 
   User, MapPin, Calendar, Languages, 
   Instagram, Facebook, ExternalLink, Briefcase,
-  Phone, Film, Clock, Award
+  Phone, Film, Clock, Award, ArrowLeft, Share2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -14,6 +15,9 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 import SimpleFooter from '@/components/shared/SimpleFooter';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/auth/useAuth';
+import { toast } from '@/hooks/use-toast';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -49,11 +53,143 @@ type ViewPublicProfileProps = {
   isUsernameRoute?: boolean;
 }
 
+// Custom hook to check authentication state directly from Supabase
+function useDirectAuthCheck() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [sessionData, setSessionData] = useState<Session | null>(null);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const hasSession = !!data.session;
+        setIsLoggedIn(hasSession);
+        setSessionData(data.session);
+      } catch (error) {
+        console.error('Error checking authentication:', error);
+        setIsLoggedIn(false);
+        setSessionData(null);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
+
+  return { isLoggedIn, isLoading, sessionData };
+}
+
+// Utility function to generate a shareable profile URL
+export const generateShareableProfileUrl = (username: string | null, userId: string): string => {
+  // Base URL for the application (should be configurable per environment)
+  const baseUrl = window.location.origin;
+  
+  // Prefer username-based URLs if available (better for SEO and memorability)
+  if (username) {
+    return `${baseUrl}/actor/u/${username}`;
+  }
+  
+  // Fall back to ID-based URL if no username is set
+  return `${baseUrl}/actor/${userId}`;
+};
+
+// Utility function to share profile via browser's share API if available
+export const shareProfile = async (name: string, username: string | null, userId: string): Promise<void> => {
+  const url = generateShareableProfileUrl(username, userId);
+  const title = `${name}'s Actor Profile on Castiko`;
+  const text = `Check out ${name}'s actor profile on Castiko!`;
+  
+  // Use Share API if available (mobile devices, newer browsers)
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title,
+        text,
+        url
+      });
+    } catch (error) {
+      console.error('Error sharing profile:', error);
+      // Fallback to clipboard if share fails
+      copyToClipboard(url);
+    }
+  } else {
+    // Fallback for browsers without share API
+    copyToClipboard(url);
+  }
+};
+
+// Helper function to copy URL to clipboard
+const copyToClipboard = (text: string): void => {
+  navigator.clipboard.writeText(text)
+    .then(() => {
+      toast({
+        title: "Link copied!",
+        description: "Share this link with anyone to show your public profile.",
+      });
+    })
+    .catch(err => {
+      console.error('Failed to copy:', err);
+      toast({
+        title: "Failed to copy link",
+        description: "Please try again or manually copy the URL.",
+        variant: "destructive",
+      });
+    });
+};
+
 export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPublicProfileProps) {
   // For username-based route, we use the username param; otherwise use the id param
   const { id, username } = useParams<{ id: string; username: string }>();
   const [activeTab, setActiveTab] = React.useState('about');
   const [profileId, setProfileId] = React.useState<string | null>(isUsernameRoute ? null : id || null);
+  
+  // Auth handling - prioritize direct Supabase check for reliability
+  const { isLoggedIn, isLoading: authLoading, sessionData } = useDirectAuthCheck();
+  const auth = useAuth();
+  
+  // Use direct auth check as the primary source of truth
+  const isUserAuthenticated = isLoggedIn;
+  
+  // Silently log auth state without warnings
+  React.useEffect(() => {
+    // Simple debug log without warnings
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Auth state:', { 
+        directCheck: isLoggedIn,
+        contextAuth: auth.isAuthenticated,
+        sessionData: sessionData ? 'exists' : 'none'
+      });
+    }
+  }, [isLoggedIn, auth.isAuthenticated, sessionData]);
+  
+  const navigate = useNavigate();
+  
+  // Function to safely navigate back
+  const handleBackToProfile = () => {
+    try {
+      // Check if there's a previous page in the navigation stack
+      if (window.history.length > 1) {
+        navigate(-1);
+      } else {
+        // If no previous page, go to the my-profile page
+        navigate('/my-profile');
+      }
+    } catch (error) {
+      console.error('Navigation error:', error);
+      // Fallback if navigation fails
+      window.location.href = '/my-profile';
+    }
+  };
+  
+  // Function to handle profile sharing
+  const handleShareProfile = () => {
+    if (!profile) return;
+    
+    const fullName = `${profile.first_name || ''} ${profile.last_name || ''}`.trim();
+    shareProfile(fullName, profile.username, profile.id);
+  };
   
   // If we're using a username route, first fetch the user ID
   const { data: userIdData, isLoading: isLoadingUserId, error: userIdError } = useQuery({
@@ -179,10 +315,69 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   const initials = `${profile.first_name?.[0] || ''}${profile.last_name?.[0] || ''}`;
 
   return (
-    <div className="container mx-auto px-4 py-4 sm:py-8">
-      {/* Show profile found message for debugging - can be removed in production */}
-      <div className="mb-4 p-2 bg-green-100 text-green-800 rounded text-sm">
-        Profile found: {profile.first_name} {profile.last_name}
+    <>
+      {/* Floating button for authenticated users - positioned outside the main container */}
+      {isUserAuthenticated && (
+        <div className="fixed top-4 sm:top-6 right-4 sm:right-6 z-50">
+          <Button 
+            onClick={handleBackToProfile}
+            className="bg-blue-600 hover:bg-blue-700 text-white shadow-md flex items-center gap-2 px-4 py-2"
+          >
+            <ArrowLeft size={18} />
+            Back to Profile
+          </Button>
+        </div>
+      )}
+      
+      {/* Main content with padding at the top on mobile when button is present */}
+      <div className="container mx-auto px-4 py-4 sm:py-8 relative">
+        <div className={isUserAuthenticated ? "mt-12 sm:mt-6 md:mt-8" : ""}>
+          {/* Welcome banner for non-authenticated users */}
+          {!isUserAuthenticated && (
+            <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6 flex items-center">
+              <div className="text-blue-600 mr-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </div>
+              <div>
+                <h4 className="font-semibold text-blue-800">Welcome to Castiko!</h4>
+                <p className="text-sm text-blue-700">
+                  You're viewing a public actor profile. Feel free to browse - no login required. 
+                  <Link to="/signup" className="ml-1 font-medium underline">Sign up</Link> to create your own profile.
+                </p>
+              </div>
+            </div>
+          )}
+          
+          {/* Debug section is hidden but code still executes for the auth checks */}
+          <div className="hidden">
+            {/* We run the auth checks in the useEffect hooks above but don't show UI */}
+            {/* This section can be uncommented for debugging if needed */}
+            {/* 
+            <div className="mb-3 p-2 bg-gray-100 rounded">
+              <div className="text-sm text-gray-700 mb-2">Debug section (remove for production)</div>
+              <Button 
+                onClick={() => console.log('Auth state:', { directCheck: isLoggedIn, sessionExists: !!sessionData })}
+                className="bg-gray-600 text-white mb-2 mr-2"
+                size="sm"
+              >
+                Log Auth State
+              </Button>
+              <Button 
+                onClick={handleBackToProfile}
+                className="bg-green-600 text-white mb-2"
+                size="sm"
+              >
+                Test Navigation
+              </Button>
+              <div className="text-xs text-gray-500">
+                Direct auth: {authLoading ? 'Loading...' : (isLoggedIn ? 'Logged in' : 'Not logged in')}
+              </div>
+            </div>
+            */}
       </div>
       
       <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
@@ -231,10 +426,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 text-left">Contact</h3>
                   <div className="mt-2 space-y-2">
-                    <p className="flex items-center">
-                      <Phone className="h-4 w-4 mr-2 text-gray-400" />
-                      {profile.phone_number}
-                    </p>
+                        {/* Phone number removed for privacy and simplification */}
                     {profile.whatsapp_link && (
                       <a 
                         href={profile.whatsapp_link} 
@@ -311,9 +503,41 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                     </div>
                   </div>
                 )}
+                    
+                    {/* Share Profile Button */}
+                    <div className="mt-4 pt-2 border-t border-gray-100">
+                      <Button 
+                        onClick={handleShareProfile}
+                        variant="outline" 
+                        className="w-full flex items-center justify-center gap-2"
+                      >
+                        <Share2 className="h-4 w-4" />
+                        Share this profile
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              {/* Information for non-authenticated users */}
+              {!isUserAuthenticated && (
+                <Card className="mb-4 border border-blue-100 bg-blue-50">
+                  <CardContent className="p-4">
+                    <div className="flex items-start">
+                      <div className="text-blue-600 mr-2 mt-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <line x1="12" y1="16" x2="12" y2="12"></line>
+                          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                      </div>
+                      <div className="text-sm text-blue-700">
+                        <p>You're viewing a public profile. Sign up to create your own profile and connect with actors.</p>
+                      </div>
               </div>
             </CardContent>
           </Card>
+              )}
         </div>
 
         {/* Right Column - Detailed Information */}
@@ -459,8 +683,39 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
           </Tabs>
         </div>
       </div>
+          
+          {/* Call to action button for all users */}
+          <div className="my-8 text-center">
+            <Card className="py-6 px-4 border-2 border-blue-100 shadow-md">
+              <CardContent className="flex flex-col items-center space-y-4">
+                <h3 className="text-xl font-semibold text-blue-700">Looking to showcase your talent?</h3>
+                <p className="text-gray-600">Create your own actor profile on Castiko and share your link with anyone.</p>
+                {isUserAuthenticated ? (
+                  <Button 
+                    onClick={handleBackToProfile}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md text-base sm:text-lg font-medium"
+                  >
+                    Go to My Profile
+                  </Button>
+                ) : (
+                  <div className="space-y-4 w-full">
+                    <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md text-base sm:text-lg font-medium w-full sm:w-auto">
+                      <Link to="/signup">Get your own Castiko profile</Link>
+                    </Button>
+                    <p className="text-sm text-gray-500">
+                      Castiko helps actors showcase their talents and get discovered.<br />
+                      <span className="text-blue-600">No login required to view public profiles.</span>
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          
       <SimpleFooter />
     </div>
+      </div>
+    </>
   );
 }
 

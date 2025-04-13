@@ -47,10 +47,10 @@ export default function App() {
   
   // Refresh schema cache
   useEffect(() => {
-    // This ensures our schema cache is refreshed
+    // Only refresh schema cache once on initial app load
     const initializeApp = async () => {
       try {
-        // Refresh schema cache to avoid "column not found in schema cache" errors
+        // Refresh schema cache using the localStorage-based expiry logic
         await refreshSchemaCache();
         console.log('✅ App initialization completed successfully');
       } catch (err) {
@@ -59,6 +59,8 @@ export default function App() {
     };
     
     initializeApp();
+    
+    // No dependencies - this will run only once when the app is first mounted
   }, []);
   
   if (isInitialLoading) {

@@ -5,7 +5,7 @@ import { loginWithGoogle } from './services/googleAuth';
 import { loginWithEmail, signUpWithEmail } from './services/emailAuth';
 import { logout, updateUser } from './services/profileService';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, refreshSchemaCache } from '@/integrations/supabase/client';
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -247,6 +247,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             } catch (e) {
               console.warn('Could not store session in localStorage', e);
             }
+            
+            // Refresh schema cache after successful login
+            refreshSchemaCache(true).catch(err => {
+              console.warn('Schema refresh after login failed:', err);
+            });
             
             // Get current path to avoid unwanted redirects
             const currentPath = window.location.pathname;
