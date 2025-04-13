@@ -212,8 +212,8 @@ export default function NotificationsPage() {
             }, 300);
           }
         }
-      } catch (err) {
-        console.error('Error handling visibility change:', err);
+      } catch (err: unknown) {
+        console.error('Error handling visibility change:', err, document.visibilityState);
       }
     };
     
