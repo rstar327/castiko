@@ -213,22 +213,23 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     shareProfile(fullName, profile.username, profile.id);
   };
   
-  // If we're using a username route, first fetch the user ID
-  const { data: userIdData, isLoading: isLoadingUserId, error: userIdError } = useQuery({
-    queryKey: ['username-lookup', username],
+  // Query to get the user ID from a username route
+  const { data: userIdData, isLoading: isLoadingUserId, error: userIdError } = useQuery<string, Error>({
+    queryKey: ['username-to-id', username],
     queryFn: async () => {
-      if (!username || !isUsernameRoute) return null;
-      
+      if (!username) throw new Error('Username is required');
+
       const { data, error } = await supabase
         .from('profiles')
-        .select('id')
+        .select('id, first_name, last_name')
         .eq('username', username)
         .eq('is_profile_public', true)
         .single();
-        
+
       if (error) throw error;
       if (!data) throw new Error('Profile not found');
-      
+
+      console.log('Successfully found ID for username:', username, data.id);
       setProfileId(data.id);
       return data.id;
     },
@@ -239,7 +240,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   });
 
   // Main profile data query - uses profileId from either direct route or username lookup
-  const { data: profile, isLoading: isLoadingProfile, error: profileError } = useQuery({
+  const { data: profile, isLoading: isLoadingProfile, error: profileError } = useQuery<ProfileData, Error>({
     queryKey: ['actor-profile', profileId],
     queryFn: async () => {
       if (!profileId) throw new Error('Profile ID not found');

@@ -107,7 +107,7 @@ const ProfilePage = () => {
   const profileIdentifier = username || id;
 
   // Check if user has a profile
-  const { data: hasProfile, isLoading: checkingProfile } = useQuery({
+  const { data: hasProfile, isLoading: checkingProfile } = useQuery<boolean, Error>({
     queryKey: ['hasProfile', currentUser?.id],
     queryFn: async () => {
       if (!currentUser?.id) return false;

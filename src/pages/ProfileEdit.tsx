@@ -36,7 +36,7 @@ export default function ProfileEdit() {
     return () => clearTimeout(timer);
   }, []);
   
-  const { data: profile, isLoading: isProfileLoading, error } = useQuery({
+  const { data: profile, isLoading: isProfileLoading, error } = useQuery<Profile, Error>({
     queryKey: ['profile-edit', user?.id],
     queryFn: async () => {
       if (!user?.id) {

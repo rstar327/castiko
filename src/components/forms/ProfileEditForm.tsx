@@ -271,7 +271,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
       // Ensure additional_videos is properly captured and properly formatted
       // Use the additionalVideos state which contains any videos added during the current session
       // Validate each video to make sure it has both platform and url
-      const validatedAdditionalVideos = additionalVideos.filter(video => 
+      const validatedAdditionalVideos = additionalVideos.filter((video: VideoEntry) => 
         video && typeof video === 'object' && 
         video.platform && 
         video.url && 
@@ -390,7 +390,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
   };
 
   const removeVideo = (index: number) => {
-    const updatedVideos = additionalVideos.filter((_, i) => i !== index);
+    const updatedVideos = additionalVideos.filter((_: VideoEntry, i: number) => i !== index);
     
     // Update both the local state and form value
     setAdditionalVideos(updatedVideos);

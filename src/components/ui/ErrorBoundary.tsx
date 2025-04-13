@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from "react";
+import React, { Component, ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
@@ -8,7 +8,7 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
-  errorInfo: ErrorInfo | null;
+  errorInfo: React.ErrorInfo | null;
   key: number; // Add a key to force remounting
   suppressFallback: boolean; // Flag to suppress fallback UI for DOM-related errors
 }
@@ -54,13 +54,16 @@ class ErrorBoundaryClass extends Component<Props, State> {
     };
   }
 
-  componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     // Log the error for debugging
     console.error("ErrorBoundary caught an error:", error, errorInfo);
     
     // Update state with error info for display
     this.setState({
-      errorInfo: errorInfo
+      hasError: true,
+      error: error,
+      errorInfo: errorInfo,
+      suppressFallback: this.state.suppressFallback
     });
 
     // For DOM-related errors, we need special handling to recover without showing error UI
@@ -204,7 +207,7 @@ class ErrorBoundaryClass extends Component<Props, State> {
 }
 
 // Create a functional component wrapper to use as JSX element
-const ErrorBoundary: React.FC<Props> = (props) => {
+const ErrorBoundary = (props: Props) => {
   return <ErrorBoundaryClass {...props} />;
 };
 

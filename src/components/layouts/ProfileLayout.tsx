@@ -32,7 +32,7 @@ export default function ProfileLayout({
   }, [location.pathname]);
 
   // Fetch profile visibility status
-  const { data: profileData, isLoading: isProfileLoading } = useQuery({
+  const { data: profileData, isLoading: isProfileLoading } = useQuery<{ is_profile_public: boolean } | null, Error>({
     queryKey: ['profile-visibility', user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
