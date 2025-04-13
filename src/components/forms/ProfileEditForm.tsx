@@ -39,7 +39,7 @@ import { generateWhatsAppLink, createWhatsAppGreeting } from "@/utils/whatsAppUt
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
 
 type Tables = Database["public"]["Tables"];
 type ProfileInsert = Tables["profiles"]["Insert"];
@@ -513,7 +513,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                         <DatePicker
                           label="Date of Birth"
                           value={field.value ? dayjs(field.value) : null}
-                          onChange={(newValue: dayjs.Dayjs | null) => {
+                          onChange={(newValue: Dayjs | null) => {
                             // Format date as YYYY-MM-DD for database
                             const formattedDate = newValue ? newValue.format('YYYY-MM-DD') : '';
                             field.onChange(formattedDate);
