@@ -15,66 +15,87 @@ const isInvalidConfig = !import.meta.env.VITE_SUPABASE_URL ||
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(
-  supabaseUrl,
-  supabaseAnonKey,
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      flowType: 'pkce'
-    },
-    global: {
-      headers: {
-        'apikey': supabaseAnonKey
-      }
-    },
-    // Prevent postgREST schema caching issues
-    db: {
-      schema: 'public'
-    },
-    // Enable real-time subscriptions
-    realtime: {
-      params: {
-        eventsPerSecond: 10
+// Use a singleton pattern to ensure only one client instance exists
+// This eliminates the "Multiple GoTrueClient instances" warning
+let supabaseInstance: ReturnType<typeof createClient<Database>> | null = null;
+
+export const supabase = (() => {
+  // Return the existing instance if already created
+  if (supabaseInstance) {
+    return supabaseInstance;
+  }
+  
+  // Create a new instance if needed
+  supabaseInstance = createClient<Database>(
+    supabaseUrl,
+    supabaseAnonKey,
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        flowType: 'pkce'
+      },
+      global: {
+        headers: {
+          'apikey': supabaseAnonKey
+        }
+      },
+      // Prevent postgREST schema caching issues
+      db: {
+        schema: 'public'
+      },
+      // Enable real-time subscriptions
+      realtime: {
+        params: {
+          eventsPerSecond: 10
+        }
       }
     }
-  }
-);
+  );
+  
+  return supabaseInstance;
+})();
 
 // Define variables for schema cache refreshing
-let lastRefresh = 0;
-const REFRESH_INTERVAL = 300000; // 5 minutes
+const SCHEMA_REFRESH_KEY = 'schema_last_refresh';
+const REFRESH_INTERVAL = 60 * 60 * 1000; // 1 hour
 
-// Schema cache refreshing function - defined outside conditional blocks
-export const refreshSchemaCache = async () => {
-  if (import.meta.env.DEV) {
-    const now = Date.now();
-    if (now - lastRefresh > REFRESH_INTERVAL) {
-      try {
-        // Refresh the PostgREST schema cache
-        await fetch(`${supabaseUrl}/rest/v1/?apikey=${supabaseAnonKey}`, {
-          method: 'GET',
-          headers: {
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
-          }
-        });
-        console.log('Schema cache refreshed');
-        lastRefresh = now;
-      } catch (err) {
-        console.warn('Failed to refresh schema cache:', err);
-      }
-    }
+// Refresh schema cache refreshing function with localStorage-based expiry
+export const refreshSchemaCache = async (forceRefresh = false) => {
+  // Skip in production unless forced
+  if (!import.meta.env.DEV && !forceRefresh) {
+    return;
   }
-  // In production, this function is essentially a no-op
-};
 
-// Refresh schema cache on initial load in development
-if (import.meta.env.DEV) {
-  refreshSchemaCache();
-}
+  try {
+    const lastRefreshStr = localStorage.getItem(SCHEMA_REFRESH_KEY);
+    const now = Date.now();
+    
+    // Refresh if:
+    // 1. No previous refresh recorded
+    // 2. Last refresh was more than REFRESH_INTERVAL ago
+    // 3. Force refresh requested
+    if (forceRefresh || !lastRefreshStr || (now - parseInt(lastRefreshStr)) > REFRESH_INTERVAL) {
+      // Refresh the PostgREST schema cache
+      await fetch(`${supabaseUrl}/rest/v1/?apikey=${supabaseAnonKey}`, {
+        method: 'GET',
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
+      });
+      
+      // Store the current timestamp
+      localStorage.setItem(SCHEMA_REFRESH_KEY, now.toString());
+      console.log('Schema cache refreshed');
+    } else {
+      console.log('Schema cache is still valid, no refresh needed');
+    }
+  } catch (err) {
+    console.warn('Failed to refresh schema cache:', err);
+  }
+};
 
 // Add appropriate warnings based on configuration state
 if (import.meta.env.DEV) {
