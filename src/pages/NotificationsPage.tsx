@@ -19,6 +19,15 @@ import { Database } from "@/integrations/supabase/types";
 // Define the notification type based on the database schema
 type Notification = Database['public']['Tables']['notifications']['Row'];
 
+// Define notification metadata type
+interface NotificationMetadata {
+  viewer_username?: string;
+  viewer_id?: string;
+  viewer_name?: string;
+  timestamp?: string;
+  [key: string]: unknown;
+}
+
 // Helper to format dates intelligently
 const formatNotificationDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -163,9 +172,10 @@ export default function NotificationsPage() {
             }
           });
       
-      // Set up error handling for the channel
-      channel.on('error', (err) => {
-        console.error("Supabase real-time channel error:", err);
+      // Set up error handling for the channel - remove .on('error') and use .on instead with event 'system' 
+      // which handles both subscription status and errors
+      channel.on('system', { event: 'error' }, (payload) => {
+        console.error("Supabase real-time channel error:", payload);
       });
       
       // Subscribe to the channel
@@ -406,7 +416,7 @@ export default function NotificationsPage() {
     
     try {
       // Use type assertion to access metadata since it's not in the type definition
-      const notificationWithMetadata = notification as any;
+      const notificationWithMetadata = notification as Notification & { metadata?: NotificationMetadata };
       if (notificationWithMetadata.metadata && typeof notificationWithMetadata.metadata === 'object') {
         const metadata = notificationWithMetadata.metadata;
         if (metadata.viewer_username) {
