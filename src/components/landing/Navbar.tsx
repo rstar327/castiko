@@ -30,30 +30,53 @@ export default function Navbar({ howItWorksRef }: { howItWorksRef?: React.RefObj
 
   // Prevent flickering during initial render
   useEffect(() => {
+    // Simple timeout to stabilize navbar after initial render
     const timer = setTimeout(() => {
-      setNavbarStable(true);
+      if (!navbarStable) {
+        setNavbarStable(true);
+      }
     }, 200);
     
     return () => clearTimeout(timer);
-  }, []);
+  }, [navbarStable]); // Only run if navbarStable changes, avoiding unnecessary re-renders
 
-  // Listen to scroll events
+  // Listen to scroll events with better error handling
   useEffect(() => {
+    let isActive = true; // Track if effect is active
+    
     const handleScroll = () => {
-      if (location.pathname === '/') {
-        setNavTransparent(window.scrollY < 50);
-      } else {
-        setNavTransparent(false);
+      try {
+        // Only update state if component is still mounted
+        if (!isActive) return;
+        
+        if (location.pathname === '/') {
+          const shouldBeTransparent = window.scrollY < 50;
+          if (navTransparent !== shouldBeTransparent) {
+            setNavTransparent(shouldBeTransparent);
+          }
+        } else if (navTransparent !== false) {
+          setNavTransparent(false);
+        }
+      } catch (err) {
+        // Prevent errors from breaking the UI
+        console.error('Error in scroll handler:', err);
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, [location.pathname]);
+    try {
+      window.addEventListener('scroll', handleScroll);
+      // Call once to set initial state without triggering re-renders
+      handleScroll();
+      
+      return () => {
+        isActive = false; // Mark effect as inactive on cleanup
+        window.removeEventListener('scroll', handleScroll);
+      };
+    } catch (err) {
+      console.error('Error setting up scroll listener:', err);
+      return () => {}; // Return empty cleanup function
+    }
+  }, [location.pathname, navTransparent]);
 
   const handleLogout = async () => {
     try {
@@ -86,7 +109,7 @@ export default function Navbar({ howItWorksRef }: { howItWorksRef?: React.RefObj
           {/* Logo */}
           <Link to="/" className="flex items-center">
             <img 
-              src="/logo.png" 
+              src="/logo-transparent.png" 
               alt="Castiko Logo" 
               className="h-14 w-auto object-contain"
               style={{ 
@@ -115,23 +138,23 @@ export default function Navbar({ howItWorksRef }: { howItWorksRef?: React.RefObj
                       <ChevronDown className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuContent align="end" className="w-56" key={user?.id || 'guest'}>
                     <DropdownMenuLabel>My Account</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => navigate('/my-profile')}>
+                    <DropdownMenuItem onSelect={() => navigate('/my-profile')}>
                       <UserCircle className="h-4 w-4 mr-2" />
                       My Profile
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate('/settings')}>
+                    <DropdownMenuItem onSelect={() => navigate('/settings')}>
                       <Settings className="h-4 w-4 mr-2" />
                       Settings
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate('/faqs')}>
+                    <DropdownMenuItem onSelect={() => navigate('/faqs')}>
                       <HelpCircle className="h-4 w-4 mr-2" />
                       FAQs
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleLogout} className="text-red-600">
+                    <DropdownMenuItem onSelect={handleLogout} className="text-red-600">
                       <LogOut className="h-4 w-4 mr-2" />
                       Logout
                     </DropdownMenuItem>

@@ -102,9 +102,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       (event, session) => {
         if (event === 'SIGNED_IN' && session?.user) {
           setUser(session.user as unknown as UserProfile);
+          
           // Mark that user just logged in
           sessionStorage.setItem('just_logged_in', 'true');
-          navigate('/my-profile');
+          
+          // Only redirect to profile if on login page or landing page
+          if (location.pathname === '/login' || location.pathname === '/') {
+            navigate('/my-profile');
+          }
         } else if (event === 'SIGNED_OUT') {
           setUser(null);
           navigate('/login');
@@ -228,6 +233,102 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithGoogle,
     signUpWithEmail
   };
+
+  // Track current path to avoid unwanted redirects
+  useEffect(() => {
+    if (user && location.pathname !== '/login') {
+      // Store current path in session storage
+      sessionStorage.setItem('last_path', location.pathname);
+    }
+    
+    // Handle visibility change (app switching on mobile)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && user) {
+        // When returning to the app, check if we were on a safe path
+        const lastPath = sessionStorage.getItem('last_path');
+        const currentPath = location.pathname;
+        const isPathChanged = lastPath && lastPath !== currentPath;
+        
+        // Log for debugging
+        console.log('Visibility changed to visible. Last path:', lastPath, 'Current path:', currentPath);
+        
+        // If we're being redirected away from a tracked path, try to restore it
+        if (isPathChanged && currentPath === '/my-profile' && 
+            (lastPath?.startsWith('/settings') || 
+             lastPath?.startsWith('/notifications') || 
+             lastPath?.startsWith('/profile/edit'))) {
+          console.log('Detected unwanted redirect, restoring path:', lastPath);
+          navigate(lastPath);
+        }
+      }
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [user, location.pathname, navigate]);
+
+  // Track current path to avoid unwanted redirects - with protection against loops
+  useEffect(() => {
+    // Only track valuable paths and don't update repeatedly
+    const currentStoredPath = sessionStorage.getItem('last_path');
+    
+    // Only store if path has changed and is valuable to restore
+    if (user && 
+        location.pathname !== '/login' && 
+        location.pathname !== '/my-profile' &&
+        location.pathname !== currentStoredPath) {
+      
+      // Only track specific valuable paths
+      const valuablePaths = ['/settings', '/notifications', '/profile/edit'];
+      if (valuablePaths.some(path => location.pathname.startsWith(path))) {
+        console.log('Storing valuable path:', location.pathname);
+        sessionStorage.setItem('last_path', location.pathname);
+      }
+    }
+    
+    // Handle visibility change (app switching on mobile) - with anti-loop protection
+    const handleVisibilityChange = () => {
+      // Only do anything if we're becoming visible
+      if (document.visibilityState === 'visible' && user) {
+        // Check if this is a duplicate visibility event to prevent loops
+        const lastVisTime = sessionStorage.getItem('last_visibility_time');
+        const now = Date.now();
+        
+        // Skip if we just handled visibility less than 1 second ago
+        if (lastVisTime && (now - parseInt(lastVisTime)) < 1000) {
+          console.log('Ignoring duplicate visibility event');
+          return;
+        }
+        
+        // Record this event time
+        sessionStorage.setItem('last_visibility_time', now.toString());
+        
+        // When returning to the app, check if we've been redirected away from our saved path
+        const lastPath = sessionStorage.getItem('last_path');
+        const currentPath = location.pathname;
+        
+        // Skip if we don't have a saved path or we're already on it
+        if (!lastPath || currentPath === lastPath) {
+          return;
+        }
+        
+        // Only restore if we're on /my-profile and we have a valuable path to restore
+        const valuablePaths = ['/settings', '/notifications', '/profile/edit'];
+        if (currentPath === '/my-profile' && 
+            valuablePaths.some(path => lastPath.startsWith(path))) {
+          console.log('Detected unwanted redirect, restoring to:', lastPath);
+          navigate(lastPath);
+        }
+      }
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [user, location.pathname, navigate]);
 
   return (
     <AuthContext.Provider value={value}>

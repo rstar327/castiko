@@ -11,7 +11,7 @@ const Footer = () => {
           {/* Logo Section */}
           <div className="flex justify-center md:justify-start">
             <img 
-              src="/logo.png" 
+              src="/logo-transparent.png" 
               alt="Castiko Logo" 
               className="h-16 w-auto object-contain"
               style={{ 

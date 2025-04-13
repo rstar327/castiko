@@ -27,14 +27,91 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   
   const { toast } = useToast();
 
-  // Initialize auth state
+  // Initialize auth state with mobile-specific handling
   useEffect(() => {
+    // Create a local variable to track if this effect run is in progress
+    let isEffectInProgress = false;
+    
+    // Critical mobile detection
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    
+    // Check if we're navigating from /my-profile to /notifications - allow this navigation
+    const isNavigatingToNotifications = sessionStorage.getItem('navigating_to_notifications') === 'true';
+    if (isNavigatingToNotifications) {
+      console.log('Detected navigation to notifications - allowing without initialization');
+      sessionStorage.removeItem('navigating_to_notifications');
+      setIsLoading(false);
+      return;
+    }
+    
+    // Check if this is a page returning from visibility change (background to foreground)
+    const isReturningFromBackground = document.visibilityState === 'visible' && 
+                                     sessionStorage.getItem('preserve_current_path');
+    
+    // Skip initialization if we're returning from background to preserve current page state
+    if (isReturningFromBackground) {
+      console.log('Page returning from background - skipping initialization to preserve state');
+      setIsLoading(false);
+      return;
+    }
+    
+    // Completely disable session restoration for mobile browsers on back navigation
+    if (isMobile && document.visibilityState === 'visible' && performance.navigation && 
+        performance.navigation.type === 2) {  // 2 is TYPE_BACK_FORWARD
+      console.log('Mobile back navigation detected - skipping session initialization');
+      setIsLoading(false);
+      return;
+    }
+    
+    // Don't re-initialize if we already have a user session
+    if (isAuthenticated && user) {
+      console.log('Auth already initialized with user session, skipping');
+      setIsLoading(false);
+      return;
+    }
+    
     const initializeAuth = async () => {
+      // Prevent multiple simultaneous initializations
+      if (isEffectInProgress) {
+        console.log('Auth initialization already in progress in this effect run, skipping');
+        return;
+      }
+      
+      // Set local flag to prevent re-entry within same effect run
+      isEffectInProgress = true;
+      
+      // IMPORTANT: Check sessionStorage first, then set it
+      // This prevents race conditions where multiple components try to initialize at once
+      const isInitializing = sessionStorage.getItem('auth_initializing');
+      if (isInitializing === 'true') {
+        console.log('Auth already initializing (from session storage), skipping duplicate');
+        isEffectInProgress = false;
+        setIsLoading(false);
+        return;
+      }
+
+      // Special check for mobile back button navigation
+      if (isMobile && sessionStorage.getItem('last_mobile_navigation_time')) {
+        const lastNavTime = parseInt(sessionStorage.getItem('last_mobile_navigation_time') || '0');
+        // If last navigation was within 2 seconds, skip initialization
+        if (Date.now() - lastNavTime < 2000) {
+          console.log('Recent mobile navigation detected, skipping initialization');
+          isEffectInProgress = false;
+          setIsLoading(false);
+          return;
+        }
+      }
+
       try {
+        // Set initializing flag to prevent loops
+        sessionStorage.setItem('auth_initializing', 'true');
         setIsLoading(true);
         
         // First try to get session from Supabase
         const { data: { session } } = await supabase.auth.getSession();
+        
+        // Get current path
+        const currentPath = window.location.pathname;
         
         // If session exists, use it
         if (session) {
@@ -48,6 +125,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           if (authInProgress) {
             sessionStorage.removeItem('auth_in_progress');
             sessionStorage.removeItem('auth_redirect_timestamp');
+          }
+          
+          // When restoring a session on app load, only redirect if on / or /login
+          if (currentPath === '/' || currentPath === '/login') {
+            const lastPath = sessionStorage.getItem('last_path');
+            
+            // If we have a stored path to restore, use it, otherwise default to profile
+            if (lastPath && lastPath !== '/' && lastPath !== '/login') {
+              console.log('Restoring last path:', lastPath);
+              window.location.href = lastPath;
+            } else {
+              console.log('No previous path, going to profile');
+              window.location.href = '/my-profile';
+            }
+          } else {
+            // Don't redirect if already on a content page
+            console.log('Already on content page, staying here:', currentPath);
           }
         } else {
           // Try to restore from localStorage as fallback
@@ -68,6 +162,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                   setSession(refreshedSession.session);
                   setUser(refreshedSession.session.user);
                   setIsAuthenticated(true);
+                  
+                  // Only redirect if on login or home page
+                  if (currentPath === '/' || currentPath === '/login') {
+                    const lastPath = sessionStorage.getItem('last_path');
+                    if (lastPath && lastPath !== '/' && lastPath !== '/login') {
+                      console.log('Restoring last path from recovered session:', lastPath);
+                      window.location.href = lastPath;
+                    } else {
+                      console.log('No previous path for recovered session, going to profile');
+                      window.location.href = '/my-profile';
+                    }
+                  }
                 }
               }
             }
@@ -78,18 +184,48 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch (error) {
         console.error('Error initializing auth:', error);
       } finally {
-        setIsLoading(false);
+        // Clear initializing flag with a slight delay to prevent immediate reinit
+        setTimeout(() => {
+          sessionStorage.removeItem('auth_initializing');
+          setIsLoading(false);
+          isEffectInProgress = false;
+        }, 500); // Increased timeout to prevent race conditions
       }
     };
 
+    // Run auth initialization only once
     initializeAuth();
-  }, [setUser, setSession, setIsAuthenticated, setIsLoading]);
+    
+    // Set up a cleanup function
+    return () => {
+      // Clean up initializing flag if component unmounts during init
+      if (isEffectInProgress) {
+        sessionStorage.removeItem('auth_initializing');
+      }
+    };
+  }, [setUser, setSession, setIsAuthenticated, setIsLoading, isAuthenticated, user]);
 
   // Set up auth state change listener
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        console.log('Auth state changed:', event, session);
+        // Check if this is a duplicate auth event to prevent loops
+        const lastAuthEvent = sessionStorage.getItem('last_auth_event');
+        const lastAuthTime = sessionStorage.getItem('last_auth_time');
+        const now = Date.now().toString();
+        
+        // Anti-loop measure: if the same event happened in the last 2 seconds, ignore it
+        if (lastAuthEvent === event && lastAuthTime && 
+            (parseInt(now) - parseInt(lastAuthTime) < 2000)) {
+          console.log('Ignoring duplicate auth event:', event);
+          return;
+        }
+        
+        // Record this event to prevent duplicates
+        sessionStorage.setItem('last_auth_event', event);
+        sessionStorage.setItem('last_auth_time', now);
+        
+        console.log('Auth state changed:', event);
         setIsLoading(true);
         
         try {
@@ -112,12 +248,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               console.warn('Could not store session in localStorage', e);
             }
             
+            // Get current path to avoid unwanted redirects
+            const currentPath = window.location.pathname;
+            
             // Only show the toast if this is a new sign-in
             if (wasSignedOut) {
               toast({
                 title: "Welcome back!",
                 description: "You have successfully signed in.",
               });
+              
+              // CRITICAL FIX: Only redirect to profile if user is on login or home page
+              if (currentPath === '/' || currentPath === '/login') {
+                console.log('Redirecting to /my-profile from login/home page');
+                window.location.href = '/my-profile';
+              } else {
+                console.log('Already on page:', currentPath, '- not redirecting');
+              }
             }
           }
           
@@ -133,6 +280,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               title: "Signed Out",
               description: "You have been signed out.",
             });
+            
+            // Redirect to login
+            window.location.href = '/login';
           }
           
           if (event === 'TOKEN_REFRESHED' && session) {
@@ -363,6 +513,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  // Add a function to handle direct navigation without redirects or refreshes
+  const navigateToPage = (path: string) => {
+    // Store where we're navigating to prevent redirects
+    sessionStorage.setItem('navigating_to_notifications', path === '/notifications' ? 'true' : 'false');
+    
+    // For notification navigation, indicate we're making a direct navigation
+    if (path === '/notifications') {
+      sessionStorage.setItem('direct_navigation', 'true');
+    }
+    
+    // Use actual navigation
+    window.location.href = path;
+  };
+
   const contextValue: AuthContextType = {
     user,
     isAuthenticated: !!user,
@@ -373,7 +537,269 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     signUpWithEmail: handleSignUpWithEmail,
     logout: handleLogout,
     updateUser: handleUpdateUser,
+    navigateToPage, // Add the navigation helper to the context
   };
+
+  // Add path tracking effect to help restore correct page on app return - FIXED VERSION
+  useEffect(() => {
+    // Don't do anything if still loading
+    if (isLoading) return;
+    
+    // Detect mobile devices
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    
+    // Handle differently on mobile - stricter conditions
+    if (isMobile) {
+      // On mobile, we're even more selective about what paths we store
+      // NEVER store /my-profile on mobile browsers
+      if (window.location.pathname === '/my-profile') {
+        // Always clear it if stored
+        const storedPath = sessionStorage.getItem('last_path');
+        if (storedPath === '/my-profile') {
+          sessionStorage.removeItem('last_path');
+        }
+        return;
+      }
+      
+      // On mobile, only track a very specific set of paths
+      const mobileValuePaths = ['/settings', '/notifications'];
+      if (!mobileValuePaths.some(path => window.location.pathname.startsWith(path))) {
+        return;
+      }
+      
+      // Store path, but ONLY if we don't already have one for this path
+      const currentStoredPath = sessionStorage.getItem('last_path');
+      if (currentStoredPath !== window.location.pathname) {
+        sessionStorage.setItem('last_path', window.location.pathname);
+        console.log('Mobile: Stored valuable path:', window.location.pathname);
+      }
+      
+      return;
+    }
+    
+    // Desktop handling below (unchanged)
+    // Don't do anything if on my-profile, login, or home
+    if (window.location.pathname === '/my-profile' || 
+        window.location.pathname === '/login' || 
+        window.location.pathname === '/') {
+      // Clear any stored path if we're on my-profile to prevent loops
+      if (window.location.pathname === '/my-profile') {
+        const storedPath = sessionStorage.getItem('last_path');
+        if (storedPath === '/my-profile') {
+          console.log('Clearing stored my-profile path to prevent loops');
+          sessionStorage.removeItem('last_path');
+        }
+      }
+      return; // Exit early - don't set up any event listeners
+    }
+    
+    // Only set up path tracking for valuable paths
+    const valuablePaths = ['/settings', '/notifications', '/profile/edit'];
+    if (!valuablePaths.some(path => window.location.pathname.startsWith(path))) {
+      return; // Exit early if not on a valuable path
+    }
+    
+    // We're on a valuable path worth tracking
+    console.log('Setting up path tracking for valuable path:', window.location.pathname);
+    
+    // Store current path exactly once
+    const currentStoredPath = sessionStorage.getItem('last_path');
+    if (currentStoredPath !== window.location.pathname) {
+      sessionStorage.setItem('last_path', window.location.pathname);
+      console.log('Stored valuable path (once):', window.location.pathname);
+    }
+    
+    // We don't need any event listeners in this version, no multiple updates possible
+    return () => {
+      // No cleanup needed
+    };
+  }, [isLoading, window.location.pathname]);
+
+  // Special handler for tab visibility changes - completely separate from path tracking
+  useEffect(() => {
+    // Don't set up visibility handling if not authenticated
+    if (!isLoading && !isAuthenticated) return;
+    
+    // Store original path when user navigates away
+    let originalPath = window.location.pathname;
+    
+    // Mobile-specific visibility handling
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    
+    const handleVisibilityChange = () => {
+      // When page becomes hidden (user navigates away)
+      if (document.visibilityState === 'hidden') {
+        // Store the current path to restore it later
+        originalPath = window.location.pathname;
+        console.log(`Page hidden - storing current path: ${originalPath}`);
+        
+        // Store in sessionStorage in case the effect gets recreated
+        sessionStorage.setItem('preserve_current_path', originalPath);
+        
+        // Clean up initialization flags but preserve the path
+        if (isMobile && originalPath === '/my-profile') {
+          sessionStorage.removeItem('auth_initializing');
+        }
+      } 
+      // When page becomes visible again (user returns)
+      else if (document.visibilityState === 'visible') {
+        const currentPath = window.location.pathname;
+        
+        // Get the path we want to preserve
+        const pathToPreserve = sessionStorage.getItem('preserve_current_path') || originalPath;
+        
+        console.log(`Visibility changed to visible. Last path: ${pathToPreserve} Current path: ${currentPath}`);
+        
+        // For mobile, clean up problematic paths without redirecting
+        if (isMobile && currentPath === '/my-profile') {
+          sessionStorage.removeItem('auth_initializing');
+        }
+        
+        // Quietly check session without logging or redirecting
+        supabase.auth.getSession().then(({ data }) => {
+          if (data.session) {
+            // Session is still valid, just update our state without redirecting
+            if (!isAuthenticated) {
+              setUser(data.session.user);
+              setSession(data.session);
+              setIsAuthenticated(true);
+            }
+            
+            // CRITICAL: DON'T redirect or refresh the page
+            // This allows the user to stay on the same page when returning
+          }
+        }).catch(err => {
+          // Just silently fail
+        });
+      }
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isAuthenticated, isLoading]);
+
+  // Special handler for the my-profile page
+  useEffect(() => {
+    // Only run this if we're on the profile page
+    if (window.location.pathname !== '/my-profile') return;
+    
+    // Clear any stored path for my-profile immediately
+    const storedPath = sessionStorage.getItem('last_path');
+    if (storedPath === '/my-profile') {
+      sessionStorage.removeItem('last_path');
+    }
+    
+    // Clear the initializing flag when on my-profile
+    sessionStorage.removeItem('auth_initializing');
+    
+    // Handle history navigation (back button)
+    const handleBackNavigation = (event: PopStateEvent) => {
+      // Clear flags on navigation to prevent issues when returning to this page
+      sessionStorage.removeItem('auth_initializing');
+      
+      // If the stored path is /my-profile, remove it
+      const storedPath = sessionStorage.getItem('last_path');
+      if (storedPath === '/my-profile') {
+        sessionStorage.removeItem('last_path');
+      }
+    };
+    
+    // Handle before unload to clean up when leaving the page
+    const handleBeforeUnload = () => {
+      sessionStorage.removeItem('auth_initializing');
+    };
+    
+    window.addEventListener('popstate', handleBackNavigation);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    return () => {
+      window.removeEventListener('popstate', handleBackNavigation);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, []);
+
+  // Special mobile handling - track navigation state changes
+  useEffect(() => {
+    // Only apply mobile-specific fixes
+    if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+      return; // Exit early for non-mobile devices
+    }
+    
+    console.log('Setting up mobile-specific navigation handlers');
+    
+    // Always clear my-profile path on mobile - mobile browsers handle history differently
+    if (sessionStorage.getItem('last_path') === '/my-profile') {
+      console.log('Clearing stored my-profile path for mobile');
+      sessionStorage.removeItem('last_path');
+    }
+    
+    // Track page navigations on mobile
+    const handlePageShow = () => {
+      const currentPath = window.location.pathname;
+      console.log('Mobile page show event on:', currentPath);
+      
+      // Check if we have a preserved path from switching apps/tabs
+      const preservedPath = sessionStorage.getItem('preserve_current_path');
+      
+      // Track this navigation time to prevent rapid re-initializations
+      sessionStorage.setItem('last_mobile_navigation_time', Date.now().toString());
+      
+      // If we're returning to the site with a preserved path, don't reset state
+      if (preservedPath) {
+        console.log(`Preserving user's location at: ${preservedPath}`);
+        // Only clean initialization flags, not the preserved path
+        sessionStorage.removeItem('auth_initializing');
+      }
+      // Otherwise handle normally for direct navigations
+      else if (currentPath === '/my-profile') {
+        sessionStorage.removeItem('last_path');
+        sessionStorage.removeItem('auth_initializing');
+      }
+    };
+    
+    // Handle history changes (including back button)
+    const handlePopState = () => {
+      const currentPath = window.location.pathname;
+      console.log('Mobile popstate event on:', currentPath);
+      
+      // Track time of this navigation
+      sessionStorage.setItem('last_mobile_navigation_time', Date.now().toString());
+      
+      // Force cleanup of session storage on back button only for my-profile
+      if (currentPath === '/my-profile') {
+        sessionStorage.removeItem('last_path');
+        sessionStorage.removeItem('auth_initializing');
+      }
+    };
+    
+    // Handle page hiding (switching away from the tab/app)
+    const handlePageHide = () => {
+      // Store the current path when hiding the page (switching apps/tabs)
+      const currentPath = window.location.pathname;
+      console.log(`Mobile page hide event on: ${currentPath}`);
+      
+      // Store current path to preserve it when returning
+      sessionStorage.setItem('preserve_current_path', currentPath);
+      
+      // Only clean initialization flags
+      sessionStorage.removeItem('auth_initializing');
+    };
+    
+    // Add mobile-specific event listeners
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('pagehide', handlePageHide);
+    
+    // Clean up
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, []);
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };

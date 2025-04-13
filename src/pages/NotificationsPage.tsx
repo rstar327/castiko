@@ -66,6 +66,8 @@ export default function NotificationsPage() {
     // If no user, not mounted, or already fetching, don't proceed
     if (!user?.id || !isMounted.current || isCurrentlyFetching.current) return;
     
+    console.log("Starting notification fetch for user:", user.id);
+    
     // Check if we're fetching too frequently
     const now = Date.now();
     if (now - lastFetchTime.current < minFetchInterval && fetchAttempts.current > 0) {
@@ -78,8 +80,11 @@ export default function NotificationsPage() {
     lastFetchTime.current = now;
 
     try {
-      setIsLoading(true);
-      setHasError(false);
+      // Set loading state at the beginning of the fetch
+      if (isMounted.current) {
+        setIsLoading(true);
+        setHasError(false);
+      }
       
       // Implement exponential backoff for retries
       if (fetchAttempts.current > 0) {
@@ -88,12 +93,16 @@ export default function NotificationsPage() {
       }
       
       // Fetch the data
+      console.log("Fetching notifications data...");
       const data = await getNotifications(user.id);
+      console.log("Received notifications:", data?.length || 0);
       
+      // Only update state if component is still mounted
       if (isMounted.current) {
         setNotifications(data || []);
         fetchAttempts.current = 0;
         setIsInitialized(true);
+        setIsLoading(false);
       }
     } catch (err) {
       console.error("Error fetching notifications:", err);
@@ -108,25 +117,29 @@ export default function NotificationsPage() {
         if (fetchAttempts.current >= maxFetchAttempts) {
           setHasError(true);
         }
-      }
-      } finally {
-      if (isMounted.current) {
+        
         setIsLoading(false);
       }
+    } finally {
       // Reset fetching flag after a short delay to prevent rapid retries
       setTimeout(() => {
-        isCurrentlyFetching.current = false;
+        if (isMounted.current) {
+          isCurrentlyFetching.current = false;
+          console.log("Notification fetch complete, ready for next fetch");
+        }
       }, 500);
     }
-  }, [user?.id]);
+  }, [user?.id]); // Only depend on user ID
   
-  // Set up real-time subscription to notifications
+  // Set up real-time subscription to notifications - stabilize with useCallback
   const setupRealtimeSubscription = useCallback(() => {
     if (!user?.id || isSubscribed) return;
     
     try {
+      console.log("Setting up real-time subscription for notifications");
+      
       // Subscribe to changes in the notifications table for current user
-      const subscription = supabase
+      const channel = supabase
         .channel('notifications-changes')
         .on('postgres_changes', 
           { 
@@ -136,54 +149,141 @@ export default function NotificationsPage() {
             filter: `user_id=eq.${user.id}` 
           }, 
           (payload) => {
-            // A new notification was added
-            const newNotification = payload.new as Notification;
-            
-            if (isMounted.current) {
-              // Add it to our local state
-              setNotifications(prev => [newNotification, ...prev]);
+            try {
+              // A new notification was added
+              const newNotification = payload.new as Notification;
+              
+              if (isMounted.current) {
+                console.log("Received real-time notification:", newNotification.id);
+                // Add it to our local state
+                setNotifications(prev => [newNotification, ...prev]);
+              }
+            } catch (err) {
+              console.error("Error processing real-time notification:", err);
             }
-          })
-        .subscribe();
+          });
       
-      setIsSubscribed(true);
+      // Set up error handling for the channel
+      channel.on('error', (err) => {
+        console.error("Supabase real-time channel error:", err);
+      });
+      
+      // Subscribe to the channel
+      channel.subscribe((status) => {
+        console.log("Supabase real-time subscription status:", status);
+        
+        if (status === 'SUBSCRIBED' && isMounted.current) {
+          setIsSubscribed(true);
+        }
+      });
       
       // Return cleanup function
       return () => {
-        subscription.unsubscribe();
-        setIsSubscribed(false);
+        console.log("Cleaning up real-time subscription");
+        channel.unsubscribe();
+        if (isMounted.current) {
+          setIsSubscribed(false);
+        }
       };
     } catch (error) {
       console.error("Error setting up realtime subscription:", error);
       // Don't display error to user, just fail silently
       return undefined;
     }
-  }, [user?.id, isSubscribed]);
+  }, [user?.id, isSubscribed]); // Only depend on user ID and subscription state
   
-  // Initial setup and cleanup
+  // Initial setup and cleanup - single responsibility with visibility handling
   useEffect(() => {
+    console.log('Setting up NotificationsPage component');
     isMounted.current = true;
-    fetchAttempts.current = 0;
     
-    // Initial fetch
-    if (user?.id) {
-      fetchNotifications();
-      const cleanup = setupRealtimeSubscription();
-      
+    // Add visibility change handler to properly handle tab switching
+    const handleVisibilityChange = () => {
+      try {
+        if (document.visibilityState === 'visible' && isMounted.current) {
+          console.log('Tab became visible, refreshing notification state');
+          // Don't immediately re-fetch, just ensure state is consistent
+          if (user?.id && !isCurrentlyFetching.current && fetchAttempts.current === 0) {
+            // Wait a small delay before fetching to ensure all React state is settled
+            setTimeout(() => {
+              if (isMounted.current) {
+                fetchNotifications();
+              }
+            }, 300);
+          }
+        }
+      } catch (err) {
+        console.error('Error handling visibility change:', err);
+      }
+    };
+    
+    // Add visibility change listener
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    // Set up this cleanup function to run when component unmounts
     return () => {
+      console.log('Cleaning up NotificationsPage component');
       isMounted.current = false;
-        if (cleanup) cleanup();
-      };
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      
+      // Cancel any pending fetches
+      isCurrentlyFetching.current = false;
+    };
+  }, []); // Empty dependency array - run once on mount
+  
+  // Combined loading and initialization effect - FINAL FIX FOR INFINITE RENDERING
+  useEffect(() => {
+    // Only run this effect when user ID changes
+    if (user?.id) {
+      // Important: Only fetch if not already fetching
+      if (!isCurrentlyFetching.current) {
+        console.log("Initializing notifications for user:", user.id);
+        // Reset fetch attempts
+        fetchAttempts.current = 0;
+        
+        // Call fetchNotifications - don't directly use state setters here
+        // Wrap in try-catch to prevent uncaught errors
+        try {
+          fetchNotifications();
+        } catch (err) {
+          console.error("Error initializing notifications:", err);
+          // Make sure loading state is reset
+          if (isMounted.current) {
+            setIsLoading(false);
+            setIsInitialized(true);
+            setHasError(true);
+          }
+        }
+      }
     } else {
-      // If no user, we're still initialized
-      setIsInitialized(true);
-      setIsLoading(false);
+      // If no user, just set states directly
+      console.log("No user, setting initialized state directly");
+      // Use a more direct approach to prevent re-renders
+      if (isLoading || !isInitialized) {
+        // Batch these updates together to minimize re-renders
+        setTimeout(() => {
+          if (isMounted.current) {
+            setIsLoading(false);
+            setIsInitialized(true);
+          }
+        }, 0);
+      }
     }
     
+  // Remove fetchNotifications from dependencies - it's stable because of useCallback
+  // and won't actually change between renders
+  }, [user?.id]); // Only depend on user ID which is stable
+  
+  // Handle subscription separately from data fetching
+  useEffect(() => {
+    if (!user?.id || isSubscribed) return;
+    
+    const cleanup = setupRealtimeSubscription();
+    
     return () => {
-      isMounted.current = false;
+      if (cleanup) cleanup();
     };
-  }, [user?.id, fetchNotifications, setupRealtimeSubscription]);
+  }, [user?.id, isSubscribed, setupRealtimeSubscription]);
   
   // Mark notification as read
   const handleMarkAsRead = async (notificationId: string) => {
@@ -297,20 +397,6 @@ export default function NotificationsPage() {
       </Button>
     </div>
   );
-  
-  // Force a short initial loading state for better UX
-  useEffect(() => {
-    if (!isInitialized) {
-      const timer = setTimeout(() => {
-        if (isMounted.current && !isCurrentlyFetching.current) {
-          setIsLoading(false);
-          setIsInitialized(true);
-        }
-      }, 1000); // Show loading state for at least 1 second
-      
-      return () => clearTimeout(timer);
-    }
-  }, [isInitialized]);
   
   // Render a notification
   const renderNotification = (notification: Notification) => {

@@ -8,7 +8,7 @@ const SimpleFooter = () => {
         <div className="flex justify-center">
           <Link to="/">
             <img 
-              src="/logo.png" 
+              src="/logo-transparent.png" 
               alt="Castiko Logo" 
               className="h-10 w-auto object-contain"
               style={{ 

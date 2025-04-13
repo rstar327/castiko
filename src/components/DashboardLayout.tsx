@@ -1,5 +1,5 @@
 import React, { ReactNode, useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   User, 
   Settings, 
@@ -121,9 +121,9 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
       >
         <div className="h-full flex flex-col">
           <div className="px-6 pt-8 pb-6 border-b border-gray-200">
-            <Link to="/">
+            <a href="/">
               <img 
-                src="/logo.png" 
+                src="/logo-transparent.png" 
                 alt="Castiko Logo" 
                 className="h-10 w-auto object-contain"
                 style={{ 
@@ -134,15 +134,15 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
                   backgroundColor: 'transparent'
                 }}
               />
-            </Link>
+            </a>
           </div>
           
           <div className="flex-1 overflow-y-auto py-6 px-4">
             <nav className="space-y-1">
               {navItems.map((item) => (
-                <Link
+                <a
                   key={item.path}
-                  to={item.path}
+                  href={item.path}
                   onClick={closeSidebar}
                   className={`flex items-center px-4 py-3 text-sm font-medium ${
                     location.pathname === item.path
@@ -155,7 +155,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
                   {location.pathname === item.path && (
                     <ChevronRight className="ml-auto h-4 w-4" />
                   )}
-                </Link>
+                </a>
               ))}
             </nav>
           </div>
@@ -180,22 +180,22 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, title }) =>
             
             <div className="flex items-center">
               {user && (
-                <Link
-                  to="/profile"
+                <a
+                  href="/profile"
                   className="text-sm font-medium text-primary hover:text-primary/80 hidden sm:inline mr-4"
                 >
                   My Profile
-                </Link>
+                </a>
               )}
               {user && user.isProfilePublic && (
-                <Link
-                  to={`/actor/${user.id}`}
+                <a
+                  href={`/actor/${user.id}`}
                   className="text-sm font-medium text-gray-500 hover:text-gray-700 hidden sm:inline"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   View Public Profile
-                </Link>
+                </a>
               )}
             </div>
           </div>

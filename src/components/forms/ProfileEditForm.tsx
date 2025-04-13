@@ -35,6 +35,7 @@ import { ProfileImageUpload } from "@/components/profile/ProfileImageUpload";
 import { GalleryUpload } from "@/components/profile/GalleryUpload";
 import { Separator } from "@/components/ui/separator";
 import { Database } from "@/integrations/supabase/types";
+import { generateWhatsAppLink, createWhatsAppGreeting } from "@/utils/whatsAppUtils";
 
 type Tables = Database["public"]["Tables"];
 type ProfileInsert = Tables["profiles"]["Insert"];
@@ -530,6 +531,40 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       Add your WhatsApp number for direct chat links
                     </FormDescription>
                     <FormMessage />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => {
+                        const phoneNumber = form.getValues('phone_number');
+                        if (phoneNumber) {
+                          const firstName = form.getValues('first_name');
+                          const lastName = form.getValues('last_name');
+                          
+                          const whatsappLink = generateWhatsAppLink(
+                            phoneNumber, 
+                            createWhatsAppGreeting(firstName, lastName)
+                          );
+                          
+                          form.setValue('whatsapp_link', whatsappLink);
+                          
+                          toast({
+                            title: "WhatsApp Link Generated",
+                            description: "Your WhatsApp chat link has been created successfully.",
+                            variant: "default"
+                          });
+                        } else {
+                          toast({
+                            title: "Phone number required",
+                            description: "Please enter your phone number first.",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                    >
+                      Generate WhatsApp Link
+                    </Button>
                   </FormItem>
                 )}
               />

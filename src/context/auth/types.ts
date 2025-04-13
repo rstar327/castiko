@@ -16,4 +16,5 @@ export interface AuthContextType {
   signUpWithEmail: (email: string, password: string) => Promise<any>;
   logout: () => Promise<void>;
   updateUser: (data: Partial<UserProfile>) => Promise<UserProfile | void>;
+  navigateToPage: (path: string) => void;
 }
