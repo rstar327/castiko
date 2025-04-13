@@ -76,11 +76,14 @@ export interface DbProfile {
   photos: string[] | null;
   username: string | null;
   whatsapp_link: string | null;
+  date_of_birth: string | null;
+  introduction_video: string | null;
+  additional_videos: Array<{ platform: 'youtube' | 'instagram', url: string }> | null;
   updated_at?: string | null;
 }
 
 export const dbToProfile = (dbProfile: DbProfile): Profile => {
-  // Extract date_of_birth from social object for backward compatibility
+  // Extract date_of_birth from direct field first, then from social object as fallback
   
   // Handle social data that might be stored as a string
   let socialObject: SocialLinks = {
@@ -111,17 +114,20 @@ export const dbToProfile = (dbProfile: DbProfile): Profile => {
     };
   }
   
-  const dateOfBirth = socialObject?.date_of_birth || '';
+  // Prioritize direct date_of_birth field over the one in social object
+  const dateOfBirth = dbProfile.date_of_birth || socialObject?.date_of_birth || '';
   
   // Get education and introduction from both direct field and social object
   const education = dbProfile.education || socialObject?.education || '';
   const introduction = dbProfile.introduction || socialObject?.introduction || '';
-  const introductionVideo = socialObject?.introduction_video || '';
+  const introductionVideo = dbProfile.introduction_video || socialObject?.introduction_video || '';
   
   // Handle additional videos, defaulting to empty array if not present
   let additionalVideos: Array<{ platform: 'youtube' | 'instagram'; url: string }> = [];
   
-  if (socialObject?.additional_videos) {
+  if (dbProfile.additional_videos && Array.isArray(dbProfile.additional_videos)) {
+    additionalVideos = dbProfile.additional_videos;
+  } else if (socialObject?.additional_videos) {
     try {
       if (typeof socialObject.additional_videos === 'string') {
         additionalVideos = JSON.parse(socialObject.additional_videos);

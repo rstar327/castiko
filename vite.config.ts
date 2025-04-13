@@ -10,6 +10,9 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 8080,
     historyApiFallback: true,
+    hmr: {
+      overlay: true
+    }
   },
   preview: {
     port: 4173,
@@ -24,10 +27,14 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 800,
     ssr: false,
     emptyOutDir: true,
+    commonjsOptions: {
+      transformMixedEsModules: true,
+      include: [/node_modules/],
+    },
     rollupOptions: {
       output: {
         manualChunks: {
-          'react-core': ['react', 'react-dom', 'react-router-dom'],
+          'react-core': ['react', 'react-dom', 'react-router-dom', 'react/jsx-runtime'],
           'radix': [
             '@radix-ui/react-dialog',
             '@radix-ui/react-switch',
@@ -45,7 +52,7 @@ export default defineConfig(({ mode }) => ({
           ],
           'ui-libs': ['framer-motion', 'lucide-react', 'sonner', 'next-themes'],
           'form-libs': ['react-hook-form', '@hookform/resolvers', 'zod'],
-          'date-libs': ['date-fns', 'react-day-picker'],
+          'date-libs': ['date-fns', 'react-day-picker', 'dayjs', '@mui/x-date-pickers'],
           'utils': ['clsx', 'tailwind-merge', 'class-variance-authority']
         },
         inlineDynamicImports: false,
@@ -64,18 +71,37 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react({
       jsxRuntime: 'automatic',
+      fastRefresh: true,
+      jsxImportSource: 'react',
+      babel: {
+        plugins: [
+          [
+            'babel-plugin-transform-react-remove-prop-types',
+            { removeImport: true }
+          ]
+        ]
+      }
     }),
     mode === 'development' && componentTagger(),
   ].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      'react': path.resolve(__dirname, 'node_modules/react'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      'react-router-dom': path.resolve(__dirname, 'node_modules/react-router-dom'),
+      'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
+      'react/jsx-dev-runtime': path.resolve(__dirname, 'node_modules/react/jsx-dev-runtime'),
     },
+    dedupe: ['react', 'react-dom', 'react-router-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
+    extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json']
   },
   optimizeDeps: {
     include: [
       'react',
       'react-dom',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
       'react-router-dom',
       '@radix-ui/react-dialog',
       '@radix-ui/react-switch',
@@ -84,8 +110,24 @@ export default defineConfig(({ mode }) => ({
       'sonner',
       'next-themes',
       '@hookform/resolvers/zod',
-      'zod'
+      'zod',
+      '@mui/material',
+      '@mui/x-date-pickers',
+      '@mui/x-date-pickers/DatePicker',
+      '@emotion/react',
+      '@emotion/styled',
+      'dayjs'
     ],
-    exclude: ['lovable-tagger']
+    exclude: ['lovable-tagger'],
+    esbuildOptions: {
+      target: 'es2020',
+      jsx: 'automatic',
+      jsxImportSource: 'react',
+      define: {
+        'process.env.NODE_ENV': JSON.stringify(mode)
+      }
+    },
+    force: true
   },
+  cacheDir: 'node_modules/.vite'
 }));

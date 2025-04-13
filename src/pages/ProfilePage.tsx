@@ -89,6 +89,8 @@ type DatabaseProfile = {
   username: string | null;
   whatsapp_link: string | null;
   date_of_birth: string | null;
+  introduction_video: string | null;
+  additional_videos: { platform: string; url: string }[] | null;
 };
 
 const ProfilePage = () => {
@@ -561,17 +563,30 @@ const ProfilePage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Left Column */}
               <div className="md:col-span-2 space-y-8">
-                {/* Introduction Video */}
+                {/* Introduction Text */}
                 {profile.introduction && (
                   <div className="bg-white rounded-lg shadow p-6">
                     <h2 className="text-xl font-semibold mb-4 flex items-center">
-                      <Film className="w-5 h-5 mr-2 text-primary" />
+                      <BookOpen className="w-5 h-5 mr-2 text-primary" />
                       Introduction
                     </h2>
+                    <div className="prose max-w-none">
+                      <p className="whitespace-pre-line text-gray-700">{profile.introduction}</p>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Introduction Video */}
+                {profile.introduction_video && (
+                  <div className="bg-white rounded-lg shadow p-6">
+                    <h2 className="text-xl font-semibold mb-4 flex items-center">
+                      <Film className="w-5 h-5 mr-2 text-primary" />
+                      Introduction Video
+                    </h2>
                     <div className="aspect-video rounded-lg overflow-hidden bg-gray-100">
-                      {isValidYouTubeUrl(profile.introduction) ? (
+                      {isValidYouTubeUrl(profile.introduction_video) ? (
                         <iframe 
-                          src={getYouTubeEmbedUrl(profile.introduction)} 
+                          src={getYouTubeEmbedUrl(profile.introduction_video)} 
                           title="Introduction Video"
                           className="w-full h-full"
                           allowFullScreen
@@ -582,6 +597,49 @@ const ProfilePage = () => {
                           <p className="text-gray-500">Video not available</p>
                         </div>
                       )}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Additional Videos */}
+                {profile.additional_videos && profile.additional_videos.length > 0 && (
+                  <div className="bg-white rounded-lg shadow p-6">
+                    <h2 className="text-xl font-semibold mb-4 flex items-center">
+                      <Film className="w-5 h-5 mr-2 text-primary" />
+                      Additional Videos
+                    </h2>
+                    <div className="space-y-6">
+                      {profile.additional_videos.map((video, index) => (
+                        <div key={index}>
+                          <h3 className="text-lg font-medium mb-2">
+                            {video.platform === "youtube" ? "YouTube" : "Instagram"} Video {index + 1}
+                          </h3>
+                          <div className="aspect-video rounded-lg overflow-hidden bg-gray-100">
+                            {isValidYouTubeUrl(video.url) ? (
+                              <iframe 
+                                src={getYouTubeEmbedUrl(video.url)} 
+                                title={`Video ${index + 1}`}
+                                className="w-full h-full"
+                                allowFullScreen
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              ></iframe>
+                            ) : (
+                              <div className="flex items-center justify-center h-full">
+                                <p className="text-gray-500">
+                                  <a 
+                                    href={video.url} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="text-primary hover:underline"
+                                  >
+                                    {video.platform === "youtube" ? "View on YouTube" : "View on Instagram"}
+                                  </a>
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}

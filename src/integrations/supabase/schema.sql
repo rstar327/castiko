@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   profile_image text,
   photos text[] DEFAULT ARRAY[]::text[],
   username text UNIQUE,
+  date_of_birth text,
+  introduction_video text,
+  additional_videos jsonb DEFAULT '[]'::jsonb,
+  whatsapp_link text,
   created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
   updated_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
 );

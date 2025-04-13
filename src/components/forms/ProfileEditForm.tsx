@@ -36,6 +36,10 @@ import { GalleryUpload } from "@/components/profile/GalleryUpload";
 import { Separator } from "@/components/ui/separator";
 import { Database } from "@/integrations/supabase/types";
 import { generateWhatsAppLink, createWhatsAppGreeting } from "@/utils/whatsAppUtils";
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import dayjs from 'dayjs';
 
 type Tables = Database["public"]["Tables"];
 type ProfileInsert = Tables["profiles"]["Insert"];
@@ -235,6 +239,22 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
     if (profile.additional_videos && Array.isArray(profile.additional_videos) && profile.additional_videos.length > 0) {
       setAdditionalVideos(profile.additional_videos);
     }
+    
+    // For mobile devices, add a listener for orientation changes to help with form rendering
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobile) {
+      const handleOrientationChange = () => {
+        // Force a small timeout to let the browser finish the orientation change
+        setTimeout(() => {
+          window.scrollTo(0, 0); // Scroll to top to reset any potential UI issues
+        }, 100);
+      };
+      
+      window.addEventListener('orientationchange', handleOrientationChange);
+      return () => {
+        window.removeEventListener('orientationchange', handleOrientationChange);
+      };
+    }
   }, [profile.additional_videos]);
 
   const handleFormSubmit = async (data: z.infer<typeof profileFormSchema>) => {
@@ -244,49 +264,78 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
       // Make sure date_of_birth is properly formatted
       const dateOfBirth = data.date_of_birth || '';
       
+      // Ensure introduction_video is properly captured
+      const introductionVideo = data.introduction_video || '';
+      console.log("Preparing to submit introduction_video:", introductionVideo);
+      
+      // Ensure additional_videos is properly captured and properly formatted
+      // Use the additionalVideos state which contains any videos added during the current session
+      // Validate each video to make sure it has both platform and url
+      const validatedAdditionalVideos = additionalVideos.filter(video => 
+        video && typeof video === 'object' && 
+        video.platform && 
+        video.url && 
+        (video.platform === 'youtube' || video.platform === 'instagram')
+      );
+      
+      console.log("Preparing to submit additional_videos:", validatedAdditionalVideos);
+      
       // Convert the form data to ProfileFormData
       const formData: ProfileFormData = {
         id: data.id,
         first_name: data.first_name,
         last_name: data.last_name,
-        phone_number: data.phone_number,
-        height: data.height,
-        location: data.location,
-        screenAgeMin: data.screenAgeMin,
-        screenAgeMax: data.screenAgeMax,
-        skills: data.skills,
-        languages: data.languages,
-        education: data.education,
-        introduction: data.introduction,
+        phone_number: data.phone_number || '',
+        height: data.height || '',
+        location: data.location || '',
+        screenAgeMin: typeof data.screenAgeMin === 'number' ? data.screenAgeMin : 0,
+        screenAgeMax: typeof data.screenAgeMax === 'number' ? data.screenAgeMax : 0,
+        skills: Array.isArray(data.skills) ? data.skills : [],
+        languages: Array.isArray(data.languages) ? data.languages : [],
+        education: data.education || '',
+        introduction: data.introduction || '',
         social: {
-          facebook: data.social.facebook,
-          instagram: data.social.instagram,
-          imdb: data.social.imdb,
-          website: data.social.website,
-          date_of_birth: dateOfBirth, // Use the extracted date of birth
-          introduction_video: data.introduction_video,
+          facebook: data.social?.facebook || '',
+          instagram: data.social?.instagram || '',
+          imdb: data.social?.imdb || '',
+          website: data.social?.website || '',
+          date_of_birth: dateOfBirth, // Ensure consistency in social object
+          introduction_video: introductionVideo, // Use the captured value
         },
-        date_of_birth: dateOfBirth, // Explicitly set this field
-        isProfileComplete: data.isProfileComplete,
-        isProfilePublic: data.isProfilePublic,
-        profileImage: data.profileImage || data.profile_image,
-        photos: data.photos,
-        whatsapp_link: data.whatsapp_link,
-        introduction_video: data.introduction_video,
-        additional_videos: additionalVideos,
-        profile_image: data.profile_image || data.profileImage,
-        username: data.username,
+        date_of_birth: dateOfBirth, // Explicitly set this field for direct column update
+        isProfileComplete: !!data.isProfileComplete,
+        isProfilePublic: !!data.isProfilePublic,
+        profileImage: data.profileImage || data.profile_image || '',
+        photos: Array.isArray(data.photos) ? data.photos : [],
+        whatsapp_link: data.whatsapp_link || '',
+        introduction_video: introductionVideo, // Use the captured value
+        additional_videos: validatedAdditionalVideos, // Use the validated additional videos
+        profile_image: data.profile_image || data.profileImage || '',
+        username: data.username || '',
       };
       
       console.log("Submitting with date_of_birth:", dateOfBirth);
-      await onSubmit(formData);
+      console.log("Submitting with introduction_video:", introductionVideo);
+      console.log("Submitting with additional_videos:", validatedAdditionalVideos);
+      
+      try {
+        await onSubmit(formData);
+      } catch (submitError) {
+        console.error("Error in form submission:", submitError);
+        throw submitError; // Re-throw to be caught by the outer try/catch
+      }
     } catch (error) {
       console.error("Error updating profile:", error);
       toast({
         title: "Error",
-        description: "Failed to update profile",
+        description: `Failed to update profile: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive"
       });
+      
+      // On mobile, ensure the error message is visible by scrolling to top
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        window.scrollTo(0, 0);
+      }
     }
   };
 
@@ -324,13 +373,35 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
         url: newVideoUrl
       };
       const updatedVideos = [...additionalVideos, newVideo];
+      
+      // Update both the local state and form value
       setAdditionalVideos(updatedVideos);
+      
+      // Update the form value for additional_videos to ensure it's included in the submission
+      form.setValue("additional_videos", updatedVideos);
+      
+      // Enhanced logging for debugging
+      console.log("Added video to additional_videos:", newVideo);
+      console.log("Updated videos list:", updatedVideos);
+      console.log("Form additional_videos value:", form.getValues("additional_videos"));
+      
       setNewVideoUrl("");
     }
   };
 
   const removeVideo = (index: number) => {
-    setAdditionalVideos(additionalVideos.filter((_, i) => i !== index));
+    const updatedVideos = additionalVideos.filter((_, i) => i !== index);
+    
+    // Update both the local state and form value
+    setAdditionalVideos(updatedVideos);
+    
+    // Update the form value to ensure it's included in the submission
+    form.setValue("additional_videos", updatedVideos);
+    
+    // Enhanced logging for debugging
+    console.log("Removed video at index:", index);
+    console.log("Updated videos list:", updatedVideos);
+    console.log("Form additional_videos value:", form.getValues("additional_videos"));
   };
 
   const handleProfileImageUploaded = (url: string) => {
@@ -438,46 +509,59 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       <span className="ml-2 text-xs text-gray-500">(Required)</span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="YYYY-MM-DD (e.g. 1990-01-15)"
-                        {...field}
-                        value={field.value || ""}
-                        pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
-                        onBlur={(e) => {
-                          // Try to format the date if it's not in YYYY-MM-DD format
-                          const value = e.target.value;
-                          if (value && !isValidDateFormat(value)) {
-                            try {
-                              // Try parsing as MM/DD/YYYY
-                              const parts = value.split(/[-./]/);  // Simple regex without unnecessary escapes
-                              if (parts.length === 3) {
-                                let year, month, day;
-                                if (parts[0].length === 4) {
-                                  // Already YYYY-MM-DD format but fails validation
-                                  year = parts[0];
-                                  month = parts[1].padStart(2, '0'); 
-                                  day = parts[2].padStart(2, '0');
-                                } else {
-                                  // Assume MM/DD/YYYY or DD/MM/YYYY
-                                  year = parts[2].length === 4 ? parts[2] : `19${parts[2]}`;
-                                  month = parts[0].padStart(2, '0');
-                                  day = parts[1].padStart(2, '0');
-                                }
-                                
-                                const formatted = `${year}-${month}-${day}`;
-                                if (isValidDateFormat(formatted)) {
-                                  field.onChange(formatted);
-                                }
+                      <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <DatePicker
+                          label="Date of Birth"
+                          value={field.value ? dayjs(field.value) : null}
+                          onChange={(newValue) => {
+                            // Format date as YYYY-MM-DD for database
+                            const formattedDate = newValue ? newValue.format('YYYY-MM-DD') : '';
+                            field.onChange(formattedDate);
+                            
+                            // Also update the date in social object for consistency
+                            form.setValue("social.date_of_birth", formattedDate);
+                          }}
+                          slotProps={{
+                            textField: {
+                              fullWidth: true,
+                              error: !!form.formState.errors.date_of_birth,
+                              helperText: form.formState.errors.date_of_birth?.message as string,
+                              sx: {
+                                '& .MuiOutlinedInput-root': {
+                                  borderRadius: '0.375rem',
+                                  fontSize: '0.875rem',
+                                  lineHeight: '1.25rem',
+                                  backgroundColor: 'white',
+                                  '& fieldset': {
+                                    borderColor: 'rgb(226, 232, 240)',
+                                  },
+                                  '&:hover fieldset': {
+                                    borderColor: 'rgb(148, 163, 184)',
+                                  },
+                                  '&.Mui-focused fieldset': {
+                                    borderColor: 'rgb(99, 102, 241)',
+                                    borderWidth: '1px',
+                                  },
+                                },
+                                '& .MuiInputLabel-root': {
+                                  fontSize: '0.875rem',
+                                  color: 'rgb(100, 116, 139)',
+                                  '&.Mui-focused': {
+                                    color: 'rgb(99, 102, 241)',
+                                  },
+                                },
+                                '& .MuiInputBase-input': {
+                                  padding: '0.75rem',
+                                  height: '1.25rem',
+                                },
                               }
-                            } catch (error) {
-                              console.error("Error formatting date:", error);
                             }
-                          }
-                        }}
-                      />
+                          }}
+                        />
+                      </LocalizationProvider>
                     </FormControl>
                     <FormDescription>
-                      Enter your date of birth in YYYY-MM-DD format (e.g. 1990-01-15).
+                      Select your date of birth from the calendar.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -731,13 +815,16 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               <FormLabel>Skills</FormLabel>
               <div className="flex flex-wrap gap-2 mb-2">
                 {watchedSkills && watchedSkills.map((skill, index) => (
-                  <Badge key={index} className="flex items-center gap-1">
+                  <div 
+                    key={index} 
+                    className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary text-primary-foreground gap-1"
+                  >
                     {skill}
                     <X 
                       className="h-3 w-3 cursor-pointer" 
                       onClick={() => removeSkill(skill)}
                     />
-                  </Badge>
+                  </div>
                 ))}
               </div>
               <div className="flex items-center gap-2">
@@ -764,13 +851,16 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               <FormLabel>Languages</FormLabel>
               <div className="flex flex-wrap gap-2 mb-2">
                 {watchedLanguages && watchedLanguages.map((language, index) => (
-                  <Badge key={index} className="flex items-center gap-1">
+                  <div 
+                    key={index} 
+                    className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary text-primary-foreground gap-1"
+                  >
                     {language}
                     <X 
                       className="h-3 w-3 cursor-pointer" 
                       onClick={() => removeLanguage(language)}
                     />
-                  </Badge>
+                  </div>
                 ))}
               </div>
               <div className="flex items-center gap-2">
@@ -870,10 +960,25 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                         placeholder="YouTube URL" 
                         {...field}
                         value={field.value || ""}
+                        onChange={(e) => {
+                          // Update both the direct field and the social object field
+                          const videoUrl = e.target.value;
+                          field.onChange(videoUrl);
+                          
+                          // Also update social.introduction_video for consistency
+                          form.setValue("social.introduction_video", videoUrl);
+                          
+                          // Log updates for debugging
+                          console.log("Introduction video field updated:", videoUrl);
+                          console.log("Introduction video values:", {
+                            direct: videoUrl,
+                            social: form.getValues("social.introduction_video")
+                          });
+                        }}
                       />
                     </FormControl>
                     <FormDescription>
-                      Add a YouTube video link that introduces yourself
+                      Add a YouTube video link that introduces yourself (paste the full YouTube URL)
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -886,9 +991,15 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 <div className="space-y-3">
                   {additionalVideos.map((video, index) => (
                     <div key={index} className="flex items-center gap-2">
-                      <Badge variant={video.platform === "youtube" ? "default" : "outline"}>
+                      <div 
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                          video.platform === "youtube" 
+                            ? "border-transparent bg-primary text-primary-foreground" 
+                            : "text-foreground border-gray-200"
+                        }`}
+                      >
                         {video.platform}
-                      </Badge>
+                      </div>
                       <span className="flex-1 truncate text-sm">{video.url}</span>
                       <Button
                         type="button"

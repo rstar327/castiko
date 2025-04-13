@@ -32,6 +32,7 @@ export type Database = {
           created_at: string
           updated_at: string
           whatsapp_link: string | null
+          additional_media: Json | null
         }
         Insert: {
           id: string
@@ -55,6 +56,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           whatsapp_link?: string | null
+          additional_media?: Json | null
         }
         Update: {
           id?: string
@@ -78,6 +80,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           whatsapp_link?: string | null
+          additional_media?: Json | null
         }
         Relationships: [
           {

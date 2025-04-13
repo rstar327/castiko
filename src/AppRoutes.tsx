@@ -24,7 +24,8 @@ const ProfileEditPage = React.lazy(() => import("@/pages/ProfileEditPage"));
 const ProfileMedia = React.lazy(() => import("@/pages/ProfileMedia"));
 const MyProfile = React.lazy(() => import("@/pages/MyProfile"));
 const Settings = React.lazy(() => import("@/pages/Settings"));
-const NotificationsPage = React.lazy(() => import("@/pages/NotificationsPage"));
+// Import NotificationsPage with explicit file path to avoid any potential issues
+const NotificationsPage = React.lazy(() => import("@/pages/NotificationsPage.tsx"));
 const ProfilePage = React.lazy(() => import("@/pages/ProfilePage"));
 
 // Loading component for suspense fallback

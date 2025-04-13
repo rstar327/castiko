@@ -111,6 +111,14 @@ export default function ProfileEdit() {
     setIsSubmitting(true);
     
     try {
+      // Detect if on mobile device and apply specific optimizations
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      
+      // For mobile devices, show toast immediately to indicate processing
+      if (isMobile) {
+        toast.loading('Saving profile...', { duration: 5000 });
+      }
+      
       // Update local cache optimistically to improve UX
       const updatedProfile = { 
         ...profile, 
@@ -126,11 +134,11 @@ export default function ProfileEdit() {
       
       // Prepare the social data as a JSON object
       const socialData = {
-        facebook: data.social.facebook || "",
-        instagram: data.social.instagram || "",
-        imdb: data.social.imdb || "",
-        website: data.social.website || "",
-        date_of_birth: data.social.date_of_birth || "",
+        facebook: data.social?.facebook || "",
+        instagram: data.social?.instagram || "",
+        imdb: data.social?.imdb || "",
+        website: data.social?.website || "",
+        date_of_birth: data.social?.date_of_birth || "",
         education: data.education || "",
         introduction_video: data.introduction_video || "",
         introduction: data.introduction || "",
@@ -143,7 +151,7 @@ export default function ProfileEdit() {
       const basicFields = {
         first_name: data.first_name,
         last_name: data.last_name,
-        is_profile_public: data.isProfilePublic,
+        is_profile_public: !!data.isProfilePublic,
         whatsapp_link: data.whatsapp_link || "",
         updated_at: new Date().toISOString()
       };
@@ -160,21 +168,31 @@ export default function ProfileEdit() {
         console.log('Basic fields updated successfully');
       }
       
+      // For mobile devices, add a small delay between requests to avoid overwhelming the device
+      if (isMobile) {
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+      
       // Now try to update each field individually to handle schema cache issues
       const fieldUpdates = [
         { name: 'phone_number', value: data.phone_number || null },
         { name: 'height', value: data.height?.toString() || null },
         { name: 'location', value: data.location || null },
-        { name: 'screen_age_min', value: data.screenAgeMin || 0 },
-        { name: 'screen_age_max', value: data.screenAgeMax || 0 },
+        { name: 'screen_age_min', value: typeof data.screenAgeMin === 'number' ? data.screenAgeMin : 0 },
+        { name: 'screen_age_max', value: typeof data.screenAgeMax === 'number' ? data.screenAgeMax : 0 },
         { name: 'social', value: socialData },
         { name: 'skills', value: Array.isArray(data.skills) ? data.skills : [] },
         { name: 'languages', value: Array.isArray(data.languages) ? data.languages : [] },
         { name: 'profile_image', value: data.profile_image || null },
-        { name: 'photos', value: Array.isArray(data.photos) ? data.photos : [] }
+        { name: 'photos', value: Array.isArray(data.photos) ? data.photos : [] },
+        { name: 'introduction_video', value: data.introduction_video || null },
+        { name: 'additional_videos', value: Array.isArray(data.additional_videos) ? data.additional_videos : [] }
       ];
       
       // Update each field individually
+      let successCount = 0;
+      let totalFields = fieldUpdates.length;
+      
       for (const field of fieldUpdates) {
         if (field.value !== null) {
           try {
@@ -192,13 +210,15 @@ export default function ProfileEdit() {
               console.warn(`Could not update ${field.name}:`, fieldError);
             } else {
               console.log(`${field.name} updated successfully`);
+              successCount++;
             }
           } catch (err) {
             console.error(`Error updating ${field.name}:`, err);
           }
           
           // Add a small delay between updates to avoid rate limiting
-          await new Promise(resolve => setTimeout(resolve, 100));
+          // Use a longer delay on mobile to prevent overwhelming the device
+          await new Promise(resolve => setTimeout(resolve, isMobile ? 200 : 100));
         }
       }
       
@@ -217,6 +237,7 @@ export default function ProfileEdit() {
             console.warn('Could not update education:', educationError);
           } else {
             console.log('Education field updated successfully');
+            successCount++;
           }
         } catch (err) {
           console.error('Error updating education field:', err);
@@ -237,6 +258,7 @@ export default function ProfileEdit() {
             console.warn('Could not update introduction:', introError);
           } else {
             console.log('Introduction field updated successfully');
+            successCount++;
           }
         } catch (err) {
           console.error('Error updating introduction field:', err);
@@ -244,39 +266,44 @@ export default function ProfileEdit() {
       }
       
       // Try to update all fields in a single request as a fallback
-      try {
-        const allFields = {
-          first_name: data.first_name,
-          last_name: data.last_name,
-          phone_number: data.phone_number || null,
-          height: data.height?.toString() || null,
-          location: data.location || null,
-          screen_age_min: data.screenAgeMin || 0,
-          screen_age_max: data.screenAgeMax || 0,
-          skills: Array.isArray(data.skills) ? data.skills : [],
-          languages: Array.isArray(data.languages) ? data.languages : [],
-          profile_image: data.profile_image || null,
-          photos: Array.isArray(data.photos) ? data.photos : [],
-          social: socialData,
-          education: data.education || null,
-          introduction: data.introduction || null,
-          is_profile_public: data.isProfilePublic,
-          whatsapp_link: data.whatsapp_link || "",
-          updated_at: new Date().toISOString()
-        };
-        
-        const { error: allFieldsError } = await supabase
-          .from('profiles')
-          .update(allFields)
-          .eq('id', user.id);
-        
-        if (allFieldsError) {
-          console.warn('Could not update all fields together:', allFieldsError);
-        } else {
-          console.log('All fields updated successfully together');
+      // This is especially important if individual updates failed
+      if (successCount < totalFields) {
+        try {
+          const allFields = {
+            first_name: data.first_name,
+            last_name: data.last_name,
+            phone_number: data.phone_number || null,
+            height: data.height?.toString() || null,
+            location: data.location || null,
+            screen_age_min: typeof data.screenAgeMin === 'number' ? data.screenAgeMin : 0,
+            screen_age_max: typeof data.screenAgeMax === 'number' ? data.screenAgeMax : 0,
+            skills: Array.isArray(data.skills) ? data.skills : [],
+            languages: Array.isArray(data.languages) ? data.languages : [],
+            profile_image: data.profile_image || null,
+            photos: Array.isArray(data.photos) ? data.photos : [],
+            social: socialData,
+            education: data.education || null,
+            introduction: data.introduction || null,
+            is_profile_public: !!data.isProfilePublic,
+            whatsapp_link: data.whatsapp_link || "",
+            introduction_video: data.introduction_video || null,
+            additional_videos: Array.isArray(data.additional_videos) ? data.additional_videos : [],
+            updated_at: new Date().toISOString()
+          };
+          
+          const { error: allFieldsError } = await supabase
+            .from('profiles')
+            .update(allFields)
+            .eq('id', user.id);
+          
+          if (allFieldsError) {
+            console.warn('Could not update all fields together:', allFieldsError);
+          } else {
+            console.log('All fields updated successfully together');
+          }
+        } catch (err) {
+          console.error('Error updating all fields together:', err);
         }
-      } catch (err) {
-        console.error('Error updating all fields together:', err);
       }
 
       // Success notification and redirect
@@ -287,11 +314,21 @@ export default function ProfileEdit() {
       queryClient.invalidateQueries({ queryKey: ['my-profile'] });
       queryClient.invalidateQueries({ queryKey: ['profile-edit'] });
       
+      // For mobile devices, add a small delay before navigation to ensure toast is visible
+      if (isMobile) {
+        await new Promise(resolve => setTimeout(resolve, 800));
+      }
+      
       // Navigate to profile view
       navigate('/profile');
     } catch (error) {
       console.error("Error updating profile:", error);
       toast.error('Failed to update profile. Please try again.');
+      
+      // On mobile, scroll to top to ensure error message is visible
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        window.scrollTo(0, 0);
+      }
     } finally {
       setIsSubmitting(false);
     }

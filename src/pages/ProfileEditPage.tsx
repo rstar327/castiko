@@ -150,11 +150,21 @@ export default function ProfileEditPage() {
         ...profile, 
         ...formData,
         date_of_birth: dateOfBirth,
+        introduction_video: formData.introduction_video || '',
+        additional_videos: Array.isArray(formData.additional_videos) ? formData.additional_videos : [],
         social: {
+          ...profile.social,
           ...formData.social,
-          date_of_birth: dateOfBirth // Ensure consistent in both places
+          date_of_birth: dateOfBirth, // Ensure consistent in both places
+          introduction_video: formData.introduction_video || '' // Ensure consistent in both places
         }
       };
+      
+      console.log('Optimistic update with date_of_birth:', dateOfBirth);
+      console.log('Optimistic update with introduction_video:', formData.introduction_video);
+      console.log('Optimistic update with additional_videos:', formData.additional_videos);
+      console.log('Social object with date_of_birth and introduction_video:', updatedProfile.social);
+      
       queryClient.setQueryData(['profile', user.id], updatedProfile);
 
       console.log('Starting profile update with data:', formData);
@@ -171,6 +181,8 @@ export default function ProfileEditPage() {
           ? formData.additional_videos
           : []
       };
+      
+      console.log('Prepared social data with date_of_birth:', socialData);
       
       // Start with basic fields that are most likely to succeed
       const basicFields = {
@@ -214,6 +226,9 @@ export default function ProfileEditPage() {
       
       // Prioritize updating date_of_birth first
       try {
+        console.log('Explicitly updating date_of_birth field to:', dateOfBirth);
+        
+        // Try to update the date_of_birth as a direct field first
         const { error: dobError } = await supabase
           .from('profiles')
           .update({
@@ -224,8 +239,27 @@ export default function ProfileEditPage() {
           
         if (dobError) {
           console.warn('Could not update date_of_birth directly:', dobError);
+          
+          // If direct update fails, try updating it within the social object
+          console.log('Trying to update date_of_birth through social object');
+          const { error: socialDobError } = await supabase
+            .from('profiles')
+            .update({
+              social: {
+                ...socialData,
+                date_of_birth: dateOfBirth
+              },
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
+            
+          if (socialDobError) {
+            console.warn('Could not update date_of_birth in social object:', socialDobError);
+          } else {
+            console.log('Date of birth field updated successfully through social object');
+          }
         } else {
-          console.log('Date of birth field updated successfully');
+          console.log('Date of birth field updated successfully as direct field');
         }
       } catch (err) {
         console.error('Error updating date_of_birth field:', err);
@@ -302,21 +336,44 @@ export default function ProfileEditPage() {
       
       // Specifically update video fields to ensure they're saved properly
       try {
-        const videoUpdateObj = {
-          introduction_video: formData.introduction_video || "",
-          additional_videos: Array.isArray(formData.additional_videos) ? formData.additional_videos : [],
-          updated_at: new Date().toISOString()
-        };
+        console.log('Explicitly updating video fields to:', {
+          introduction_video: formData.introduction_video,
+          additional_videos: formData.additional_videos
+        });
         
+        // Try to update the introduction_video as a direct field first
         const { error: videoError } = await supabase
           .from('profiles')
-          .update(videoUpdateObj)
+          .update({
+            introduction_video: formData.introduction_video || "",
+            additional_videos: Array.isArray(formData.additional_videos) ? formData.additional_videos : [],
+            updated_at: new Date().toISOString()
+          })
           .eq('id', user.id);
           
         if (videoError) {
-          console.warn('Could not update video fields:', videoError);
+          console.warn('Could not update video fields directly:', videoError);
+          
+          // If direct update fails, try updating them within the social object
+          console.log('Trying to update video fields through social object');
+          const { error: socialVideoError } = await supabase
+            .from('profiles')
+            .update({
+              social: {
+                ...socialData,
+                introduction_video: formData.introduction_video || ""
+              },
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
+            
+          if (socialVideoError) {
+            console.warn('Could not update video fields in social object:', socialVideoError);
+          } else {
+            console.log('Video fields updated successfully through social object');
+          }
         } else {
-          console.log('Video fields updated successfully');
+          console.log('Video fields updated successfully as direct fields');
         }
       } catch (err) {
         console.error('Error updating video fields:', err);

@@ -50,15 +50,8 @@ export default function MyProfile() {
 
   // Simple navigation function that works on all devices
   const safeNavigate = (path: string) => {
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    
-    if (isMobile) {
-      // On mobile, direct navigation is most reliable
-      window.location.href = path;
-    } else {
-      // On desktop, use React Router's navigate
-      navigate(path);
-    }
+    // Always use React Router's navigate to prevent page refreshes
+    navigate(path);
   };
   
   // Handle button clicks consistently
@@ -188,38 +181,49 @@ export default function MyProfile() {
             {/* Empty div to maintain layout */}
           </div>
           <div className="flex items-center gap-2">
-            <a 
-              href="/"
+            <Button 
+              variant="ghost"
               className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-              onClick={(e) => handleButtonClick(e, '/')}
+              onClick={() => safeNavigate('/')}
             >
               <Home className="h-4 w-4" />
               Home
-            </a>
+            </Button>
             {profile.isProfilePublic && (
-              <a 
-                href={profile.username ? `/actor/u/${profile.username}` : `/actor/${user?.id}`}
+              <Button 
+                variant="ghost"
                 className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-                target="_blank"
-                rel="noopener noreferrer"
+                onClick={() => safeNavigate(profile.username ? `/actor/u/${profile.username}` : `/actor/${user?.id}`)}
               >
                 <ExternalLink className="h-4 w-4" />
                 View Public Profile
-              </a>
+              </Button>
             )}
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2 mb-4">
-          <Button variant="default" className="flex items-center gap-2">
+          <Button 
+            variant="default" 
+            className="flex items-center gap-2"
+            onClick={() => safeNavigate('/my-profile')}
+          >
             <User className="h-4 w-4" />
             View Profile
           </Button>
-          <Button variant="ghost" className="flex items-center gap-2" onClick={() => safeNavigate('/profile/edit')}>
+          <Button 
+            variant="ghost" 
+            className="flex items-center gap-2" 
+            onClick={() => safeNavigate('/profile/edit')}
+          >
             <Edit className="h-4 w-4" />
             Edit Profile
           </Button>
-          <Button variant="ghost" className="flex items-center gap-2" onClick={() => safeNavigate('/notifications')}>
+          <Button 
+            variant="ghost" 
+            className="flex items-center gap-2" 
+            onClick={() => safeNavigate('/notifications')}
+          >
             <Bell className="h-4 w-4" />
             Notifications
           </Button>
@@ -229,49 +233,52 @@ export default function MyProfile() {
       {/* Mobile-optimized navigation for smaller screens */}
       <div className="sm:hidden fixed top-[60px] left-0 right-0 bg-white z-10 border-b border-gray-200 shadow-sm px-4 py-2">
         <div className="overflow-x-auto pb-1 flex items-center gap-2 no-scrollbar whitespace-nowrap flex-nowrap">
-          <a 
-            href="/"
+          <Button 
+            variant="ghost"
             className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-            onClick={(e) => handleButtonClick(e, '/')}
+            onClick={() => safeNavigate('/')}
           >
             <Home className="h-4 w-4" />
             Home
-          </a>
+          </Button>
           
           {profile.isProfilePublic && (
-            <a 
-              href={profile.username ? `/actor/u/${profile.username}` : `/actor/${user?.id}`}
+            <Button 
+              variant="ghost"
               className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={() => safeNavigate(profile.username ? `/actor/u/${profile.username}` : `/actor/${user?.id}`)}
             >
               <ExternalLink className="h-4 w-4" />
               View Public
-            </a>
+            </Button>
           )}
           
-          <div className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-white bg-primary">
+          <Button 
+            variant="primary"
+            className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-white bg-primary"
+            onClick={() => safeNavigate('/my-profile')}
+          >
             <User className="h-4 w-4" />
             View Profile
-          </div>
+          </Button>
           
-          <a 
-            href="/profile/edit"
+          <Button 
+            variant="ghost"
             className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-            onClick={(e) => handleButtonClick(e, '/profile/edit')}
+            onClick={() => safeNavigate('/profile/edit')}
           >
             <Edit className="h-4 w-4" />
             Edit Profile
-          </a>
+          </Button>
           
-          <a 
-            href="/notifications"
+          <Button 
+            variant="ghost"
             className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-            onClick={(e) => handleButtonClick(e, '/notifications')}
+            onClick={() => safeNavigate('/notifications')}
           >
             <Bell className="h-4 w-4" />
             Notifications
-          </a>
+          </Button>
         </div>
       </div>
       
@@ -498,14 +505,14 @@ export default function MyProfile() {
                     <CardTitle>Media & Gallery</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    {profile.introduction && (
+                    {profile.introduction_video && (
                       <div className="mb-6">
                         <h3 className="text-base font-medium mb-3">Introduction Video</h3>
                         <div className="aspect-video bg-gray-100 rounded-md flex items-center justify-center">
-                          {isValidYouTubeUrl(profile.introduction) ? (
+                          {isValidYouTubeUrl(profile.introduction_video) ? (
                             <iframe
                               className="w-full h-full rounded-md"
-                              src={getYouTubeEmbedUrl(profile.introduction)}
+                              src={getYouTubeEmbedUrl(profile.introduction_video)}
                               title="Introduction Video"
                               allowFullScreen
                               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -513,9 +520,39 @@ export default function MyProfile() {
                           ) : (
                             <div className="text-center p-4">
                               <Film className="h-10 w-10 mx-auto text-gray-400 mb-2" />
-                              <p>{profile.introduction}</p>
+                              <p>No valid video URL provided</p>
                             </div>
                           )}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Additional Videos */}
+                    {profile.additional_videos && profile.additional_videos.length > 0 && (
+                      <div className="mb-6">
+                        <h3 className="text-base font-medium mb-3">Additional Videos</h3>
+                        <div className="space-y-4">
+                          {profile.additional_videos.map((video, index) => (
+                            <div key={index} className="mb-4">
+                              <div className="flex items-center mb-2">
+                                <div className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-secondary text-secondary-foreground mr-2`}>
+                                  {video.platform}
+                                </div>
+                                <span className="text-sm text-gray-500 truncate">{video.url}</span>
+                              </div>
+                              {video.platform === 'youtube' && isValidYouTubeUrl(video.url) && (
+                                <div className="aspect-video bg-gray-100 rounded-md">
+                                  <iframe
+                                    className="w-full h-full rounded-md"
+                                    src={getYouTubeEmbedUrl(video.url)}
+                                    title={`Additional Video ${index + 1}`}
+                                    allowFullScreen
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}

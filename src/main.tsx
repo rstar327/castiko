@@ -3,8 +3,16 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
 import ErrorBoundary from './components/ui/ErrorBoundary';
+import './fixes/reactJSXFix';
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+window.React = React;
+
+const rootElement = document.getElementById('root');
+if (!rootElement) throw new Error('Root element not found');
+
+const root = ReactDOM.createRoot(rootElement);
+
+root.render(
   <React.StrictMode>
     <ErrorBoundary>
       <App />

@@ -106,18 +106,29 @@ export function useFetchProfile(userId: string | undefined, options?: Partial<Us
                 imdb: (data.social as SocialData).imdb ?? '',
                 website: (data.social as SocialData).website ?? '',
                 introduction_video: (data.social as SocialData).introduction_video ?? '',
-                date_of_birth: (data.social as SocialData).date_of_birth ?? '',
+                date_of_birth: (data.social as SocialData).date_of_birth ?? data.date_of_birth ?? '',
               } : {
                 facebook: '',
                 instagram: '',
                 imdb: '',
                 website: '',
-                date_of_birth: '',
+                date_of_birth: data.date_of_birth ?? '',
                 introduction_video: ''
               }
             } as unknown as DbProfile;
             
+            // Ensure date_of_birth is consistently set from both sources
             const profile = dbToProfile(profileData);
+            
+            // Double-check the date_of_birth is properly set
+            if (data.date_of_birth && (!profile.date_of_birth || profile.date_of_birth === '')) {
+              profile.date_of_birth = data.date_of_birth;
+              if (profile.social) {
+                profile.social.date_of_birth = data.date_of_birth;
+              }
+            }
+            
+            console.log('Profile loaded with date_of_birth:', profile.date_of_birth);
             setLocalProfile(profile);
             return profile;
           } catch (err: any) {

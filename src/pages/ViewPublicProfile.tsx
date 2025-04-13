@@ -40,6 +40,7 @@ type ProfileData = {
   languages: string[] | null;
   education: string | null;
   introduction: string | null;
+  introduction_video: string | null;
   social: SocialLinks | null;
   is_profile_complete: boolean | null;
   is_profile_public: boolean | null;
@@ -47,6 +48,7 @@ type ProfileData = {
   photos: string[] | null;
   username: string | null;
   whatsapp_link: string | null;
+  date_of_birth: string | null;
 }
 
 type ViewPublicProfileProps = {
@@ -274,6 +276,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             : [],
         education: data.education || '',
         introduction: data.introduction || '',
+        introduction_video: data.introduction_video || '',
         social: data.social as SocialLinks || {},
         is_profile_complete: !!data.is_profile_complete,
         is_profile_public: !!data.is_profile_public,
@@ -281,6 +284,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         photos: Array.isArray(data.photos) ? data.photos : [],
         username: data.username || '',
         whatsapp_link: data.whatsapp_link || '',
+        date_of_birth: data.date_of_birth || '',
       };
 
       console.log('Successfully fetched profile data:', profileData);
@@ -427,6 +431,16 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             </CardHeader>
             <CardContent className="pt-4">
               <div className="space-y-4 sm:space-y-6">
+                {profile.date_of_birth && (
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500 text-left">Date of Birth</h3>
+                    <p className="flex items-center mt-1">
+                      <Calendar className="h-4 w-4 mr-2 text-gray-400" />
+                      {profile.date_of_birth}
+                    </p>
+                  </div>
+                )}
+                
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 text-left">Screen Age Range</h3>
                   <p className="flex items-center mt-1">
@@ -595,7 +609,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                         Introduction
                       </h3>
                       <p className="mt-2 text-gray-700 text-left text-sm sm:text-base">
-                        {isValidYouTubeUrl(profile.introduction) ? 'YouTube video link available in Media tab' : profile.introduction}
+                        {profile.introduction}
                       </p>
                     </div>
                   )}
@@ -654,13 +668,13 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                   <CardTitle className="text-lg sm:text-xl">Media & Gallery</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {profile.introduction && typeof profile.introduction === 'string' && isValidYouTubeUrl(profile.introduction) && (
+                  {profile.introduction_video && typeof profile.introduction_video === 'string' && isValidYouTubeUrl(profile.introduction_video) && (
                     <div className="mb-4 sm:mb-6">
                       <h3 className="text-base font-medium mb-2 sm:mb-3">Introduction Video</h3>
                       <div className="aspect-video bg-gray-100 rounded-md">
                         <iframe
                           className="w-full h-full rounded-md"
-                          src={getYouTubeEmbedUrl(profile.introduction)}
+                          src={getYouTubeEmbedUrl(profile.introduction_video)}
                           title="Introduction Video"
                           allowFullScreen
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -688,7 +702,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                   )}
                   
                   {(!profile.photos || profile.photos.length === 0) && 
-                   !(profile.introduction && typeof profile.introduction === 'string' && isValidYouTubeUrl(profile.introduction)) && (
+                   !(profile.introduction_video && typeof profile.introduction_video === 'string' && isValidYouTubeUrl(profile.introduction_video)) && (
                     <div className="text-center py-6">
                       <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
                         <Film className="h-8 w-8 text-gray-400" />
