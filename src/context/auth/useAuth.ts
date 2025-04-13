@@ -5,6 +5,7 @@ import { AuthContextType, UserProfile } from './types';
 // Default values to use when context is not available
 const defaultAuthValues: AuthContextType = {
   user: null,
+  session: null,
   isLoading: false,
   isAuthenticated: false,
   error: null,
@@ -13,6 +14,7 @@ const defaultAuthValues: AuthContextType = {
   signUpWithEmail: async (_: string, __: string) => { console.warn('Auth provider not initialized'); },
   logout: async () => { console.warn('Auth provider not initialized'); },
   updateUser: async (_: Partial<UserProfile>) => { console.warn('Auth provider not initialized'); },
+  navigateToPage: (_: string) => { console.warn('Auth provider not initialized'); },
 };
 
 export const useAuth = (): AuthContextType => {

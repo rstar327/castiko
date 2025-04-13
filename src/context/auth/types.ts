@@ -1,4 +1,4 @@
-import { User } from '@supabase/supabase-js';
+import { User, Session } from '@supabase/supabase-js';
 
 export interface UserProfile extends Omit<User, 'phone'> {
   phoneNumber?: string;
@@ -8,6 +8,7 @@ export interface UserProfile extends Omit<User, 'phone'> {
 
 export interface AuthContextType {
   user: UserProfile | null;
+  session?: Session | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: Error | null;

@@ -16,7 +16,7 @@ import { Separator } from '@/components/ui/separator';
 import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 import SimpleFooter from '@/components/shared/SimpleFooter';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/context/auth/useAuth';
+import { useAuth } from '@/context/auth';
 import { toast } from '@/hooks/use-toast';
 
 // Define types to match the database structure
@@ -166,20 +166,40 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   
   const navigate = useNavigate();
   
+  // Simple navigation function that works on all devices
+  const safeNavigate = (path: string) => {
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    
+    if (isMobile) {
+      // On mobile, direct navigation is most reliable
+      window.location.href = path;
+    } else {
+      // On desktop, use React Router's navigate
+      navigate(path);
+    }
+  };
+  
+  // Handle button clicks consistently
+  const handleButtonClick = (e: React.MouseEvent, path: string) => {
+    e.preventDefault();
+    safeNavigate(path);
+  };
+  
   // Function to safely navigate back
-  const handleBackToProfile = () => {
-    try {
-      // Check if there's a previous page in the navigation stack
-      if (window.history.length > 1) {
+  const handleBackToProfile = (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    
+    // Check if there's a previous page in the navigation stack
+    if (window.history.length > 1) {
+      try {
         navigate(-1);
-      } else {
-        // If no previous page, go to the my-profile page
-        navigate('/my-profile');
+      } catch (error) {
+        // If navigate(-1) fails, fall back to direct navigation
+        safeNavigate('/my-profile');
       }
-    } catch (error) {
-      console.error('Navigation error:', error);
-      // Fallback if navigation fails
-      window.location.href = '/my-profile';
+    } else {
+      // If no previous page, go to the my-profile page
+      safeNavigate('/my-profile');
     }
   };
   
@@ -320,7 +340,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       {isUserAuthenticated && (
         <div className="fixed top-4 sm:top-6 right-4 sm:right-6 z-50">
           <Button 
-            onClick={handleBackToProfile}
+            onClick={(e) => handleBackToProfile(e)}
             className="bg-blue-600 hover:bg-blue-700 text-white shadow-md flex items-center gap-2 px-4 py-2"
           >
             <ArrowLeft size={18} />
@@ -692,7 +712,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                 <p className="text-gray-600">Create your own actor profile on Castiko and share your link with anyone.</p>
                 {isUserAuthenticated ? (
                   <Button 
-                    onClick={handleBackToProfile}
+                    onClick={(e) => handleButtonClick(e, '/my-profile')}
                     className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md text-base sm:text-lg font-medium"
                   >
                     Go to My Profile

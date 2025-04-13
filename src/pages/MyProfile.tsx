@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/auth';
@@ -47,6 +47,25 @@ export default function MyProfile() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = React.useState('about');
+
+  // Simple navigation function that works on all devices
+  const safeNavigate = (path: string) => {
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    
+    if (isMobile) {
+      // On mobile, direct navigation is most reliable
+      window.location.href = path;
+    } else {
+      // On desktop, use React Router's navigate
+      navigate(path);
+    }
+  };
+  
+  // Handle button clicks consistently
+  const handleButtonClick = (e: React.MouseEvent, path: string) => {
+    e.preventDefault();
+    safeNavigate(path);
+  };
 
   const { data: profile, isLoading, error } = useQuery<Profile>({
     queryKey: ['my-profile', user?.id],
@@ -145,7 +164,7 @@ export default function MyProfile() {
             <p className="text-gray-600 mb-4">
               You need to create your profile to showcase your talent.
             </p>
-            <Button onClick={() => navigate('/profile/edit')}>
+            <Button onClick={() => safeNavigate('/profile/edit')}>
               Create Your Profile
             </Button>
           </CardContent>
@@ -172,6 +191,7 @@ export default function MyProfile() {
             <a 
               href="/"
               className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
+              onClick={(e) => handleButtonClick(e, '/')}
             >
               <Home className="h-4 w-4" />
               Home
@@ -195,11 +215,11 @@ export default function MyProfile() {
             <User className="h-4 w-4" />
             View Profile
           </Button>
-          <Button variant="ghost" className="flex items-center gap-2" onClick={() => navigate('/profile/edit')}>
+          <Button variant="ghost" className="flex items-center gap-2" onClick={() => safeNavigate('/profile/edit')}>
             <Edit className="h-4 w-4" />
             Edit Profile
           </Button>
-          <Button variant="ghost" className="flex items-center gap-2" onClick={() => navigate('/notifications')}>
+          <Button variant="ghost" className="flex items-center gap-2" onClick={() => safeNavigate('/notifications')}>
             <Bell className="h-4 w-4" />
             Notifications
           </Button>
@@ -212,6 +232,7 @@ export default function MyProfile() {
           <a 
             href="/"
             className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
+            onClick={(e) => handleButtonClick(e, '/')}
           >
             <Home className="h-4 w-4" />
             Home
@@ -237,6 +258,7 @@ export default function MyProfile() {
           <a 
             href="/profile/edit"
             className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
+            onClick={(e) => handleButtonClick(e, '/profile/edit')}
           >
             <Edit className="h-4 w-4" />
             Edit Profile
@@ -245,6 +267,7 @@ export default function MyProfile() {
           <a 
             href="/notifications"
             className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
+            onClick={(e) => handleButtonClick(e, '/notifications')}
           >
             <Bell className="h-4 w-4" />
             Notifications
@@ -522,7 +545,7 @@ export default function MyProfile() {
                         <p className="text-gray-500 mb-4">Add photos to showcase your work</p>
                         <Button 
                           variant="outline"
-                          onClick={() => navigate('/profile/edit')}
+                          onClick={() => safeNavigate('/profile/edit')}
                         >
                           Add Photos
                         </Button>

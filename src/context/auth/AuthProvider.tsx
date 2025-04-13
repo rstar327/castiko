@@ -532,17 +532,143 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     window.location.href = path;
   };
 
+  // Special mobile handling - track navigation state changes
+  useEffect(() => {
+    // Only apply mobile-specific fixes
+    if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+      return; // Exit early for non-mobile devices
+    }
+    
+    console.log('Setting up mobile-specific navigation handlers');
+    
+    // Always clear my-profile path on mobile - mobile browsers handle history differently
+    if (sessionStorage.getItem('last_path') === '/my-profile') {
+      console.log('Clearing stored my-profile path for mobile');
+      sessionStorage.removeItem('last_path');
+    }
+    
+    // Disable automatic navigation refresh for mobile
+    const disableAutoRefresh = () => {
+      // Store if navigation was manually triggered
+      if (sessionStorage.getItem('manual_navigation') === 'true') {
+        // If this was manually triggered, we allow it and reset the flag
+        sessionStorage.removeItem('manual_navigation');
+        return;
+      }
+      
+      // For auto-refreshes, check if we're on a protected page
+      const currentPath = window.location.pathname;
+      if (currentPath.includes('/profile') || currentPath.includes('/my-profile') || currentPath.includes('/notifications')) {
+        // If this appears to be an automatic refresh, prevent state reset
+        sessionStorage.setItem('prevent_refresh', 'true');
+        console.log('Mobile: Preventing automatic state refresh');
+      }
+    };
+    
+    // Track page navigations on mobile
+    const handlePageShow = (event: PageTransitionEvent) => {
+      // Check if this is a back-forward cache restoration (bfcache)
+      if (event.persisted) {
+        console.log('Mobile: Page restored from back-forward cache');
+        // Explicitly mark this as not needing a refresh
+        sessionStorage.setItem('prevent_refresh', 'true');
+        
+        // Clear any initialization flags
+        sessionStorage.removeItem('auth_initializing');
+        return;
+      }
+      
+      const currentPath = window.location.pathname;
+      console.log('Mobile page show event on:', currentPath);
+      
+      // Run the auto-refresh prevention
+      disableAutoRefresh();
+      
+      // Check if we have a preserved path from switching apps/tabs
+      const preservedPath = sessionStorage.getItem('preserve_current_path');
+      
+      // Track this navigation time to prevent rapid re-initializations
+      sessionStorage.setItem('last_mobile_navigation_time', Date.now().toString());
+      
+      // If we're returning to the site with a preserved path, don't reset state
+      if (preservedPath) {
+        console.log(`Preserving user's location at: ${preservedPath}`);
+        // Only clean initialization flags, not the preserved path
+        sessionStorage.removeItem('auth_initializing');
+      }
+      // Otherwise handle normally for direct navigations
+      else if (currentPath === '/my-profile') {
+        sessionStorage.removeItem('last_path');
+        sessionStorage.removeItem('auth_initializing');
+      }
+    };
+    
+    // Handle history changes (including back button)
+    const handlePopState = () => {
+      const currentPath = window.location.pathname;
+      console.log('Mobile popstate event on:', currentPath);
+      
+      // Track time of this navigation
+      sessionStorage.setItem('last_mobile_navigation_time', Date.now().toString());
+      
+      // Prevent automatic refresh on navigation
+      sessionStorage.setItem('prevent_refresh', 'true');
+      
+      // Force cleanup of session storage on back button only for my-profile
+      if (currentPath === '/my-profile') {
+        sessionStorage.removeItem('last_path');
+        sessionStorage.removeItem('auth_initializing');
+      }
+    };
+    
+    // Handle page hiding (switching away from the tab/app)
+    const handlePageHide = () => {
+      // Store the current path when hiding the page (switching apps/tabs)
+      const currentPath = window.location.pathname;
+      console.log(`Mobile page hide event on: ${currentPath}`);
+      
+      // Store current path to preserve it when returning
+      sessionStorage.setItem('preserve_current_path', currentPath);
+      
+      // Only clean initialization flags
+      sessionStorage.removeItem('auth_initializing');
+    };
+    
+    // Add mobile-specific event listeners
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('pagehide', handlePageHide);
+    
+    // Clean up
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, []);
+
+  // Create a manual navigation function for mobile
+  const manualNavigate = (path: string): string => {
+    // Set flag to indicate this is a manual navigation
+    sessionStorage.setItem('manual_navigation', 'true');
+    // Remove prevention flags
+    sessionStorage.removeItem('prevent_refresh');
+    // Return the path for use with navigate
+    return path;
+  };
+
   const contextValue: AuthContextType = {
     user,
-    isAuthenticated: !!user,
+    session,
     isLoading,
+    isAuthenticated,
     error: null,
     loginWithEmail: handleLoginWithEmail,
     loginWithGoogle: handleLoginWithGoogle,
     signUpWithEmail: handleSignUpWithEmail,
     logout: handleLogout,
     updateUser: handleUpdateUser,
-    navigateToPage, // Add the navigation helper to the context
+    navigateToPage,
   };
 
   // Add path tracking effect to help restore correct page on app return - FIXED VERSION
@@ -723,86 +849,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => {
       window.removeEventListener('popstate', handleBackNavigation);
       window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, []);
-
-  // Special mobile handling - track navigation state changes
-  useEffect(() => {
-    // Only apply mobile-specific fixes
-    if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-      return; // Exit early for non-mobile devices
-    }
-    
-    console.log('Setting up mobile-specific navigation handlers');
-    
-    // Always clear my-profile path on mobile - mobile browsers handle history differently
-    if (sessionStorage.getItem('last_path') === '/my-profile') {
-      console.log('Clearing stored my-profile path for mobile');
-      sessionStorage.removeItem('last_path');
-    }
-    
-    // Track page navigations on mobile
-    const handlePageShow = () => {
-      const currentPath = window.location.pathname;
-      console.log('Mobile page show event on:', currentPath);
-      
-      // Check if we have a preserved path from switching apps/tabs
-      const preservedPath = sessionStorage.getItem('preserve_current_path');
-      
-      // Track this navigation time to prevent rapid re-initializations
-      sessionStorage.setItem('last_mobile_navigation_time', Date.now().toString());
-      
-      // If we're returning to the site with a preserved path, don't reset state
-      if (preservedPath) {
-        console.log(`Preserving user's location at: ${preservedPath}`);
-        // Only clean initialization flags, not the preserved path
-        sessionStorage.removeItem('auth_initializing');
-      }
-      // Otherwise handle normally for direct navigations
-      else if (currentPath === '/my-profile') {
-        sessionStorage.removeItem('last_path');
-        sessionStorage.removeItem('auth_initializing');
-      }
-    };
-    
-    // Handle history changes (including back button)
-    const handlePopState = () => {
-      const currentPath = window.location.pathname;
-      console.log('Mobile popstate event on:', currentPath);
-      
-      // Track time of this navigation
-      sessionStorage.setItem('last_mobile_navigation_time', Date.now().toString());
-      
-      // Force cleanup of session storage on back button only for my-profile
-      if (currentPath === '/my-profile') {
-        sessionStorage.removeItem('last_path');
-        sessionStorage.removeItem('auth_initializing');
-      }
-    };
-    
-    // Handle page hiding (switching away from the tab/app)
-    const handlePageHide = () => {
-      // Store the current path when hiding the page (switching apps/tabs)
-      const currentPath = window.location.pathname;
-      console.log(`Mobile page hide event on: ${currentPath}`);
-      
-      // Store current path to preserve it when returning
-      sessionStorage.setItem('preserve_current_path', currentPath);
-      
-      // Only clean initialization flags
-      sessionStorage.removeItem('auth_initializing');
-    };
-    
-    // Add mobile-specific event listeners
-    window.addEventListener('pageshow', handlePageShow);
-    window.addEventListener('popstate', handlePopState);
-    window.addEventListener('pagehide', handlePageHide);
-    
-    // Clean up
-    return () => {
-      window.removeEventListener('pageshow', handlePageShow);
-      window.removeEventListener('popstate', handlePopState);
-      window.removeEventListener('pagehide', handlePageHide);
     };
   }, []);
 
