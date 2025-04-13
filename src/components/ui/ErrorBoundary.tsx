@@ -13,7 +13,7 @@ interface State {
   suppressFallback: boolean; // Flag to suppress fallback UI for DOM-related errors
 }
 
-class ErrorBoundary extends Component<Props, State> {
+class ErrorBoundaryClass extends Component<Props, State> {
   private mountedRef: boolean = true;
   private errorResetTimeoutId: NodeJS.Timeout | null = null;
 
@@ -202,5 +202,10 @@ class ErrorBoundary extends Component<Props, State> {
     );
   }
 }
+
+// Create a functional component wrapper to use as JSX element
+const ErrorBoundary: React.FC<Props> = (props) => {
+  return <ErrorBoundaryClass {...props} />;
+};
 
 export default ErrorBoundary; 
