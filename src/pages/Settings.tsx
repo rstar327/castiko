@@ -120,7 +120,7 @@ const Settings = () => {
       });
       
       // Generate shareable URL for user feedback
-      const profileUrl = username ? `castiko.com/actor/u/${username}` : '';
+      const profileUrl = username ? `castiko.com/${username}` : '';
       
       if (profileUrl) {
         toast({
@@ -179,7 +179,7 @@ const Settings = () => {
                 <Label htmlFor="username">Profile URL</Label>
                 <div className="flex mt-1">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
-                    castiko.com/actor/u/
+                    castiko.com/
                   </span>
                   <Input 
                     id="username" 
@@ -196,7 +196,7 @@ const Settings = () => {
                 )}
                 {username && isValidUsername && (
                   <p className="text-green-600 text-sm mt-1">
-                    Your profile will be accessible at: castiko.com/actor/u/{username}
+                    Your profile will be accessible at: castiko.com/{username}
                   </p>
                 )}
               </div>
