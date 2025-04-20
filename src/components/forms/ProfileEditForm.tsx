@@ -238,14 +238,14 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
   useEffect(() => {
     try {
       // Ensure we have a valid array of videos from the profile
-      let initialVideos = [];
+      let initialVideos: VideoEntry[] = [];
       
       if (profile.additional_videos && Array.isArray(profile.additional_videos)) {
         // Make a deep copy to avoid reference issues
         initialVideos = JSON.parse(JSON.stringify(profile.additional_videos));
         
         // Validate each video has the required fields
-        initialVideos = initialVideos.filter(video => 
+        initialVideos = initialVideos.filter((video: VideoEntry) => 
           video && 
           typeof video === 'object' && 
           video.platform && 
@@ -297,7 +297,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
       // Ensure additional_videos is properly captured and properly formatted
       // Use the additionalVideos state which contains any videos added during the current session
       // Validate each video to make sure it has both platform and url
-      let validatedAdditionalVideos = [];
+      let validatedAdditionalVideos: Array<VideoEntry> = [];
       
       try {
         // Get videos from both potential sources to ensure we don't miss any
@@ -308,11 +308,13 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
         const combinedVideos = stateVideos.length > 0 ? stateVideos : formVideos;
         
         // Filter out invalid entries
-        validatedAdditionalVideos = combinedVideos.filter(video => 
+        validatedAdditionalVideos = combinedVideos.filter((video): video is VideoEntry => 
           video && 
           typeof video === 'object' && 
-          video.platform && 
-          video.url && 
+          'platform' in video &&
+          'url' in video &&
+          typeof video.platform === 'string' &&
+          typeof video.url === 'string' &&
           (video.platform === 'youtube' || video.platform === 'instagram')
         );
         
@@ -352,14 +354,14 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
         photos: Array.isArray(data.photos) ? data.photos : [],
         whatsapp_link: data.whatsapp_link || '',
         introduction_video: introductionVideo, // Use the captured value
-        additional_videos: validatedAdditionalVideos, // Use the validated additional videos
+        additional_videos: validatedAdditionalVideos as VideoEntry[], // Use the validated additional videos
         profile_image: data.profile_image || data.profileImage || '',
         username: data.username || '',
       };
       
       console.log("Submitting with date_of_birth:", dateOfBirth);
       console.log("Submitting with introduction_video:", introductionVideo);
-      console.log("Submitting with additional_videos:", validatedAdditionalVideos);
+      console.log("Submitting with additional_videos:", validatedAdditionalVideos as VideoEntry[]);
       
       try {
         await onSubmit(formData);
