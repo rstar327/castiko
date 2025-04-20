@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Coffee } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,7 +16,7 @@ const CreatorStorySection = () => {
                   Shiv here. I just made this tool for myself, and thought I'll share it with you too. 
                   This is what my profile looks like. If you find this useful, you can say thanks by buying me a coffee :)
                 </p>
-                <Button asChild variant="outline" size="sm" className="w-fit">
+                <Button asChild variant="outline" size="sm" className="w-fit hover:border-[#780177] hover:text-[#780177] transition-colors">
                   <a href="https://buymeacoffee.com/shivtandan" className="inline-flex items-center">
                     <Coffee className="mr-2 h-4 w-4" /> Buy me a coffee
                   </a>

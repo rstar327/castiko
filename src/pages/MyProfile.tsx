@@ -20,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import ProfileLayout from '@/components/layouts/ProfileLayout';
 import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
+import BurgerMenu from '@/components/BurgerMenu';
 
 // Add custom CSS for no-scrollbar class
 const noScrollbarStyle = `
@@ -134,6 +135,7 @@ export default function MyProfile() {
   if (isLoading) {
     return (
       <ProfileLayout activeTab="view">
+        <BurgerMenu />
         <ProfileSkeleton />
       </ProfileLayout>
     );
@@ -151,6 +153,7 @@ export default function MyProfile() {
   if (!profile) {
     return (
       <ProfileLayout activeTab="view">
+        <BurgerMenu />
         <Card className="w-full max-w-3xl mx-auto">
           <CardContent className="p-6 text-center">
             <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -177,116 +180,11 @@ export default function MyProfile() {
       {/* Add the style tag for no-scrollbar */}
       <style>{noScrollbarStyle}</style>
       
-      {/* Desktop navigation */}
-      <div className="hidden sm:block">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2">
-          <div className="mb-2 sm:mb-0">
-            {/* Empty div to maintain layout */}
-          </div>
-          <div className="flex items-center gap-2">
-            <Button 
-              variant="ghost"
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-              onClick={() => safeNavigate('/')}
-            >
-              <Home className="h-4 w-4" />
-              Home
-            </Button>
-            {profile.isProfilePublic && (
-              <Button 
-                variant="ghost"
-                className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-                onClick={() => safeNavigate(profile.username ? `/actor/u/${profile.username}` : `/actor/${user?.id}`)}
-              >
-                <ExternalLink className="h-4 w-4" />
-                View Public Profile
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 mb-4">
-          <Button 
-            variant="default" 
-            className="flex items-center gap-2"
-            onClick={() => safeNavigate('/my-profile')}
-          >
-            <User className="h-4 w-4" />
-            View Profile
-          </Button>
-          <Button 
-            variant="ghost" 
-            className="flex items-center gap-2" 
-            onClick={() => safeNavigate('/profile/edit')}
-          >
-            <Edit className="h-4 w-4" />
-            Edit Profile
-          </Button>
-          <Button 
-            variant="ghost" 
-            className="flex items-center gap-2" 
-            onClick={() => safeNavigate('/notifications')}
-          >
-            <Bell className="h-4 w-4" />
-            Notifications
-          </Button>
-        </div>
-      </div>
-
-      {/* Mobile-optimized navigation for smaller screens */}
-      <div className="sm:hidden fixed top-[60px] left-0 right-0 bg-white z-10 border-b border-gray-200 shadow-sm px-4 py-2">
-        <div className="overflow-x-auto pb-1 flex items-center gap-2 no-scrollbar whitespace-nowrap flex-nowrap">
-          <Button 
-            variant="ghost"
-            className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-            onClick={() => safeNavigate('/')}
-          >
-            <Home className="h-4 w-4" />
-            Home
-          </Button>
-          
-          {profile.isProfilePublic && (
-            <Button 
-              variant="ghost"
-              className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-              onClick={() => safeNavigate(profile.username ? `/actor/u/${profile.username}` : `/actor/${user?.id}`)}
-            >
-              <ExternalLink className="h-4 w-4" />
-              View Public
-            </Button>
-          )}
-          
-          <Button 
-            variant="default"
-            className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-white bg-primary"
-            onClick={() => safeNavigate('/my-profile')}
-          >
-            <User className="h-4 w-4" />
-            View Profile
-          </Button>
-          
-          <Button 
-            variant="ghost"
-            className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-            onClick={() => safeNavigate('/profile/edit')}
-          >
-            <Edit className="h-4 w-4" />
-            Edit Profile
-          </Button>
-          
-          <Button 
-            variant="ghost"
-            className="inline-flex flex-shrink-0 items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md text-gray-700 bg-transparent hover:bg-gray-100"
-            onClick={() => safeNavigate('/notifications')}
-          >
-            <Bell className="h-4 w-4" />
-            Notifications
-          </Button>
-        </div>
-      </div>
+      {/* Add the Burger Menu */}
+      <BurgerMenu isProfilePublic={profile.isProfilePublic} username={profile.username} />
       
-      {/* Content area with margin to avoid overlap with fixed mobile navigation */}
-      <div className="mt-14 sm:mt-0">
+      {/* Content area */}
+      <div className="mt-4 pt-6 pb-6 px-1 sm:px-4">
         <div className="flex flex-col lg:flex-row gap-4">
           {/* Left Column - Profile Summary */}
           <div className="w-full lg:w-1/3">
@@ -604,67 +502,69 @@ export default function MyProfile() {
 
 function ProfileSkeleton() {
   return (
-    <div className="flex flex-col lg:flex-row gap-6 animate-pulse">
-      {/* Left Column Skeleton */}
-      <div className="w-full lg:w-1/3">
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-          <div className="flex flex-col items-center">
-            <div className="h-24 w-24 rounded-full bg-gray-200 mb-4"></div>
-            <div className="h-6 w-40 bg-gray-200 rounded mb-2"></div>
-            <div className="h-4 w-32 bg-gray-200 rounded mb-6"></div>
+    <div className="mt-4 pt-6 pb-6 px-1 sm:px-4">
+      <div className="flex flex-col lg:flex-row gap-6 animate-pulse">
+        {/* Left Column Skeleton */}
+        <div className="w-full lg:w-1/3">
+          <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div className="flex flex-col items-center">
+              <div className="h-24 w-24 rounded-full bg-gray-200 mb-4"></div>
+              <div className="h-6 w-40 bg-gray-200 rounded mb-2"></div>
+              <div className="h-4 w-32 bg-gray-200 rounded mb-6"></div>
+            </div>
+            
+            <div className="space-y-4 mt-4">
+              <div>
+                <div className="h-4 w-28 bg-gray-200 rounded mb-2"></div>
+                <div className="h-5 w-36 bg-gray-200 rounded"></div>
+              </div>
+              <div>
+                <div className="h-4 w-20 bg-gray-200 rounded mb-2"></div>
+                <div className="h-5 w-32 bg-gray-200 rounded"></div>
+              </div>
+              <div>
+                <div className="h-4 w-24 bg-gray-200 rounded mb-2"></div>
+                <div className="h-5 w-40 bg-gray-200 rounded mb-1"></div>
+                <div className="h-5 w-36 bg-gray-200 rounded"></div>
+              </div>
+            </div>
           </div>
           
-          <div className="space-y-4 mt-4">
-            <div>
-              <div className="h-4 w-28 bg-gray-200 rounded mb-2"></div>
-              <div className="h-5 w-36 bg-gray-200 rounded"></div>
-            </div>
-            <div>
-              <div className="h-4 w-20 bg-gray-200 rounded mb-2"></div>
-              <div className="h-5 w-32 bg-gray-200 rounded"></div>
-            </div>
-            <div>
-              <div className="h-4 w-24 bg-gray-200 rounded mb-2"></div>
-              <div className="h-5 w-40 bg-gray-200 rounded mb-1"></div>
-              <div className="h-5 w-36 bg-gray-200 rounded"></div>
+          <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="h-5 w-32 bg-gray-200 rounded mb-4"></div>
+            <div className="space-y-3">
+              <div className="h-6 w-full bg-gray-200 rounded"></div>
+              <div className="h-6 w-full bg-gray-200 rounded"></div>
+              <div className="h-6 w-2/3 bg-gray-200 rounded"></div>
             </div>
           </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <div className="h-5 w-32 bg-gray-200 rounded mb-4"></div>
-          <div className="space-y-3">
-            <div className="h-6 w-full bg-gray-200 rounded"></div>
-            <div className="h-6 w-full bg-gray-200 rounded"></div>
-            <div className="h-6 w-2/3 bg-gray-200 rounded"></div>
+        {/* Right Column Skeleton */}
+        <div className="w-full lg:w-2/3 space-y-6">
+          <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="h-6 w-40 bg-gray-200 rounded mb-4"></div>
+            <div className="space-y-4">
+              <div className="h-20 w-full bg-gray-200 rounded"></div>
+            </div>
           </div>
-        </div>
-      </div>
-      
-      {/* Right Column Skeleton */}
-      <div className="w-full lg:w-2/3 space-y-6">
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <div className="h-6 w-40 bg-gray-200 rounded mb-4"></div>
-          <div className="space-y-4">
-            <div className="h-20 w-full bg-gray-200 rounded"></div>
+          
+          <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="h-6 w-32 bg-gray-200 rounded mb-4"></div>
+            <div className="flex flex-wrap gap-3">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-8 w-20 bg-gray-200 rounded"></div>
+              ))}
+            </div>
           </div>
-        </div>
-        
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <div className="h-6 w-32 bg-gray-200 rounded mb-4"></div>
-          <div className="flex flex-wrap gap-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-8 w-20 bg-gray-200 rounded"></div>
-            ))}
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <div className="h-6 w-36 bg-gray-200 rounded mb-4"></div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="aspect-square bg-gray-200 rounded"></div>
-            ))}
+          
+          <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="h-6 w-36 bg-gray-200 rounded mb-4"></div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="aspect-square bg-gray-200 rounded"></div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

@@ -24,7 +24,7 @@ const HeroSection = () => {
             transition={{ duration: 0.5 }}
           >
             Share your acting profile <br />
-            <span className="text-primary block sm:inline"> like a pro.</span>
+            <span className="block sm:inline" style={{ color: "#780177" }}> like a pro.</span>
           </motion.h1>
         </div>
       </motion.div>

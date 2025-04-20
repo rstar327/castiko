@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -10,7 +9,7 @@ const OtherWorkSection = () => {
         <p className="text-lg text-gray-600 mb-8">
           And check out my other work on my website when you get the chance.
         </p>
-        <Button asChild variant="outline" className="rounded-xl border-gray-200 hover:bg-gray-50 shadow-sm">
+        <Button asChild variant="outline" className="rounded-xl border-gray-200 hover:border-[#780177] hover:text-[#780177] shadow-sm transition-colors">
           <a href="https://example.com" target="_blank" rel="noopener noreferrer">
             Visit My Website
           </a>

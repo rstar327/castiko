@@ -26,7 +26,7 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
               transition={{ duration: 0.5 }}
             >
               <div className="bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full">
-                <div className="h-16 w-16 rounded-full bg-primary flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto">1</div>
+                <div className="h-16 w-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto" style={{ backgroundColor: "#780177" }}>1</div>
                 <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Create Your Profile</h3>
                 <p className="text-gray-600 text-center">
                   Sign up and add your photos, videos, and professional details to your portfolio.
@@ -43,7 +43,7 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
               transition={{ duration: 0.5, delay: 0.2 }}
             >
               <div className="bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full">
-                <div className="h-16 w-16 rounded-full bg-primary flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto">2</div>
+                <div className="h-16 w-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto" style={{ backgroundColor: "#780177" }}>2</div>
                 <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Make It Public</h3>
                 <p className="text-gray-600 text-center">
                   Toggle your profile to public and get your unique shareable link.
@@ -60,7 +60,7 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
               transition={{ duration: 0.5, delay: 0.4 }}
             >
               <div className="bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full">
-                <div className="h-16 w-16 rounded-full bg-primary flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto">3</div>
+                <div className="h-16 w-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto" style={{ backgroundColor: "#780177" }}>3</div>
                 <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Share With Anyone</h3>
                 <p className="text-gray-600 text-center">
                   Send your profile link to anyone you want.
