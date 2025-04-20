@@ -30,6 +30,13 @@ const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
     navigate(path);
   };
 
+  const handlePublicProfileNavigation = () => {
+    setIsOpen(false);
+    const url = username ? `/actor/u/${username}` : `/actor/${user?.id}`;
+    // Use direct location change for the public profile to prevent navigation issues
+    window.location.href = url;
+  };
+
   const handleLogout = async () => {
     setIsOpen(false);
     await logout();
@@ -119,7 +126,7 @@ const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
               <Button
                 variant="ghost"
                 className="justify-start"
-                onClick={() => handleNavigation(username ? `/actor/u/${username}` : `/actor/${user?.id}`)}
+                onClick={handlePublicProfileNavigation}
               >
                 <ExternalLink className="mr-2 h-4 w-4" />
                 View Public Profile
