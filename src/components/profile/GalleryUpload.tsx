@@ -261,7 +261,7 @@ export function GalleryUpload({
                 setImages([]);
                 onImagesUploaded([]);
               }}
-              className="flex items-center"
+              className="flex items-center hover:bg-red-600 hover:text-white hover:border-red-600 transition-colors"
             >
               <Trash2 className="h-4 w-4 mr-1" />
               Clear All

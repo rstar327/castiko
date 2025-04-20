@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Catamaran:wght@400;500;600;700&family=Vollkorn:wght@400;500;600;700&display=swap');
 
 @tailwind base;
@@ -16,7 +15,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
     
-    --primary: 210 100% 50%;
+    --primary: 301 97% 24%;
     --primary-foreground: 0 0% 98%;
     
     --secondary: 210 40% 96.1%;
@@ -48,12 +47,20 @@
   html {
     scroll-behavior: smooth;
     height: 100%;
+    width: 100%;
+    overflow-x: hidden; /* Prevent horizontal scrolling */
+    -webkit-text-size-adjust: 100%; /* Prevent iOS font size adjustment */
+    text-size-adjust: 100%; /* Standard property */
   }
   
   body {
     @apply bg-background text-foreground antialiased;
     height: 100%;
+    width: 100%;
+    overflow-x: hidden; /* Prevent horizontal scrolling */
     font-feature-settings: "cv02", "cv03", "cv04", "salt", "ss01";
+    -webkit-overflow-scrolling: touch; /* Improve scrolling on iOS */
+    touch-action: manipulation; /* Prevent double-tap to zoom */
   }
   
   #root {
@@ -64,6 +71,28 @@
     padding: 0;
     display: flex;
     flex-direction: column;
+    overflow-x: hidden; /* Prevent horizontal scrolling */
+  }
+
+  /* Fix for iOS input glitches */
+  input, textarea, select {
+    -webkit-appearance: none; /* Remove iOS styling */
+    appearance: none; /* Standard property */
+    border-radius: var(--radius); /* Ensure consistent border radius */
+    width: 100%; /* Ensure inputs take full width */
+    font-size: 16px !important; /* Prevent iOS zoom on focus */
+    position: relative; /* Ensure stacking context */
+    transform: translateZ(0); /* Force hardware acceleration */
+    -webkit-transform: translateZ(0);
+  }
+
+  /* Fix for iOS fixed position elements */
+  .ios-fixed {
+    position: fixed;
+    width: 100%;
+    transform: translateZ(0); /* Force hardware acceleration */
+    -webkit-transform: translateZ(0);
+    will-change: transform; /* Hint for browser optimization */
   }
 }
 

@@ -73,8 +73,9 @@ export const getYouTubeVideoId = (url: string): string | null => {
 /**
  * Validates if a string is a valid YouTube URL
  */
-export const isValidYouTubeUrl = (url: string): boolean => {
-  if (!url) return false;
+export const isValidYouTubeUrl = (url: any): boolean => {
+  // Check if url is a string and not null/undefined
+  if (!url || typeof url !== 'string') return false;
   
   // Simple validation for YouTube URLs
   return (

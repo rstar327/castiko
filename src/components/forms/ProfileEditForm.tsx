@@ -236,8 +236,34 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
   // Initialize the additional videos from the profile if available
   useEffect(() => {
-    if (profile.additional_videos && Array.isArray(profile.additional_videos) && profile.additional_videos.length > 0) {
-      setAdditionalVideos(profile.additional_videos);
+    try {
+      // Ensure we have a valid array of videos from the profile
+      let initialVideos = [];
+      
+      if (profile.additional_videos && Array.isArray(profile.additional_videos)) {
+        // Make a deep copy to avoid reference issues
+        initialVideos = JSON.parse(JSON.stringify(profile.additional_videos));
+        
+        // Validate each video has the required fields
+        initialVideos = initialVideos.filter(video => 
+          video && 
+          typeof video === 'object' && 
+          video.platform && 
+          video.url &&
+          (video.platform === 'youtube' || video.platform === 'instagram')
+        );
+        
+        console.log("Initializing additional videos state with:", initialVideos);
+        
+        // Set both the local state and form value for consistency
+        setAdditionalVideos(initialVideos);
+        form.setValue("additional_videos", initialVideos, { shouldValidate: true });
+      }
+    } catch (error) {
+      console.error("Error initializing additional videos:", error);
+      // In case of error, initialize with an empty array
+      setAdditionalVideos([]);
+      form.setValue("additional_videos", [], { shouldValidate: true });
     }
     
     // For mobile devices, add a listener for orientation changes to help with form rendering
@@ -255,7 +281,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
         window.removeEventListener('orientationchange', handleOrientationChange);
       };
     }
-  }, [profile.additional_videos]);
+  }, [profile.additional_videos, form]);
 
   const handleFormSubmit = async (data: z.infer<typeof profileFormSchema>) => {
     if (!user) return;
@@ -271,14 +297,31 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
       // Ensure additional_videos is properly captured and properly formatted
       // Use the additionalVideos state which contains any videos added during the current session
       // Validate each video to make sure it has both platform and url
-      const validatedAdditionalVideos = additionalVideos.filter((video: VideoEntry) => 
-        video && typeof video === 'object' && 
-        video.platform && 
-        video.url && 
-        (video.platform === 'youtube' || video.platform === 'instagram')
-      );
+      let validatedAdditionalVideos = [];
       
-      console.log("Preparing to submit additional_videos:", validatedAdditionalVideos);
+      try {
+        // Get videos from both potential sources to ensure we don't miss any
+        const formVideos = Array.isArray(data.additional_videos) ? data.additional_videos : [];
+        const stateVideos = Array.isArray(additionalVideos) ? additionalVideos : [];
+        
+        // Combine both sources, preferring state videos which are more likely to be up-to-date
+        const combinedVideos = stateVideos.length > 0 ? stateVideos : formVideos;
+        
+        // Filter out invalid entries
+        validatedAdditionalVideos = combinedVideos.filter(video => 
+          video && 
+          typeof video === 'object' && 
+          video.platform && 
+          video.url && 
+          (video.platform === 'youtube' || video.platform === 'instagram')
+        );
+        
+        console.log("Preparing to submit additional_videos:", validatedAdditionalVideos);
+      } catch (error) {
+        console.error("Error processing additional videos for submission:", error);
+        // Fallback to empty array if there's an error
+        validatedAdditionalVideos = [];
+      }
       
       // Convert the form data to ProfileFormData
       const formData: ProfileFormData = {
@@ -368,40 +411,70 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
   const addVideo = () => {
     if (newVideoUrl) {
-      const newVideo = {
-        platform: newVideoPlatform,
-        url: newVideoUrl
-      };
-      const updatedVideos = [...additionalVideos, newVideo];
-      
-      // Update both the local state and form value
-      setAdditionalVideos(updatedVideos);
-      
-      // Update the form value for additional_videos to ensure it's included in the submission
-      form.setValue("additional_videos", updatedVideos);
-      
-      // Enhanced logging for debugging
-      console.log("Added video to additional_videos:", newVideo);
-      console.log("Updated videos list:", updatedVideos);
-      console.log("Form additional_videos value:", form.getValues("additional_videos"));
-      
-      setNewVideoUrl("");
+      try {
+        // Create the new video object
+        const newVideo = {
+          platform: newVideoPlatform,
+          url: newVideoUrl
+        };
+        
+        // Get current videos from both sources to ensure consistency
+        const formVideos = form.getValues("additional_videos") || [];
+        const currentVideos = [...additionalVideos];
+        
+        // Create updated videos list, ensuring we start with a valid array
+        const updatedVideos = Array.isArray(currentVideos) ? [...currentVideos, newVideo] : [newVideo];
+        
+        // Update both state managers
+        setAdditionalVideos(updatedVideos);
+        form.setValue("additional_videos", updatedVideos, { 
+          shouldValidate: true, 
+          shouldDirty: true 
+        });
+        
+        // Clear the input field
+        setNewVideoUrl("");
+        
+        // Log for debugging
+        console.log("Added video:", newVideo);
+        console.log("Updated videos array:", updatedVideos);
+        console.log("Form value after update:", form.getValues("additional_videos"));
+      } catch (error) {
+        console.error("Error adding video:", error);
+      }
     }
   };
 
   const removeVideo = (index: number) => {
-    const updatedVideos = additionalVideos.filter((_: VideoEntry, i: number) => i !== index);
-    
-    // Update both the local state and form value
-    setAdditionalVideos(updatedVideos);
-    
-    // Update the form value to ensure it's included in the submission
-    form.setValue("additional_videos", updatedVideos);
-    
-    // Enhanced logging for debugging
-    console.log("Removed video at index:", index);
-    console.log("Updated videos list:", updatedVideos);
-    console.log("Form additional_videos value:", form.getValues("additional_videos"));
+    try {
+      // Get current videos from form to ensure consistency
+      const currentFormVideos = form.getValues("additional_videos") || [];
+      const currentStateVideos = [...additionalVideos];
+      
+      // Use whichever array is valid
+      const sourceArray = Array.isArray(currentStateVideos) && currentStateVideos.length > 0 
+        ? currentStateVideos 
+        : Array.isArray(currentFormVideos) && currentFormVideos.length > 0
+          ? currentFormVideos
+          : [];
+          
+      // Create a new array without the video at the specified index
+      const updatedVideos = sourceArray.filter((_, i) => i !== index);
+      
+      // Update both state managers
+      setAdditionalVideos(updatedVideos);
+      form.setValue("additional_videos", updatedVideos, {
+        shouldValidate: true,
+        shouldDirty: true
+      });
+      
+      // Log for debugging
+      console.log("Removed video at index:", index);
+      console.log("Updated videos array:", updatedVideos);
+      console.log("Form value after removal:", form.getValues("additional_videos"));
+    } catch (error) {
+      console.error("Error removing video:", error);
+    }
   };
 
   const handleProfileImageUploaded = (url: string) => {
@@ -460,8 +533,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-8 max-w-4xl mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-8 pb-24 max-w-4xl mx-auto px-4 w-full box-border">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Basic Info Section */}
           <div className="space-y-6 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100">
             <h3 className="text-lg font-medium text-gray-800">Basic Information</h3>
@@ -511,7 +584,6 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                     <FormControl>
                       <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <DatePicker
-                          label="Date of Birth"
                           value={field.value ? dayjs(field.value) : null}
                           onChange={(newValue: { format: (format: string) => string } | null) => {
                             // Format date as YYYY-MM-DD for database
@@ -619,7 +691,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="mt-2"
+                      className="mt-2 text-[#780177] border-[#780177] hover:bg-[#780177]/10"
                       onClick={() => {
                         const phoneNumber = form.getValues('phone_number');
                         if (phoneNumber) {
@@ -817,7 +889,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 {watchedSkills && watchedSkills.map((skill, index) => (
                   <div 
                     key={index} 
-                    className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary text-primary-foreground gap-1"
+                    className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-[#780177] text-white gap-1"
                   >
                     {skill}
                     <X 
@@ -840,7 +912,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                     ))}
                   </SelectContent>
                 </Select>
-                <Button type="button" size="sm" onClick={addSkill}>
+                <Button type="button" size="sm" onClick={addSkill} className="bg-[#780177] hover:bg-[#780177]/90 text-white">
                   Add
                 </Button>
               </div>
@@ -853,7 +925,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 {watchedLanguages && watchedLanguages.map((language, index) => (
                   <div 
                     key={index} 
-                    className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary text-primary-foreground gap-1"
+                    className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-[#780177] text-white gap-1"
                   >
                     {language}
                     <X 
@@ -876,7 +948,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                     ))}
                   </SelectContent>
                 </Select>
-                <Button type="button" size="sm" onClick={addLanguage}>
+                <Button type="button" size="sm" onClick={addLanguage} className="bg-[#780177] hover:bg-[#780177]/90 text-white">
                   Add
                 </Button>
               </div>
@@ -994,7 +1066,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       <div 
                         className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                           video.platform === "youtube" 
-                            ? "border-transparent bg-primary text-primary-foreground" 
+                            ? "border-transparent bg-[#780177] text-white" 
                             : "text-foreground border-gray-200"
                         }`}
                       >
@@ -1006,6 +1078,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                         variant="ghost"
                         size="sm"
                         onClick={() => removeVideo(index)}
+                        className="hover:bg-[#780177]/10 hover:text-[#780177]"
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -1031,7 +1104,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                     onChange={(e) => setNewVideoUrl(e.target.value)}
                     className="flex-1"
                   />
-                  <Button type="button" size="sm" onClick={addVideo}>
+                  <Button type="button" size="sm" onClick={addVideo} className="bg-[#780177] hover:bg-[#780177]/90 text-white">
                     Add
                   </Button>
                 </div>
@@ -1052,7 +1125,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                   <div className="space-y-0.5">
                     <FormLabel className="text-base">Profile Visibility</FormLabel>
                     <FormDescription>
-                      Make your profile public so directors and casting agents can find you
+                      Make your profile public so anyone can find and connect with you.
                     </FormDescription>
                   </div>
                   <FormControl>
@@ -1069,21 +1142,23 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
         {/* Submit Button */}
         <div className="flex justify-center py-6">
-          <Button
-            type="submit"
-            className="w-full md:w-1/3 py-6"
-            disabled={isSubmitting}
-            size="lg"
-          >
-            {isSubmitting ? (
-              <span className="flex items-center gap-2">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
-                Saving...
-              </span>
-            ) : (
-              "Save Profile"
-            )}
-          </Button>
+          <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 w-full md:w-1/3 px-4 md:px-0 ios-fixed">
+            <Button
+              type="submit"
+              className="w-full py-6 bg-[#780177] hover:bg-[#5a145d] text-white shadow-lg rounded-xl"
+              disabled={isSubmitting}
+              size="lg"
+            >
+              {isSubmitting ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+                  Saving...
+                </span>
+              ) : (
+                "Save Profile"
+              )}
+            </Button>
+          </div>
         </div>
       </form>
     </Form>

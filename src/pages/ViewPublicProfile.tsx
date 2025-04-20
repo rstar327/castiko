@@ -9,7 +9,6 @@ import {
   Phone, Film, Clock, Award, ArrowLeft, Share2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -27,6 +26,11 @@ type SocialLinks = {
   website?: string;
 }
 
+type VideoItem = {
+  platform: string;
+  url: string;
+};
+
 type ProfileData = {
   id: string;
   first_name: string | null;
@@ -41,6 +45,7 @@ type ProfileData = {
   education: string | null;
   introduction: string | null;
   introduction_video: string | null;
+  additional_videos: VideoItem[] | null;
   social: SocialLinks | null;
   is_profile_complete: boolean | null;
   is_profile_public: boolean | null;
@@ -54,6 +59,15 @@ type ProfileData = {
 type ViewPublicProfileProps = {
   isUsernameRoute?: boolean;
 }
+
+// Animation wrapper component for sections
+const Section = ({ children }: { children: React.ReactNode }) => (
+  <div
+    className="mb-8"
+  >
+    {children}
+  </div>
+);
 
 // Custom hook to check authentication state directly from Supabase
 function useDirectAuthCheck() {
@@ -144,7 +158,6 @@ const copyToClipboard = (text: string): void => {
 export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPublicProfileProps) {
   // For username-based route, we use the username param; otherwise use the id param
   const { id, username } = useParams();
-  const [activeTab, setActiveTab] = React.useState('about');
   const [profileId, setProfileId] = React.useState<string | null>(isUsernameRoute ? null : id || null);
   
   // Auth handling - prioritize direct Supabase check for reliability
@@ -278,6 +291,9 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         education: data.education || '',
         introduction: data.introduction || '',
         introduction_video: (data as any).introduction_video || '',
+        additional_videos: Array.isArray((data as any).additional_videos) 
+          ? (data as any).additional_videos 
+          : [],
         social: data.social as SocialLinks || {},
         is_profile_complete: !!data.is_profile_complete,
         is_profile_public: !!data.is_profile_public,
@@ -340,23 +356,23 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   const initials = `${profile.first_name?.[0] || ''}${profile.last_name?.[0] || ''}`;
 
   return (
-    <>
-      {/* Floating button for authenticated users - positioned outside the main container */}
-      {isUserAuthenticated && (
-        <div className="fixed top-4 sm:top-6 right-4 sm:right-6 z-50">
-          <Button 
-            onClick={(e) => handleBackToProfile(e)}
-            className="bg-blue-600 hover:bg-blue-700 text-white shadow-md flex items-center gap-2 px-4 py-2"
+    <div className="font-catamaran bg-[#f6f6f4] text-[#2b2b2b] min-h-screen">
+      {/* Header with back button and menu */}
+      <div className="bg-purple-800 text-white p-4 flex justify-between items-center">
+        {isUserAuthenticated ? (
+          <button 
+            onClick={handleBackToProfile}
+            className="text-2xl"
           >
-            <ArrowLeft size={18} />
-            Back to Profile
-          </Button>
+            ←
+          </button>
+        ) : (
+          <span className="text-2xl">←</span>
+        )}
+        <span className="text-2xl">☰</span>
         </div>
-      )}
       
-      {/* Main content with padding at the top on mobile when button is present */}
-      <div className="container mx-auto px-4 py-4 sm:py-8 relative">
-        <div className={isUserAuthenticated ? "mt-12 sm:mt-6 md:mt-8" : ""}>
+      <div className="max-w-4xl mx-auto px-4 py-6">
           {/* Welcome banner for non-authenticated users */}
           {!isUserAuthenticated && (
             <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6 flex items-center">
@@ -377,429 +393,315 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             </div>
           )}
           
-          {/* Debug section is hidden but code still executes for the auth checks */}
-          <div className="hidden">
-            {/* We run the auth checks in the useEffect hooks above but don't show UI */}
-            {/* This section can be uncommented for debugging if needed */}
-            {/* 
-            <div className="mb-3 p-2 bg-gray-100 rounded">
-              <div className="text-sm text-gray-700 mb-2">Debug section (remove for production)</div>
-              <Button 
-                onClick={() => console.log('Auth state:', { directCheck: isLoggedIn, sessionExists: !!sessionData })}
-                className="bg-gray-600 text-white mb-2 mr-2"
-                size="sm"
-              >
-                Log Auth State
-              </Button>
-              <Button 
-                onClick={handleBackToProfile}
-                className="bg-green-600 text-white mb-2"
-                size="sm"
-              >
-                Test Navigation
-              </Button>
-              <div className="text-xs text-gray-500">
-                Direct auth: {authLoading ? 'Loading...' : (isLoggedIn ? 'Logged in' : 'Not logged in')}
-              </div>
-            </div>
-            */}
-      </div>
-      
-      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
-        {/* Left Column - Profile Summary */}
-        <div className="w-full lg:w-1/3">
-          <Card className="mb-4">
-            <CardHeader className="relative pb-0">
-              <div className="flex flex-col">
-                <div className="flex items-start gap-3 sm:gap-4">
-                  <Avatar className="h-20 w-20 sm:h-24 sm:w-24">
-                    <AvatarImage src={profile.profile_image || undefined} alt={`${profile.first_name} ${profile.last_name}`} />
-                    <AvatarFallback className="text-xl">{initials}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <CardTitle className="text-xl sm:text-2xl font-bold text-left">
-                      {profile.first_name} {profile.last_name}
-                    </CardTitle>
-                    {profile.location && (
-                      <div className="flex items-center text-gray-500 mt-1">
-                        <MapPin className="h-4 w-4 mr-1" />
-                        <span>{profile.location}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <div className="space-y-4 sm:space-y-6">
-                {profile.date_of_birth && (
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-500 text-left">Date of Birth</h3>
-                    <p className="flex items-center mt-1">
-                      <Calendar className="h-4 w-4 mr-2 text-gray-400" />
-                      {profile.date_of_birth}
-                    </p>
+        {/* Profile Header Section */}
+        <Section>
+          <div className="flex flex-col items-center mb-6">
+            {/* Square Profile Image - maintain width but make it square */}
+            <div className="w-40 aspect-square overflow-hidden mb-4">
+              {profile.profile_image ? (
+                <img
+                  src={profile.profile_image}
+                  alt={`${profile.first_name} ${profile.last_name}`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-purple-200 flex items-center justify-center">
+                  <span className="text-4xl text-purple-800">{initials}</span>
                   </div>
                 )}
-                
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 text-left">Screen Age Range</h3>
-                  <p className="flex items-center mt-1">
-                    <Clock className="h-4 w-4 mr-2 text-gray-400" />
-                    {profile.screen_age_min} - {profile.screen_age_max} years
-                  </p>
                 </div>
                 
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 text-left">Height</h3>
-                  <p className="flex items-center mt-1">
-                    <User className="h-4 w-4 mr-2 text-gray-400" />
-                    {profile.height}
-                  </p>
-                </div>
-                
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 text-left">Contact</h3>
-                  <div className="mt-2 space-y-2">
-                        {/* Phone number removed for privacy and simplification */}
-                    {profile.whatsapp_link && (
-                      <a 
-                        href={profile.whatsapp_link} 
-                        className="flex items-center text-green-600 hover:underline"
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                      >
-                        <svg className="h-4 w-4 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                        </svg>
-                        Chat on WhatsApp
-                      </a>
-                    )}
-                    {profile.phone_number && !profile.whatsapp_link && (
-                      <a 
-                        href={`https://wa.me/${profile.phone_number.replace(/\D/g, '')}`}
-                        className="flex items-center text-green-600 hover:underline"
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                      >
-                        <svg className="h-4 w-4 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                        </svg>
-                        Chat on WhatsApp
-                      </a>
-                    )}
-                  </div>
-                </div>
-                
-                {profile.social && Object.values(profile.social).some(v => v) && (
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-500 text-left">Social Media</h3>
-                    <div className="flex gap-3 mt-2">
-                      {profile.social.instagram && (
+            {/* Center aligned name and info */}
+            <div className="text-center">
+              <h1 className="text-2xl md:text-4xl font-bold mb-2" style={{ color: "#780177" }}>
+                {profile.first_name} {profile.last_name}
+              </h1>
+              <p className="text-base md:text-lg mb-4">
+                {profile.introduction ? 
+                  profile.introduction : 
+                  'Actor profile'}
+              </p>
+              <div className="flex justify-center space-x-4 mt-2">
+                {profile.social?.instagram && (
                         <a 
                           href={`https://instagram.com/${profile.social.instagram}`} 
                           target="_blank" 
                           rel="noopener noreferrer"
-                          className="text-pink-600 hover:text-pink-700"
+                    className="bg-pink-500 p-2 rounded-full text-white"
                         >
-                          <Instagram className="h-5 w-5" />
+                    <Instagram size={20} />
                         </a>
                       )}
-                      {profile.social.facebook && (
-                        <a 
-                          href={`https://facebook.com/${profile.social.facebook}`} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:text-blue-700"
-                        >
-                          <Facebook className="h-5 w-5" />
-                        </a>
-                      )}
-                      {profile.social.imdb && (
+                {profile.social?.imdb && (
                         <a 
                           href={`https://www.imdb.com/name/${profile.social.imdb}`} 
                           target="_blank" 
                           rel="noopener noreferrer"
-                          className="text-yellow-600 hover:text-yellow-700"
+                    className="bg-yellow-400 p-2 rounded-full text-white"
                         >
-                          <Film className="h-5 w-5" />
+                    <Film size={20} />
                         </a>
                       )}
-                      {profile.social.website && (
+                {profile.social?.website && (
                         <a 
                           href={profile.social.website} 
                           target="_blank" 
                           rel="noopener noreferrer"
-                          className="text-gray-600 hover:text-gray-700"
+                    className="bg-blue-500 p-2 rounded-full text-white"
                         >
-                          <ExternalLink className="h-5 w-5" />
+                    <ExternalLink size={20} />
                         </a>
                       )}
                     </div>
                   </div>
-                )}
-                    
-                    {/* Share Profile Button */}
-                    <div className="mt-4 pt-2 border-t border-gray-100">
-                      <Button 
-                        onClick={handleShareProfile}
-                        variant="outline" 
-                        className="w-full flex items-center justify-center gap-2"
-                      >
-                        <Share2 className="h-4 w-4" />
-                        Share this profile
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
+          </div>
+        </Section>
+
+        {/* Profile Details Cards */}
+        <Section>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+            <Card className="p-4">
+              <div className="text-2xl">↕️</div>
+              <p>{profile.height}</p>
+            </Card>
+            {profile.screen_age_min && profile.screen_age_max && (
+              <Card className="p-4">
+                <div className="text-2xl">🗓</div>
+                <p>{profile.screen_age_min} - {profile.screen_age_max} yrs</p>
               </Card>
-              
-              {/* Information for non-authenticated users */}
-              {!isUserAuthenticated && (
-                <Card className="mb-4 border border-blue-100 bg-blue-50">
-                  <CardContent className="p-4">
-                    <div className="flex items-start">
-                      <div className="text-blue-600 mr-2 mt-1">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="12" r="10"></circle>
-                          <line x1="12" y1="16" x2="12" y2="12"></line>
-                          <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                        </svg>
-                      </div>
-                      <div className="text-sm text-blue-700">
-                        <p>You're viewing a public profile. Sign up to create your own profile and connect with actors.</p>
-                      </div>
-              </div>
-            </CardContent>
+            )}
+            {profile.location && (
+              <Card className="p-4">
+                <div className="text-2xl">📍</div>
+                <p>{profile.location}</p>
           </Card>
               )}
-        </div>
+            {profile.whatsapp_link && (
+              <Card className="p-4">
+                <a 
+                  href={profile.whatsapp_link}
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                >
+                  <div className="text-2xl text-green-600">📞</div>
+                </a>
+              </Card>
+            )}
+          </div>
+        </Section>
 
-        {/* Right Column - Detailed Information */}
-        <div className="w-full lg:w-2/3">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 mb-4">
-              <TabsTrigger value="about" className="text-xs sm:text-sm px-1 sm:px-2">About</TabsTrigger>
-              <TabsTrigger value="skills" className="text-xs sm:text-sm px-1 sm:px-2">Skills & Languages</TabsTrigger>
-              <TabsTrigger value="media" className="text-xs sm:text-sm px-1 sm:px-2">Media</TabsTrigger>
-            </TabsList>
-            
-            {/* About Tab */}
-            <TabsContent value="about">
-              <Card>
-                <CardHeader className="pb-2 sm:pb-4">
-                  <CardTitle className="text-left text-lg sm:text-xl">About Me</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 sm:space-y-6">
-                  {profile.education && (
-                    <div>
-                      <h3 className="text-base font-medium text-left flex items-center gap-2">
-                        <Briefcase className="h-4 w-4" />
-                        Education & Training
-                      </h3>
-                      <p className="mt-2 text-gray-700 text-left text-sm sm:text-base">{profile.education}</p>
-                    </div>
-                  )}
-                  
-                  <Separator />
-                  
-                  {profile.introduction && (
-                    <div>
-                      <h3 className="text-base font-medium text-left flex items-center gap-2">
-                        <User className="h-4 w-4" />
-                        Introduction
-                      </h3>
-                      <p className="mt-2 text-gray-700 text-left text-sm sm:text-base">
-                        {profile.introduction}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            {/* Skills Tab */}
-            <TabsContent value="skills">
-              <Card>
-                <CardHeader className="pb-2 sm:pb-4">
-                  <CardTitle className="text-lg sm:text-xl">Skills & Languages</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 sm:space-y-6">
-                  {profile.skills && profile.skills.length > 0 && (
-                    <div>
-                      <h3 className="text-base font-medium flex items-center gap-2 mb-2 sm:mb-3">
-                        <Award className="h-4 w-4" />
-                        Skills
-                      </h3>
-                      <div className="flex flex-wrap gap-1 sm:gap-2">
-                        {profile.skills.map((skill, index) => (
-                          <Badge key={index} variant="secondary" className="px-2 sm:px-3 py-1 text-xs sm:text-sm">
-                            {skill}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  <Separator />
-                  
-                  {profile.languages && profile.languages.length > 0 && (
-                    <div>
-                      <h3 className="text-base font-medium flex items-center gap-2 mb-2 sm:mb-3">
-                        <Languages className="h-4 w-4" />
-                        Languages
-                      </h3>
-                      <div className="flex flex-wrap gap-1 sm:gap-2">
-                        {profile.languages.map((language, index) => (
-                          <Badge key={index} variant="outline" className="px-2 sm:px-3 py-1 text-xs sm:text-sm">
-                            {language}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            {/* Media Tab */}
-            <TabsContent value="media">
-              <Card>
-                <CardHeader className="pb-2 sm:pb-4">
-                  <CardTitle className="text-lg sm:text-xl">Media & Gallery</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {profile.introduction_video && typeof profile.introduction_video === 'string' && isValidYouTubeUrl(profile.introduction_video) && (
-                    <div className="mb-4 sm:mb-6">
-                      <h3 className="text-base font-medium mb-2 sm:mb-3">Introduction Video</h3>
-                      <div className="aspect-video bg-gray-100 rounded-md">
-                        <iframe
-                          className="w-full h-full rounded-md"
-                          src={getYouTubeEmbedUrl(profile.introduction_video)}
-                          title="Introduction Video"
-                          allowFullScreen
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        />
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Photos */}
-                  {profile.photos && profile.photos.length > 0 && (
-                    <div>
-                      <h3 className="text-base font-medium mb-2 sm:mb-3">Photos & Headshots</h3>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4">
-                        {profile.photos.map((photo, index) => (
-                          <div key={index} className="aspect-square bg-gray-100 rounded-md overflow-hidden">
-                            <img 
-                              src={photo} 
-                              alt={`${profile.first_name} ${profile.last_name} - Photo ${index + 1}`}
-                              className="w-full h-full object-cover" 
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  {(!profile.photos || profile.photos.length === 0) && 
-                   !(profile.introduction_video && typeof profile.introduction_video === 'string' && isValidYouTubeUrl(profile.introduction_video)) && (
-                    <div className="text-center py-6">
-                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <Film className="h-8 w-8 text-gray-400" />
-                      </div>
-                      <h3 className="text-lg font-medium mb-1">No Media Available</h3>
-                      <p className="text-gray-500 text-sm">This profile doesn't have any photos or videos</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        </div>
-      </div>
-          
-          {/* Call to action button for all users */}
-          <div className="my-8 text-center">
-            <Card className="py-6 px-4 border-2 border-blue-100 shadow-md">
-              <CardContent className="flex flex-col items-center space-y-4">
-                <h3 className="text-xl font-semibold text-blue-700">Looking to showcase your talent?</h3>
-                <p className="text-gray-600">Create your own actor profile on Castiko and share your link with anyone.</p>
-                {isUserAuthenticated ? (
-                  <Button 
-                    onClick={(e) => handleButtonClick(e, '/my-profile')}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md text-base sm:text-lg font-medium"
-                  >
-                    Go to My Profile
-                  </Button>
-                ) : (
-                  <div className="space-y-4 w-full">
-                    <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md text-base sm:text-lg font-medium w-full sm:w-auto">
-                      <Link to="/signup">Get your own Castiko profile</Link>
-                    </Button>
-                    <p className="text-sm text-gray-500">
-                      Castiko helps actors showcase their talents and get discovered.<br />
-                      <span className="text-blue-600">No login required to view public profiles.</span>
-                    </p>
+        {/* Photos Gallery */}
+        {profile.photos && profile.photos.length > 0 && (
+          <Section>
+            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Photos & Headshots</h2>
+            <div className="grid grid-cols-2 gap-2 max-w-2xl mx-auto">
+              {profile.photos.length > 0 && (
+                <div className="row-span-2 col-span-1">
+                  <img
+                    src={profile.photos[0]}
+                    className="w-full h-full object-cover rounded-2xl aspect-[3/4]"
+                    alt="Gallery 1"
+                  />
+                </div>
+              )}
+              <div className="grid grid-cols-1 gap-2">
+                {profile.photos.length > 1 && (
+                  <div>
+                    <img
+                      src={profile.photos[1]}
+                      className="w-full h-full object-cover rounded-2xl aspect-[4/3]"
+                      alt="Gallery 2"
+                    />
                   </div>
                 )}
-              </CardContent>
-            </Card>
+                {profile.photos.length > 2 && (
+                  <div>
+                    <img
+                      src={profile.photos[2]}
+                      className="w-full h-full object-cover rounded-2xl aspect-[4/3]"
+                      alt="Gallery 3"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="col-span-2 grid grid-cols-2 gap-2">
+                {profile.photos.slice(3, 5).map((photo, i) => (
+                  <div key={i + 3}>
+                    <img
+                      src={photo}
+                      className="w-full h-full object-cover rounded-2xl aspect-square"
+                      alt={`Gallery ${i + 4}`}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Section>
+        )}
+
+        {/* Introduction Video */}
+        {profile.introduction_video && isValidYouTubeUrl(profile.introduction_video) && (
+          <Section>
+            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Intro</h2>
+            <div className="w-full mx-auto max-w-[800px] md:max-w-[700px] sm:max-w-[90%] md:w-[80%] rounded-2xl overflow-hidden">
+              <div className="aspect-w-16 aspect-h-9">
+                <iframe
+                  className="w-full h-full rounded-2xl"
+                  src={getYouTubeEmbedUrl(profile.introduction_video)}
+                  title="Introduction Video"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                ></iframe>
+              </div>
+            </div>
+          </Section>
+        )}
+
+        {/* Languages Section */}
+        {profile.languages && profile.languages.length > 0 && (
+          <Section>
+            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Languages</h2>
+            <p className="text-left">{profile.languages.join(', ')}</p>
+          </Section>
+        )}
+
+        {/* Skills Section */}
+        {profile.skills && profile.skills.length > 0 && (
+          <Section>
+            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Skills</h2>
+            <p className="text-left">{profile.skills.join(', ')}</p>
+          </Section>
+        )}
+
+        {/* Education Section */}
+        {profile.education && (
+          <Section>
+            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Education</h2>
+            <p className="text-left">{profile.education}</p>
+          </Section>
+        )}
+
+        {/* Work Links Section */}
+        {profile.additional_videos && Array.isArray(profile.additional_videos) && profile.additional_videos.length > 0 && (
+          <Section>
+            <h2 className="text-xl font-bold text-purple-800 mb-6 text-left">Work Links</h2>
+            <div className="flex flex-col gap-8">
+              {profile.additional_videos.map((video, index) => {
+                // Handle both string format and object format
+                const videoUrl = typeof video === 'string' ? video : video?.url;
+                
+                // Skip if no valid URL
+                if (!videoUrl || typeof videoUrl !== 'string') return null;
+                
+                // Only show YouTube videos
+                if (isValidYouTubeUrl(videoUrl)) {
+                  return (
+                    <div key={index} className="w-full mx-auto max-w-[800px] md:max-w-[700px] sm:max-w-[90%] md:w-[80%] rounded-2xl overflow-hidden">
+                      <div className="aspect-w-16 aspect-h-9">
+                        <iframe
+                          className="w-full h-full rounded-2xl"
+                          src={getYouTubeEmbedUrl(videoUrl)}
+                          title={`Work video ${index + 1}`}
+                          frameBorder="0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        ></iframe>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })}
+            </div>
+          </Section>
+        )}
+
+        {/* Footer Section */}
+        <Section>
+          <div className="text-center text-sm mt-10">
+            <div className="relative py-4">
+              <svg className="w-full" viewBox="0 0 960 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M0 30C240 70 720 70 960 30" stroke="#800080" strokeWidth="3"/>
+              </svg>
+            </div>
+            <p className="text-gray-600 mt-6">Made with love on</p>
+            <div className="my-3 flex justify-center">
+              <img src="/logo-transparent.png" alt="Castiko" className="h-16" />
+            </div>
+            {!isUserAuthenticated ? (
+              <Link to="/signup">
+                <button className="mt-6 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center">
+                  <span className="text-lg">Make Your Own Free Profile</span>
+                  <span className="bg-emerald-400 rounded-full p-1 ml-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                  </span>
+                </button>
+              </Link>
+            ) : (
+              <button 
+                className="mt-6 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center"
+                onClick={(e) => handleButtonClick(e, '/my-profile')}
+              >
+                <span className="text-lg">Make Your Own Free Profile</span>
+                <span className="bg-emerald-400 rounded-full p-1 ml-4">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                  </svg>
+                </span>
+              </button>
+            )}
+            <div className="flex justify-center mt-8 mb-4 text-lg">
+              <a href="#" className="text-black hover:underline">Donate</a>
+              <span className="mx-4">|</span>
+              <a href="#" className="text-black hover:underline">About</a>
+              <span className="mx-4">|</span>
+              <a href="#" className="text-black hover:underline">Home</a>
+            </div>
           </div>
-          
-      <SimpleFooter />
-    </div>
+        </Section>
       </div>
-    </>
+    </div>
   );
 }
 
 function PublicProfileSkeleton() {
   return (
-    <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 animate-pulse">
-      {/* Left Column Skeleton */}
-      <div className="w-full lg:w-1/3">
-        <div className="bg-white rounded-lg shadow p-4 sm:p-6 mb-4">
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-gray-200"></div>
-            <div>
-              <div className="h-5 sm:h-6 w-32 sm:w-40 bg-gray-200 rounded mb-2"></div>
-              <div className="h-4 w-24 sm:w-32 bg-gray-200 rounded"></div>
-            </div>
+    <div className="font-catamaran bg-[#f6f6f4] text-[#2b2b2b] min-h-screen">
+      <div className="bg-purple-800 text-white p-4 flex justify-between items-center">
+        <span className="text-2xl">←</span>
+        <span className="text-2xl">☰</span>
           </div>
           
-          <div className="space-y-3 sm:space-y-4 mt-4 sm:mt-6">
-            <div>
-              <div className="h-3 sm:h-4 w-24 sm:w-28 bg-gray-200 rounded mb-2"></div>
-              <div className="h-4 sm:h-5 w-28 sm:w-36 bg-gray-200 rounded"></div>
-            </div>
-            <div>
-              <div className="h-3 sm:h-4 w-16 sm:w-20 bg-gray-200 rounded mb-2"></div>
-              <div className="h-4 sm:h-5 w-24 sm:w-32 bg-gray-200 rounded"></div>
-            </div>
-            <div>
-              <div className="h-3 sm:h-4 w-20 sm:w-24 bg-gray-200 rounded mb-2"></div>
-              <div className="h-4 sm:h-5 w-32 sm:w-40 bg-gray-200 rounded mb-1"></div>
-              <div className="h-4 sm:h-5 w-28 sm:w-36 bg-gray-200 rounded"></div>
-            </div>
+      <div className="max-w-4xl mx-auto px-4 py-6">
+        <div className="flex flex-col md:flex-row items-center md:items-start md:space-x-6 animate-pulse">
+          <div className="bg-gray-200 w-40 h-40 mb-4 md:mb-0"></div>
+          <div className="text-center md:text-left w-full">
+            <div className="h-8 bg-gray-200 w-3/4 mb-2"></div>
+            <div className="h-4 bg-gray-200 w-full mb-4"></div>
+            <div className="flex justify-center md:justify-start space-x-4">
+              <div className="bg-gray-200 p-2 w-10 h-10 rounded-full"></div>
+              <div className="bg-gray-200 p-2 w-10 h-10 rounded-full"></div>
+              <div className="bg-gray-200 p-2 w-10 h-10 rounded-full"></div>
           </div>
         </div>
       </div>
 
-      {/* Right Column Skeleton */}
-      <div className="w-full lg:w-2/3">
-        <div className="grid w-full grid-cols-3 gap-1 sm:gap-2 mb-4">
-          <div className="h-8 sm:h-10 bg-gray-200 rounded"></div>
-          <div className="h-8 sm:h-10 bg-gray-200 rounded"></div>
-          <div className="h-8 sm:h-10 bg-gray-200 rounded"></div>
+        <div className="my-8 grid grid-cols-2 md:grid-cols-4 gap-4 animate-pulse">
+          <div className="bg-gray-200 p-4 h-20 rounded-lg"></div>
+          <div className="bg-gray-200 p-4 h-20 rounded-lg"></div>
+          <div className="bg-gray-200 p-4 h-20 rounded-lg"></div>
+          <div className="bg-gray-200 p-4 h-20 rounded-lg"></div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4 sm:p-6">
-          <div className="h-5 sm:h-6 w-32 sm:w-40 bg-gray-200 rounded mb-4"></div>
-          <div className="space-y-3 sm:space-y-4">
-            <div className="h-16 sm:h-20 w-full bg-gray-200 rounded"></div>
-            <div className="h-3 sm:h-4 w-3/4 bg-gray-200 rounded"></div>
-            <div className="h-3 sm:h-4 w-1/2 bg-gray-200 rounded"></div>
+        <div className="my-8 animate-pulse">
+          <div className="h-6 bg-gray-200 w-48 mb-4"></div>
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="bg-gray-200 aspect-square rounded-md"></div>
+            ))}
           </div>
         </div>
       </div>
