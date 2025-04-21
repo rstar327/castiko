@@ -3,6 +3,7 @@ import { Upload, X, ImageIcon, Trash2, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { StorageError } from '@supabase/storage-js';
 import { useAuth } from '@/context/auth';
 import { cn } from '@/lib/utils';
 
@@ -97,12 +98,16 @@ export function GalleryUpload({
             console.error('Error uploading image:', error);
             let errorMsg = 'Upload failed';
             
-            if (error.statusCode === 413) {
+            // Cast to StorageError and use appropriate properties
+            const storageError = error as StorageError;
+            const errorCode = (storageError as any).statusCode || (storageError as any).status || 0;
+            
+            if (errorCode === 413) {
               errorMsg = 'File too large for server';
-            } else if (error.statusCode === 415) {
+            } else if (errorCode === 415) {
               errorMsg = 'Unsupported file format';
-            } else if (error.message) {
-              errorMsg = error.message;
+            } else if (storageError.message) {
+              errorMsg = storageError.message;
             }
             
             failedUploads.push(file.name);
