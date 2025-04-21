@@ -20,7 +20,7 @@ export async function checkAndSeedSkills(): Promise<boolean> {
   try {
     // Check for skills first
     const { data, error } = await supabase
-      .from('skills')
+      .from('skills' as any)
       .select('id')
       .limit(1);
       
@@ -57,7 +57,7 @@ export async function seedSkillsTable(): Promise<boolean> {
     // Instead of trying to insert directly (which triggers RLS), try a different approach
     // First, check if we can access the skills
     const { data: existingSkills, error: fetchError } = await supabase
-      .from('skills')
+      .from('skills' as any)
       .select('id, category, skill_name')
       .limit(20);
       
@@ -100,7 +100,7 @@ export async function fetchAllSkills(): Promise<Skill[]> {
     
     // Try to fetch skills
     const { data, error } = await supabase
-      .from('skills')
+      .from('skills' as any)
       .select('id, category, skill_name')
       .order('category')
       .order('skill_name');
@@ -116,7 +116,7 @@ export async function fetchAllSkills(): Promise<Skill[]> {
     }
     
     console.log(`Successfully fetched ${data.length} skills`);
-    return data as Skill[];
+    return (data as unknown) as Skill[];
   } catch (error) {
     console.error('Error in fetchAllSkills:', error);
     return DEFAULT_SKILLS;
@@ -160,7 +160,7 @@ export async function directFetchSkills(): Promise<Skill[]> {
   console.log('directFetchSkills: Attempting direct database access...');
   try {
     const { data, error } = await supabase
-      .from('skills')
+      .from('skills' as any)
       .select('id, category, skill_name')
       .order('category', { ascending: true })
       .order('skill_name', { ascending: true });
@@ -171,7 +171,7 @@ export async function directFetchSkills(): Promise<Skill[]> {
     }
 
     console.log(`Successfully fetched ${data?.length || 0} skills directly`);
-    return data as Skill[] || [];
+    return ((data || []) as unknown) as Skill[];
   } catch (err) {
     console.error('Exception in direct skills fetch:', err);
     throw err;
@@ -214,7 +214,7 @@ export async function fetchUserSkills(userId: string): Promise<Skill[]> {
     console.log('Checking user_skills table...');
     try {
       const { data, error } = await supabase
-        .from('user_skills')
+        .from('user_skills' as any)
         .select('skill_id')
         .eq('user_id', userId)
         .limit(1);
@@ -232,7 +232,7 @@ export async function fetchUserSkills(userId: string): Promise<Skill[]> {
       
       // Now get all user skills
       const { data: allUserSkills, error: userSkillsError } = await supabase
-        .from('user_skills')
+        .from('user_skills' as any)
         .select('skill_id')
         .eq('user_id', userId);
 
@@ -247,7 +247,7 @@ export async function fetchUserSkills(userId: string): Promise<Skill[]> {
       }
 
       // Extract skill IDs
-      const skillIds = allUserSkills.map(item => item.skill_id);
+      const skillIds = (allUserSkills as any[]).map(item => item.skill_id);
       console.log(`Found ${skillIds.length} user skills, fetching skill details`);
 
       // Fetch the actual skills
@@ -262,7 +262,7 @@ export async function fetchUserSkills(userId: string): Promise<Skill[]> {
       }
 
       console.log(`Successfully fetched ${skills?.length || 0} skill details`);
-      return skills as Skill[] || [];
+      return ((skills || []) as unknown) as Skill[];
     } catch (checkError: any) {
       // If error is relation doesn't exist, return empty array
       if (checkError.code === '42P01') {
@@ -314,7 +314,7 @@ export async function saveUserSkills(userId: string, skillIds: string[]): Promis
     try {
       // First, delete all existing user skills to avoid duplicates
       const { error: deleteError } = await supabase
-        .from('user_skills')
+        .from('user_skills' as any)
         .delete()
         .eq('user_id', userId);
 
@@ -336,7 +336,7 @@ export async function saveUserSkills(userId: string, skillIds: string[]): Promis
 
       // Insert the new user skills
       const { error: insertError } = await supabase
-        .from('user_skills')
+        .from('user_skills' as any)
         .insert(userSkillsData);
 
       if (insertError) {
@@ -384,7 +384,7 @@ export async function searchSkills(query: string): Promise<Skill[]> {
     }
 
     console.log(`Search returned ${data?.length || 0} results`);
-    return data as Skill[] || [];
+    return ((data || []) as unknown) as Skill[];
   } catch (err) {
     console.error('Exception in searchSkills:', err);
     return []; // Return empty array instead of throwing
@@ -415,7 +415,7 @@ export async function getSkillsByIds(skillIds: string[]): Promise<Skill[]> {
 
     console.log(`Successfully fetched ${data?.length || 0} skill details`);
     // Cast the result to Skill[] to satisfy TypeScript
-    return (data || []) as Skill[];
+    return ((data || []) as unknown) as Skill[];
   } catch (err) {
     console.error('Exception in getSkillsByIds:', err);
     return []; // Return empty array instead of throwing
