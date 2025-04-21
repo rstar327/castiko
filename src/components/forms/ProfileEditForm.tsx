@@ -1150,16 +1150,16 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
         </div>
 
         {/* Submit Button */}
-        <div className="flex justify-center py-6">
-          <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 w-full md:w-1/3 px-4 md:px-0 ios-fixed">
+        <div className="pb-4">
+          <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
             <Button
               type="submit"
-              className="w-full py-6 bg-[#780177] hover:bg-[#5a145d] text-white shadow-lg rounded-xl"
+              className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white shadow-lg rounded-xl"
               disabled={isSubmitting}
               size="lg"
             >
               {isSubmitting ? (
-                <span className="flex items-center gap-2">
+                <span className="flex items-center justify-center gap-2">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
                   Saving...
                 </span>

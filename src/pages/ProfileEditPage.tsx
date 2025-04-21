@@ -42,7 +42,7 @@ export default function ProfileEditPage() {
   if (isLoading && !profile) {
     return (
       <ProfileLayout activeTab="edit">
-        <div className="container max-w-5xl mx-auto pb-8">
+        <div className="container max-w-5xl mx-auto pb-2">
           <div className="flex items-center mb-4">
             <Button 
               onClick={() => navigate(-1)} 
@@ -56,7 +56,7 @@ export default function ProfileEditPage() {
               Back
             </Button>
           </div>
-          <Card className="shadow-md">
+          <Card className="shadow-md mb-4">
             <CardHeader>
               <CardTitle>Edit Profile</CardTitle>
               <CardDescription>Loading your profile...</CardDescription>
@@ -458,7 +458,7 @@ export default function ProfileEditPage() {
 
   return (
     <ProfileLayout activeTab="edit">
-      <div className="container max-w-5xl mx-auto pb-8">
+      <div className="container max-w-5xl mx-auto pb-2">
         <div className="flex items-center mb-4">
           <Button 
             onClick={() => navigate(-1)} 
@@ -472,7 +472,7 @@ export default function ProfileEditPage() {
             Back
           </Button>
         </div>
-        <Card className="shadow-md">
+        <Card className="shadow-md mb-4">
           <CardHeader>
             <CardTitle>Edit Profile</CardTitle>
             <CardDescription>Update your profile information</CardDescription>
