@@ -271,7 +271,7 @@ const LoginForm = () => {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Authentication Error</AlertTitle>
           <AlertDescription>
-            Invalid email or password.
+            {authError}
           </AlertDescription>
         </Alert>
       )}

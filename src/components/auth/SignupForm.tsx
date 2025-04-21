@@ -120,11 +120,20 @@ const SignupForm = () => {
     try {
       console.log('Starting signup process for:', data.email);
       
+      // Get the origin for redirection
+      const origin = window.location.origin;
+      
+      // Use the auth callback route for email verification
+      const redirectTo = `${origin}/auth/callback`;
+      
+      console.log('Setting email redirect to:', redirectTo);
+      
       // First, directly sign up with the email and password
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
         options: {
+          emailRedirectTo: redirectTo,
           data: {
             email_confirmed: false,
           }
@@ -168,40 +177,19 @@ const SignupForm = () => {
       
       // If signup was successful but we need to verify email
       if (signUpData.user && !signUpData.session) {
-        console.log('Account created without session, attempting automatic login...');
+        console.log('Account created, email verification required');
         
-        // Try to automatically log in the user
-        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-          email: data.email,
-          password: data.password,
+        // Set flag for successful signup
+        sessionStorage.setItem('signup_success', 'true');
+        sessionStorage.setItem('signup_email', data.email);
+        
+        toast({
+          title: "Account Created",
+          description: "Please check your email to verify your account.",
         });
         
-        if (!signInError && signInData.session) {
-          console.log('Auto-login successful after signup');
-          toast({
-            title: "Account Created",
-            description: "Your account has been created and you've been signed in!",
-          });
-          
-          // Store session backup
-          try {
-            localStorage.setItem('supabase_auth_token', JSON.stringify(signInData.session));
-          } catch (e) {
-            console.warn('Could not store session in localStorage:', e);
-          }
-          
-          navigate('/my-profile');
-          return;
-        } else {
-          console.log('Auto-login failed, showing verification page');
-          // If we couldn't log in automatically, show the verification page
-          toast({
-            title: "Account Created",
-            description: "Please check your email to verify your account.",
-          });
-          navigate('/signup-success', { state: { email: data.email } });
-          return;
-        }
+        navigate('/signup-success', { state: { email: data.email } });
+        return;
       }
       
       // If we got a session immediately (rare but possible)
@@ -337,7 +325,7 @@ const SignupForm = () => {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Authentication Error</AlertTitle>
           <AlertDescription>
-            Invalid email or password.
+            {authError}
           </AlertDescription>
         </Alert>
       )}
@@ -485,39 +473,6 @@ const SignupForm = () => {
           </Button>
         </form>
       </Form>
-      
-      <div className="mt-6 text-center text-sm text-gray-500">
-        <p>
-          Already have an account?{' '}
-          <Link to="/login" className="font-medium text-primary hover:text-primary/80 transition-colors">
-            Sign in
-          </Link>
-        </p>
-      </div>
-      
-      <div className="mt-10">
-        {/* <h3 className="text-sm font-medium text-gray-500 text-center">Why join ?</h3> */}
-        <ul className="mt-4 space-y-3">
-          <li className="flex items-start">
-            <div className="flex-shrink-0">
-              {/* <Check className="h-5 w-5 text-green-500" /> */}
-            </div>
-            {/* <p className="ml-3 text-sm text-gray-600">Create a professional acting portfolio in minutes</p> */}
-          </li>
-          <li className="flex items-start">
-            <div className="flex-shrink-0">
-              {/* <Check className="h-5 w-5 text-green-500" /> */}
-            </div>
-            {/* <p className="ml-3 text-sm text-gray-600">Share your work with casting directors effortlessly</p> */}
-          </li>
-          <li className="flex items-start">
-            <div className="flex-shrink-0">
-              {/* <Check className="h-5 w-5 text-green-500" /> */}
-            </div>
-            {/* <p className="ml-3 text-sm text-gray-600">See exactly who's viewing your profile in real-time</p> */}
-          </li>
-        </ul>
-      </div>
     </div>
   );
 };
