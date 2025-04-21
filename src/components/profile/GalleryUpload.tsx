@@ -39,7 +39,7 @@ export function GalleryUpload({
     if (images.length + files.length > maxImages) {
       toast({
         title: 'Maximum images reached',
-        description: `You can only upload a maximum of ${maxImages} images`,
+        description: `You can only upload a maximum of ${maxImages} images. Please remove some existing images first.`,
         variant: 'destructive',
       });
       return;
@@ -49,6 +49,8 @@ export function GalleryUpload({
 
     try {
       const newImageUrls: string[] = [];
+      const failedUploads: string[] = [];
+      const errorMessages: { [key: string]: string } = {};
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
@@ -57,9 +59,11 @@ export function GalleryUpload({
         if (!file.type.startsWith('image/')) {
           toast({
             title: 'Invalid file type',
-            description: `${file.name} is not an image file`,
+            description: `${file.name} is not a supported image file. Please use JPG, PNG, or GIF formats.`,
             variant: 'destructive',
           });
+          failedUploads.push(file.name);
+          errorMessages[file.name] = 'Invalid file type';
           continue;
         }
 
@@ -67,9 +71,11 @@ export function GalleryUpload({
         if (file.size > 5 * 1024 * 1024) {
           toast({
             title: 'File too large',
-            description: `${file.name} exceeds the 5MB limit`,
+            description: `${file.name} exceeds the 5MB limit. Please resize the image or choose a smaller file.`,
             variant: 'destructive',
           });
+          failedUploads.push(file.name);
+          errorMessages[file.name] = 'File size over 5MB limit';
           continue;
         }
 
@@ -78,31 +84,47 @@ export function GalleryUpload({
         const fileName = `${user.id}_gallery_${Date.now()}_${Math.floor(Math.random() * 1000)}.${fileExt}`;
         const filePath = `${user.id}/gallery/${fileName}`;
 
-        // Upload to Supabase Storage
-        const { data, error } = await supabase.storage
-          .from('profiles')
-          .upload(filePath, file, {
-            cacheControl: '3600',
-            upsert: true
-          });
+        try {
+          // Upload to Supabase Storage
+          const { data, error } = await supabase.storage
+            .from('profiles')
+            .upload(filePath, file, {
+              cacheControl: '3600',
+              upsert: true
+            });
 
-        if (error) {
-          console.error('Error uploading image:', error);
-          toast({
-            title: 'Upload failed',
-            description: `Failed to upload ${file.name}`,
-            variant: 'destructive',
-          });
-          continue;
-        }
+          if (error) {
+            console.error('Error uploading image:', error);
+            let errorMsg = 'Upload failed';
+            
+            if (error.statusCode === 413) {
+              errorMsg = 'File too large for server';
+            } else if (error.statusCode === 415) {
+              errorMsg = 'Unsupported file format';
+            } else if (error.message) {
+              errorMsg = error.message;
+            }
+            
+            failedUploads.push(file.name);
+            errorMessages[file.name] = errorMsg;
+            continue;
+          }
 
-        // Get the public URL
-        const { data: urlData } = supabase.storage
-          .from('profiles')
-          .getPublicUrl(filePath);
+          // Get the public URL
+          const { data: urlData } = supabase.storage
+            .from('profiles')
+            .getPublicUrl(filePath);
 
-        if (urlData.publicUrl) {
-          newImageUrls.push(urlData.publicUrl);
+          if (urlData.publicUrl) {
+            newImageUrls.push(urlData.publicUrl);
+          } else {
+            failedUploads.push(file.name);
+            errorMessages[file.name] = 'Failed to get public URL';
+          }
+        } catch (uploadError) {
+          console.error(`Error uploading ${file.name}:`, uploadError);
+          failedUploads.push(file.name);
+          errorMessages[file.name] = 'Upload failed unexpectedly';
         }
       }
 
@@ -115,17 +137,31 @@ export function GalleryUpload({
         onImagesUploaded(updatedImages);
       }
 
+      // Show appropriate toast messages
       if (newImageUrls.length > 0) {
         toast({
           title: 'Images uploaded',
-          description: `Successfully uploaded ${newImageUrls.length} images`,
+          description: `Successfully uploaded ${newImageUrls.length} image${newImageUrls.length !== 1 ? 's' : ''}`,
+        });
+      }
+      
+      if (failedUploads.length > 0) {
+        // Show detailed error message for failed uploads
+        toast({
+          title: `${failedUploads.length} image${failedUploads.length !== 1 ? 's' : ''} failed to upload`,
+          description: failedUploads.length <= 3 
+            ? failedUploads.map(name => `${name}: ${errorMessages[name]}`).join('\n')
+            : `Some images couldn't be uploaded due to size or format issues. Please try with smaller images or different formats.`,
+          variant: 'destructive',
         });
       }
     } catch (error) {
       console.error('Error in upload process:', error);
       toast({
         title: 'Upload failed',
-        description: error instanceof Error ? error.message : 'Failed to upload images',
+        description: error instanceof Error 
+          ? error.message 
+          : 'Failed to upload images. Please check your connection and try again.',
         variant: 'destructive',
       });
     } finally {

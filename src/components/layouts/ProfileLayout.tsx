@@ -6,15 +6,18 @@ import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import SimpleFooter from '@/components/shared/SimpleFooter';
+import { cn } from '@/lib/utils';
 
 interface ProfileLayoutProps {
   children: React.ReactNode;
   activeTab?: 'view' | 'edit' | 'media' | 'settings';
+  hideFooter?: boolean;
 }
 
 export default function ProfileLayout({ 
   children,
-  activeTab = 'view' 
+  activeTab = 'view',
+  hideFooter = false
 }: ProfileLayoutProps) {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -115,12 +118,15 @@ export default function ProfileLayout({
       <Separator />
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-6 flex-grow">
+      <main className={cn(
+        "container mx-auto px-4 flex-grow",
+        hideFooter ? "py-4" : "py-6"
+      )}>
         {children}
       </main>
       
       {/* Footer */}
-      <SimpleFooter />
+      {!hideFooter && <SimpleFooter />}
     </div>
   );
 } 

@@ -34,8 +34,8 @@ export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileIma
     // Check file type
     if (!file.type.startsWith('image/')) {
       toast({
-        title: 'Invalid file',
-        description: 'Please upload an image file',
+        title: 'Invalid file type',
+        description: 'Please upload a valid image file (JPG, PNG, or GIF)',
         variant: 'destructive'
       });
       return;
@@ -45,7 +45,7 @@ export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileIma
     if (file.size > 5 * 1024 * 1024) {
       toast({
         title: 'File too large',
-        description: 'Image size should be less than 5MB',
+        description: 'Image size should be less than 5MB. Please resize your image or select a different one.',
         variant: 'destructive'
       });
       return;
@@ -88,11 +88,30 @@ export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileIma
       }
     } catch (error) {
       console.error('Error uploading image:', error);
+      
+      // Provide more specific error messages based on error types
+      let errorMessage = 'Could not upload image. Please try again.';
+      
+      if (error instanceof Error) {
+        const err = error as any;
+        
+        if (err.statusCode === 413) {
+          errorMessage = 'Image is too large for the server to process. Please use a smaller image (under 5MB).';
+        } else if (err.statusCode === 415) {
+          errorMessage = 'Unsupported file type. Please use JPG, PNG, or GIF formats.';
+        } else if (err.statusCode === 403) {
+          errorMessage = 'Permission denied. Please log out and log back in.';
+        } else if (err.message) {
+          errorMessage = err.message;
+        }
+      }
+      
       toast({
         title: 'Upload failed',
-        description: error instanceof Error ? error.message : 'Could not upload image',
+        description: errorMessage,
         variant: 'destructive'
       });
+      
       // Reset preview if upload fails
       setPreviewUrl(currentImage ?? null);
     } finally {

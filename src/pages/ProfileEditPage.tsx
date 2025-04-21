@@ -41,7 +41,7 @@ export default function ProfileEditPage() {
   // Show a minimal loading indicator while initially loading
   if (isLoading && !profile) {
     return (
-      <ProfileLayout activeTab="edit">
+      <ProfileLayout activeTab="edit" hideFooter={true}>
         <div className="container max-w-5xl mx-auto pb-2">
           <div className="flex items-center mb-4">
             <Button 
@@ -457,8 +457,8 @@ export default function ProfileEditPage() {
   };
 
   return (
-    <ProfileLayout activeTab="edit">
-      <div className="container max-w-5xl mx-auto pb-2">
+    <ProfileLayout activeTab="edit" hideFooter={true}>
+      <div className="container max-w-5xl mx-auto pb-0">
         <div className="flex items-center mb-4">
           <Button 
             onClick={() => navigate(-1)} 
@@ -472,12 +472,12 @@ export default function ProfileEditPage() {
             Back
           </Button>
         </div>
-        <Card className="shadow-md mb-4">
-          <CardHeader>
+        <Card className="shadow-md mb-0">
+          <CardHeader className="pb-2">
             <CardTitle>Edit Profile</CardTitle>
             <CardDescription>Update your profile information</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0 sm:p-1 md:p-2 lg:p-4">
             <ProfileEditFormComponent 
               profile={profile} 
               onSubmit={handleProfileUpdate} 

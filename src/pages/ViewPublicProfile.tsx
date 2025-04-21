@@ -6,7 +6,8 @@ import { Session } from '@supabase/supabase-js';
 import { 
   User, MapPin, Calendar, Languages, 
   Instagram, Facebook, ExternalLink, Briefcase,
-  Phone, Film, Clock, Award, ArrowLeft, Share2
+  Phone, Film, Clock, Award, ArrowLeft, Share2, Heart,
+  Home, Menu, X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -18,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/auth';
 import { toast } from '@/hooks/use-toast';
 import { extractSkillName } from '@/services/skills.service';
+import ImdbLogo from '@/components/ui/ImdbLogo';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -72,11 +74,11 @@ const Section = ({ children }: { children: React.ReactNode }) => (
 
 // Custom hook to check authentication state directly from Supabase
 function useDirectAuthCheck() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [sessionData, setSessionData] = useState<Session | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [sessionData, setSessionData] = React.useState<Session | null>(null);
 
-  useEffect(() => {
+  React.useEffect(() => {
     const checkAuth = async () => {
       try {
         const { data } = await supabase.auth.getSession();
@@ -156,10 +158,81 @@ const copyToClipboard = (text: string): void => {
     });
 };
 
+// Utility function to generate a proper WhatsApp link
+const generateWhatsAppLink = (phoneNumber: string | null): string => {
+  if (!phoneNumber) return '';
+  
+  // Remove any non-digit characters from the phone number
+  const cleanNumber = phoneNumber.replace(/\D/g, '');
+  
+  // Ensure the phone number has proper international format
+  // If the number doesn't start with +, assume it needs a country code
+  const formattedNumber = cleanNumber.startsWith('00') 
+    ? cleanNumber.substring(2) // Remove leading 00 if present
+    : cleanNumber.startsWith('+') 
+      ? cleanNumber.substring(1) // Remove leading + if present
+      : cleanNumber;
+      
+  // Create WhatsApp web link with a default message
+  const defaultMessage = encodeURIComponent('Hello, I found your profile on Castiko!');
+  return `https://wa.me/${formattedNumber}?text=${defaultMessage}`;
+};
+
+// Validate and fix WhatsApp links
+const validateWhatsAppLink = (link: string | null): string => {
+  if (!link) return '';
+  
+  // Default message for WhatsApp
+  const defaultMessage = encodeURIComponent('Hello, I found your profile on Castiko!');
+  
+  try {
+    // Check if it's already a valid WhatsApp link
+    if (link.startsWith('https://wa.me/')) {
+      // If it doesn't have a text parameter, add our default message
+      if (!link.includes('?text=')) {
+        const phoneNumber = link.replace('https://wa.me/', '').split('?')[0];
+        return `https://wa.me/${phoneNumber}?text=${defaultMessage}`;
+      }
+      return link;
+    }
+    
+    if (link.startsWith('https://api.whatsapp.com/send') ||
+        link.startsWith('https://web.whatsapp.com/')) {
+      return link;
+    }
+    
+    // If it looks like a phone number, format it correctly
+    if (/^[+\d\s()-]+$/.test(link)) {
+      return generateWhatsAppLink(link);
+    }
+    
+    // If it's another URL format, try to extract the phone number
+    const url = new URL(link);
+    if (url.pathname.includes('send') && url.searchParams.has('phone')) {
+      const phone = url.searchParams.get('phone');
+      if (phone) return generateWhatsAppLink(phone);
+    }
+    
+    // Return original link if we can't determine how to fix it
+    return link;
+  } catch (e) {
+    // If not a valid URL, treat as a phone number
+    if (/^[+\d\s()-]+$/.test(link)) {
+      return generateWhatsAppLink(link);
+    }
+    
+    // Return a safe fallback
+    return '';
+  }
+};
+
 export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPublicProfileProps) {
   // For username-based route, we use the username param; otherwise use the id param
   const { id, username } = useParams();
   const [profileId, setProfileId] = React.useState<string | null>(isUsernameRoute ? null : id || null);
+  
+  // State to control burger menu
+  const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   
   // Auth handling - prioritize direct Supabase check for reliability
   const { isLoggedIn, isLoading: authLoading, sessionData } = useDirectAuthCheck();
@@ -167,6 +240,45 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   
   // Use direct auth check as the primary source of truth
   const isUserAuthenticated = isLoggedIn;
+  
+  // Toggle menu function
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
+  
+  // Close menu function
+  const closeMenu = () => {
+    setIsMenuOpen(false);
+  };
+  
+  // Close menu when clicking outside or pressing Escape
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const menu = document.getElementById('burger-menu');
+      const menuButton = document.getElementById('menu-button');
+      
+      if (menu && !menu.contains(event.target as Node) && 
+          menuButton && !menuButton.contains(event.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+    
+    const handleEscapeKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+      }
+    };
+
+    if (isMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscapeKey);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscapeKey);
+    };
+  }, [isMenuOpen]);
   
   // Silently log auth state without warnings
   React.useEffect(() => {
@@ -359,19 +471,61 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   return (
     <div className="font-catamaran bg-[#f6f6f4] text-[#2b2b2b] min-h-screen">
       {/* Header with back button and menu */}
-      <div className="bg-purple-800 text-white p-4 flex justify-between items-center">
+      <div className="bg-purple-800 text-white p-4 flex justify-between items-center relative">
         {isUserAuthenticated ? (
           <button 
             onClick={handleBackToProfile}
-            className="text-2xl"
+            className="text-2xl p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors"
+            aria-label="Go back"
           >
-            ←
+            <ArrowLeft size={24} />
           </button>
         ) : (
-          <span className="text-2xl">←</span>
+          <Link to="/" className="text-2xl p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors">
+            <ArrowLeft size={24} />
+          </Link>
         )}
-        <span className="text-2xl">☰</span>
-        </div>
+        <button 
+          onClick={toggleMenu} 
+          className="p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors focus:outline-none"
+          id="menu-button"
+          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+        >
+          {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
+        
+        {/* Burger Menu Dropdown */}
+        {isMenuOpen && (
+          <div 
+            id="burger-menu"
+            className="absolute top-full right-0 mt-1 bg-white rounded-md shadow-lg py-2 w-64 max-w-[90vw] z-50 border border-gray-200 animate-in fade-in slide-in-from-top-5 duration-200"
+          >
+            <div className="px-4 py-2 border-b border-gray-100">
+              <h3 className="font-semibold" style={{ color: "#780177" }}>Castiko Menu</h3>
+            </div>
+            
+            <Link 
+              to="/" 
+              className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200"
+              onClick={closeMenu}
+              style={{ color: "#780177" }}
+            >
+              <Home size={18} className="mr-3" style={{ color: "#780177" }} />
+              <span>Home</span>
+            </Link>
+            
+            <Link 
+              to="/signup" 
+              className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200 font-medium"
+              onClick={closeMenu}
+              style={{ color: "#780177" }}
+            >
+              <User size={18} className="mr-3" style={{ color: "#780177" }} />
+              <span>Get your Castiko Profile</span>
+            </Link>
+          </div>
+        )}
+      </div>
       
       <div className="max-w-4xl mx-auto px-4 py-6">
           {/* Welcome banner for non-authenticated users */}
@@ -438,9 +592,9 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                           href={`https://www.imdb.com/name/${profile.social.imdb}`} 
                           target="_blank" 
                           rel="noopener noreferrer"
-                    className="bg-yellow-400 p-2 rounded-full text-white"
+                          className="bg-yellow-400 p-2 rounded-full text-white"
                         >
-                    <Film size={20} />
+                          <ImdbLogo className="w-5 h-5" />
                         </a>
                       )}
                 {profile.social?.website && (
@@ -475,17 +629,38 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
               <Card className="p-4">
                 <div className="text-2xl">📍</div>
                 <p>{profile.location}</p>
-          </Card>
-              )}
-            {profile.whatsapp_link && (
+              </Card>
+            )}
+            {(profile.whatsapp_link || profile.phone_number) && (
               <Card className="p-4">
-                <a 
-                  href={profile.whatsapp_link}
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                >
-                  <div className="text-2xl text-green-600">📞</div>
-                </a>
+                {(() => {
+                  const whatsappUrl = profile.whatsapp_link 
+                    ? validateWhatsAppLink(profile.whatsapp_link) 
+                    : generateWhatsAppLink(profile.phone_number);
+                  
+                  // Log WhatsApp URL in development environment for debugging
+                  if (process.env.NODE_ENV === 'development') {
+                    console.log('WhatsApp URL:', {
+                      original: profile.whatsapp_link || profile.phone_number,
+                      processed: whatsappUrl
+                    });
+                  }
+                  
+                  return (
+                    <a 
+                      href={whatsappUrl}
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="flex flex-col items-center justify-center"
+                      aria-label="Contact on WhatsApp"
+                    >
+                      <div className="bg-green-500 hover:bg-green-600 transition-colors duration-200 text-white p-2 rounded-full w-10 h-10 flex items-center justify-center">
+                        <Phone size={18} />
+                      </div>
+                      <span className="text-xs mt-1 text-green-600">WhatsApp</span>
+                    </a>
+                  );
+                })()}
               </Card>
             )}
           </div>
@@ -545,9 +720,9 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
           <Section>
             <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Intro</h2>
             <div className="w-full mx-auto max-w-[800px] md:max-w-[700px] sm:max-w-[90%] md:w-[80%] rounded-2xl overflow-hidden">
-              <div className="aspect-w-16 aspect-h-9">
+              <div className="relative w-full" style={{ paddingBottom: "75%" }}>  {/* 4:3 aspect ratio (75%) */}
                 <iframe
-                  className="w-full h-full rounded-2xl"
+                  className="absolute top-0 left-0 w-full h-full rounded-2xl"
                   src={getYouTubeEmbedUrl(profile.introduction_video)}
                   title="Introduction Video"
                   frameBorder="0"
@@ -601,9 +776,9 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                 if (isValidYouTubeUrl(videoUrl)) {
                   return (
                     <div key={index} className="w-full mx-auto max-w-[800px] md:max-w-[700px] sm:max-w-[90%] md:w-[80%] rounded-2xl overflow-hidden">
-                      <div className="aspect-w-16 aspect-h-9">
+                      <div className="relative w-full" style={{ paddingBottom: "75%" }}>  {/* 4:3 aspect ratio (75%) */}
                         <iframe
-                          className="w-full h-full rounded-2xl"
+                          className="absolute top-0 left-0 w-full h-full rounded-2xl"
                           src={getYouTubeEmbedUrl(videoUrl)}
                           title={`Work video ${index + 1}`}
                           frameBorder="0"
@@ -674,9 +849,13 @@ function PublicProfileSkeleton() {
   return (
     <div className="font-catamaran bg-[#f6f6f4] text-[#2b2b2b] min-h-screen">
       <div className="bg-purple-800 text-white p-4 flex justify-between items-center">
-        <span className="text-2xl">←</span>
-        <span className="text-2xl">☰</span>
-          </div>
+        <span className="p-2 -m-2 rounded-full">
+          <ArrowLeft size={24} />
+        </span>
+        <span className="p-2 -m-2 rounded-full">
+          <Menu size={24} />
+        </span>
+      </div>
           
       <div className="max-w-4xl mx-auto px-4 py-6">
         <div className="flex flex-col md:flex-row items-center md:items-start md:space-x-6 animate-pulse">
@@ -688,9 +867,9 @@ function PublicProfileSkeleton() {
               <div className="bg-gray-200 p-2 w-10 h-10 rounded-full"></div>
               <div className="bg-gray-200 p-2 w-10 h-10 rounded-full"></div>
               <div className="bg-gray-200 p-2 w-10 h-10 rounded-full"></div>
+            </div>
           </div>
         </div>
-      </div>
 
         <div className="my-8 grid grid-cols-2 md:grid-cols-4 gap-4 animate-pulse">
           <div className="bg-gray-200 p-4 h-20 rounded-lg"></div>

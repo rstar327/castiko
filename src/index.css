@@ -54,13 +54,21 @@
   }
   
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased font-catamaran;
     height: 100%;
     width: 100%;
     overflow-x: hidden; /* Prevent horizontal scrolling */
     font-feature-settings: "cv02", "cv03", "cv04", "salt", "ss01";
     -webkit-overflow-scrolling: touch; /* Improve scrolling on iOS */
     touch-action: manipulation; /* Prevent double-tap to zoom */
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-vollkorn;
+  }
+
+  p, span, a, button, input, textarea, select, label, div {
+    @apply font-catamaran;
   }
   
   #root {

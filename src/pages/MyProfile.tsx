@@ -22,6 +22,7 @@ import ProfileLayout from '@/components/layouts/ProfileLayout';
 import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 import BurgerMenu from '@/components/BurgerMenu';
 import { extractSkillName } from '@/services/skills.service';
+import ImdbLogo from '@/components/ui/ImdbLogo';
 
 // Add custom CSS for no-scrollbar class
 const noScrollbarStyle = `
@@ -294,7 +295,7 @@ export default function MyProfile() {
                             rel="noopener noreferrer"
                             className="text-yellow-600 hover:text-yellow-700"
                           >
-                            <Film className="h-5 w-5" />
+                            <ImdbLogo className="h-5 w-5" />
                           </a>
                         )}
                         {profile.social.website && (

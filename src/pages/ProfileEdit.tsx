@@ -77,7 +77,7 @@ export default function ProfileEdit() {
   
   if (isLoading || isProfileLoading) {
     return (
-      <ProfileLayout activeTab="edit">
+      <ProfileLayout activeTab="edit" hideFooter={true}>
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
         </div>
@@ -87,7 +87,7 @@ export default function ProfileEdit() {
   
   if (error || !profile) {
     return (
-      <ProfileLayout activeTab="edit">
+      <ProfileLayout activeTab="edit" hideFooter={true}>
         <div className="bg-white p-8 rounded-lg shadow text-center">
           <h2 className="text-xl font-semibold text-red-600 mb-4">Error Loading Profile</h2>
           <p className="text-gray-600 mb-4">
@@ -335,12 +335,14 @@ export default function ProfileEdit() {
   };
 
   return (
-    <ProfileLayout activeTab="edit">
-      <ProfileEditForm 
-        profile={profile} 
-        onSubmit={handleProfileUpdate} 
-        isSubmitting={isSubmitting}
-      />
+    <ProfileLayout activeTab="edit" hideFooter={true}>
+      <div className="pb-0 px-0 mx-auto max-w-4xl">
+        <ProfileEditForm 
+          profile={profile} 
+          onSubmit={handleProfileUpdate} 
+          isSubmitting={isSubmitting}
+        />
+      </div>
     </ProfileLayout>
   );
 } 

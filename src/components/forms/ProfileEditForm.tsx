@@ -36,10 +36,6 @@ import { GalleryUpload } from "@/components/profile/GalleryUpload";
 import { Separator } from "@/components/ui/separator";
 import { Database } from "@/integrations/supabase/types";
 import { generateWhatsAppLink, createWhatsAppGreeting } from "@/utils/whatsAppUtils";
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import dayjs from 'dayjs';
 import SkillsSelect from '@/components/forms/SkillsSelect';
 
 type Tables = Database["public"]["Tables"];
@@ -118,7 +114,7 @@ const FormWrapper: React.FC<ExtendedFormComponentProps> = ({ register, control, 
   return <>{children}</>;
 };
 
-// Validate date format (YYYY-MM-DD)
+// Initialize form validation object for date format
 const isValidDateFormat = (value: string): boolean => {
   if (!value) return false;
   // Basic regex to check YYYY-MM-DD format
@@ -553,8 +549,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-8 pb-24 max-w-4xl mx-auto px-4 w-full box-border">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6 max-w-4xl mx-auto px-3 w-full box-border">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Basic Info Section */}
           <div className="space-y-6 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100">
             <h3 className="text-lg font-medium text-gray-800">Basic Information</h3>
@@ -602,55 +598,39 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       <span className="ml-2 text-xs text-gray-500">(Required)</span>
                     </FormLabel>
                     <FormControl>
-                      <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <DatePicker
-                          value={field.value ? dayjs(field.value) : null}
-                          onChange={(newValue: { format: (format: string) => string } | null) => {
-                            // Format date as YYYY-MM-DD for database
-                            const formattedDate = newValue ? newValue.format('YYYY-MM-DD') : '';
-                            field.onChange(formattedDate);
-                            
-                            // Also update the date in social object for consistency
-                            form.setValue("social.date_of_birth", formattedDate);
-                          }}
-                          slotProps={{
-                            textField: {
-                              fullWidth: true,
-                              error: !!form.formState.errors.date_of_birth,
-                              helperText: form.formState.errors.date_of_birth?.message as string,
-                              sx: {
-                                '& .MuiOutlinedInput-root': {
-                                  borderRadius: '0.375rem',
-                                  fontSize: '0.875rem',
-                                  lineHeight: '1.25rem',
-                                  backgroundColor: 'white',
-                                  '& fieldset': {
-                                    borderColor: 'rgb(226, 232, 240)',
-                                  },
-                                  '&:hover fieldset': {
-                                    borderColor: 'rgb(148, 163, 184)',
-                                  },
-                                  '&.Mui-focused fieldset': {
-                                    borderColor: 'rgb(99, 102, 241)',
-                                    borderWidth: '1px',
-                                  },
-                                },
-                                '& .MuiInputLabel-root': {
-                                  fontSize: '0.875rem',
-                                  color: 'rgb(100, 116, 139)',
-                                  '&.Mui-focused': {
-                                    color: 'rgb(99, 102, 241)',
-                                  },
-                                },
-                                '& .MuiInputBase-input': {
-                                  padding: '0.75rem',
-                                  height: '1.25rem',
-                                },
-                              }
-                            }
-                          }}
-                        />
-                      </LocalizationProvider>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full pl-3 text-left font-normal",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value ? (
+                              format(new Date(field.value), "dd MMMM yyyy")
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value ? new Date(field.value) : undefined}
+                            onSelect={(date) => {
+                              // Format date as YYYY-MM-DD for database
+                              const formattedDate = date ? format(date, "yyyy-MM-dd") : '';
+                              field.onChange(formattedDate);
+                              
+                              // Also update the date in social object for consistency
+                              form.setValue("social.date_of_birth", formattedDate);
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
                     </FormControl>
                     <FormDescription>
                       Select your date of birth from the calendar.
@@ -976,7 +956,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.instagram"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Instagram Profile</FormLabel>
+                    <FormLabel>Instagram Profile URL</FormLabel>
                     <FormControl>
                       <Input placeholder="Instagram URL" {...field} />
                     </FormControl>
@@ -1004,7 +984,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.imdb"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>IMDB Profile</FormLabel>
+                    <FormLabel>IMDB Profile URL</FormLabel>
                     <FormControl>
                       <Input placeholder="IMDB URL" {...field} />
                     </FormControl>
@@ -1122,7 +1102,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
           </div>
 
           {/* Privacy Settings */}
-          <div className="space-y-4 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100 mt-8">
+          <div className="space-y-4 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100 mt-6 mb-24">
             <h3 className="text-lg font-medium text-gray-800">Privacy Settings</h3>
             <Separator className="bg-gray-200" />
             
@@ -1149,12 +1129,12 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
           </div>
         </div>
 
-        {/* Submit Button */}
-        <div className="pb-4">
-          <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
+        {/* Submit Button - Fixed at bottom */}
+        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
+          <div className="bg-[#780177] rounded-xl shadow-lg">
             <Button
               type="submit"
-              className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white shadow-lg rounded-xl"
+              className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl"
               disabled={isSubmitting}
               size="lg"
             >

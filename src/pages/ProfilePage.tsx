@@ -28,6 +28,7 @@ import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 import SimpleFooter from '@/components/shared/SimpleFooter';
 import { generateWhatsAppLink, createWhatsAppGreeting } from '@/utils/whatsAppUtils';
 import { extractSkillName } from '@/services/skills.service';
+import ImdbLogo from '@/components/ui/ImdbLogo';
 
 // Create an extended UserProfile type that includes profile fields
 interface ProfileUser extends UserProfile {
@@ -747,7 +748,7 @@ const ProfilePage = () => {
                           rel="noopener noreferrer"
                           className="flex items-center text-gray-700 hover:text-primary transition-colors"
                         >
-                          <span className="w-5 h-5 mr-2 font-bold text-center">IMDb</span>
+                          <ImdbLogo className="w-5 h-5 mr-2" />
                           <span>IMDb Profile</span>
                         </a>
                       )}
