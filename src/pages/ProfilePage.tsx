@@ -27,6 +27,7 @@ import { UserProfile } from '@/context/auth/types';
 import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 import SimpleFooter from '@/components/shared/SimpleFooter';
 import { generateWhatsAppLink, createWhatsAppGreeting } from '@/utils/whatsAppUtils';
+import { extractSkillName } from '@/services/skills.service';
 
 // Create an extended UserProfile type that includes profile fields
 interface ProfileUser extends UserProfile {
@@ -688,7 +689,7 @@ const ProfilePage = () => {
                           key={index} 
                           className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm"
                         >
-                          {skill}
+                          {extractSkillName(skill)}
                         </span>
                       ))}
                     </div>

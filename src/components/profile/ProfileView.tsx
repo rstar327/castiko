@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { DbProfile } from "@/types/database.types";
 import { useAuth } from "@/context/auth";
 import { sendProfileViewNotification } from "@/services/notificationService";
+import { extractSkillName } from '@/services/skills.service';
 
 interface ProfileViewProps {
   username?: string;
@@ -270,7 +271,7 @@ export function ProfileView({ username }: ProfileViewProps) {
             <h3 className="font-semibold mb-2">Skills</h3>
             <div className="flex flex-wrap gap-2">
               {profile.skills.map((skill, index) => (
-                <Badge key={index} variant="secondary">{skill}</Badge>
+                <Badge key={index} variant="secondary">{extractSkillName(skill)}</Badge>
               ))}
             </div>
           </div>

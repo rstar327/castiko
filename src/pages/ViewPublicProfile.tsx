@@ -17,6 +17,7 @@ import SimpleFooter from '@/components/shared/SimpleFooter';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/auth';
 import { toast } from '@/hooks/use-toast';
+import { extractSkillName } from '@/services/skills.service';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -570,7 +571,9 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         {profile.skills && profile.skills.length > 0 && (
           <Section>
             <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Skills</h2>
-            <p className="text-left">{profile.skills.join(', ')}</p>
+            <p className="text-left">
+              {profile.skills.map(skill => extractSkillName(skill)).join(', ')}
+            </p>
           </Section>
         )}
 

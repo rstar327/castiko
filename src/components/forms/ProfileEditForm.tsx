@@ -40,6 +40,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
+import SkillsSelect from '@/components/forms/SkillsSelect';
 
 type Tables = Database["public"]["Tables"];
 type ProfileInsert = Tables["profiles"]["Insert"];
@@ -197,6 +198,23 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
   const [newVideoUrl, setNewVideoUrl] = useState("");
   const [newVideoPlatform, setNewVideoPlatform] = useState<"youtube" | "instagram">("youtube");
   const [additionalVideos, setAdditionalVideos] = useState<Array<{ platform: "youtube" | "instagram", url: string }>>([]);
+
+  // Initialize skills database on component mount
+  useEffect(() => {
+    const initializeSkills = async () => {
+      try {
+        console.log('ProfileEditForm - Initializing skills database...');
+        const { checkAndSeedSkills } = await import('@/services/skills.service');
+        await checkAndSeedSkills();
+        console.log('Skills database initialized successfully');
+      } catch (error) {
+        console.error('Error initializing skills database:', error);
+        // Non-blocking error - we'll fall back to local data if needed
+      }
+    };
+    
+    initializeSkills();
+  }, []);
 
   const form = useForm<z.infer<typeof profileFormSchema>>({
     resolver: zodResolver(profileFormSchema),
@@ -887,37 +905,26 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
             {/* Skills */}
             <div className="space-y-2">
               <FormLabel>Skills</FormLabel>
-              <div className="flex flex-wrap gap-2 mb-2">
-                {watchedSkills && watchedSkills.map((skill, index) => (
-                  <div 
-                    key={index} 
-                    className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-[#780177] text-white gap-1"
-                  >
-                    {skill}
-                    <X 
-                      className="h-3 w-3 cursor-pointer" 
-                      onClick={() => removeSkill(skill)}
-                    />
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <Select onValueChange={setSelectedSkill} value={selectedSkill}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a skill" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {skillOptions.map((skill) => (
-                      <SelectItem key={skill} value={skill}>
-                        {skill}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button type="button" size="sm" onClick={addSkill} className="bg-[#780177] hover:bg-[#780177]/90 text-white">
-                  Add
-                </Button>
-              </div>
+              <FormField
+                control={form.control}
+                name="skills"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <SkillsSelect
+                        userId={user?.id || ''}
+                        selectedSkills={field.value || []}
+                        onChange={(skills) => form.setValue('skills', skills)}
+                        maxSkills={15}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Select up to 15 skills from categories or search by name
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             {/* Languages */}

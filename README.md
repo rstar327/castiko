@@ -66,3 +66,29 @@ These scripts will fix:
 - Storage permission issues for uploading profile and gallery images
 
 After applying the fixes, you may need to edit your profile again to update the data.
+
+## Setting Up the Skills Database
+
+The application uses a categorized skills system that requires initial database setup. If you're seeing errors like:
+
+```
+GET https://byxyyaxpdtsaklfwmszk.supabase.co/rest/v1/skills?select=*&order=category.asc%2Cskill_name.asc 404 (Not Found)
+Error fetching skills: {code: '42P01', details: null, hint: null, message: 'relation "public.skills" does not exist'}
+```
+
+You need to set up the skills database tables and seed data. There are several ways to do this:
+
+1. **Recommended: Using the Supabase SQL Editor**
+   - Log in to your Supabase Dashboard
+   - Run the SQL in `db/migrations/create_skills_tables.sql` to create the tables
+   - Run the SQL in `db/seed_data/skills_seed.sql` to insert the skill data
+
+2. **Using the setup script**
+   - Set environment variables for Supabase connection
+   - Run `./scripts/setup-skills-db.sh`
+
+For detailed instructions, see [Skills Database Setup Guide](docs/SKILLS_DB_SETUP.md).
+
+The skills system has a fallback mode that will still allow the app to function with basic skills even if the database setup isn't complete.
+
+For more information about the skills system architecture, see [Skills System Documentation](docs/SKILLS_SYSTEM.md).

@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import ProfileLayout from '@/components/layouts/ProfileLayout';
 import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 import BurgerMenu from '@/components/BurgerMenu';
+import { extractSkillName } from '@/services/skills.service';
 
 // Add custom CSS for no-scrollbar class
 const noScrollbarStyle = `
@@ -371,7 +372,7 @@ export default function MyProfile() {
                         <div className="flex flex-wrap gap-2">
                           {profile.skills.map((skill, index) => (
                             <Badge key={index} variant="secondary" className="px-3 py-1 text-sm">
-                              {skill}
+                              {extractSkillName(skill)}
                             </Badge>
                           ))}
                         </div>

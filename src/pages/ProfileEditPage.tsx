@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useFetchProfile } from "@/hooks/use-fetch-profile";
+import { saveUserSkills } from '@/services/skills.service';
 
 // Define the social type for type checking
 type SocialData = {
@@ -168,6 +169,18 @@ export default function ProfileEditPage() {
       queryClient.setQueryData(['profile', user.id], updatedProfile);
 
       console.log('Starting profile update with data:', formData);
+      
+      // Process selected skills - save to the user_skills mapping table
+      if (Array.isArray(formData.skills) && formData.skills.length > 0) {
+        try {
+          console.log('Saving user skills:', formData.skills);
+          await saveUserSkills(user.id, formData.skills);
+          console.log('User skills saved successfully');
+        } catch (skillsError) {
+          console.error('Error saving user skills:', skillsError);
+          // Continue with the rest of the profile update even if skills update fails
+        }
+      }
       
       // Prepare the social data as a JSON object including video data
       const socialData = {
