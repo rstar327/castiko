@@ -171,7 +171,7 @@ export async function directFetchSkills(): Promise<Skill[]> {
     }
 
     console.log(`Successfully fetched ${data?.length || 0} skills directly`);
-    return data || [];
+    return data as Skill[] || [];
   } catch (err) {
     console.error('Exception in direct skills fetch:', err);
     throw err;
@@ -252,7 +252,7 @@ export async function fetchUserSkills(userId: string): Promise<Skill[]> {
 
       // Fetch the actual skills
       const { data: skills, error: skillsError } = await supabase
-        .from('skills')
+        .from('skills' as any)
         .select('*')
         .in('id', skillIds);
 
@@ -262,7 +262,7 @@ export async function fetchUserSkills(userId: string): Promise<Skill[]> {
       }
 
       console.log(`Successfully fetched ${skills?.length || 0} skill details`);
-      return skills || [];
+      return skills as Skill[] || [];
     } catch (checkError: any) {
       // If error is relation doesn't exist, return empty array
       if (checkError.code === '42P01') {
@@ -372,7 +372,7 @@ export async function searchSkills(query: string): Promise<Skill[]> {
 
   try {
     const { data, error } = await supabase
-      .from('skills')
+      .from('skills' as any)
       .select('*')
       .or(`skill_name.ilike.%${query}%,category.ilike.%${query}%`)
       .order('category', { ascending: true })
@@ -384,7 +384,7 @@ export async function searchSkills(query: string): Promise<Skill[]> {
     }
 
     console.log(`Search returned ${data?.length || 0} results`);
-    return data || [];
+    return data as Skill[] || [];
   } catch (err) {
     console.error('Exception in searchSkills:', err);
     return []; // Return empty array instead of throwing
@@ -402,8 +402,9 @@ export async function getSkillsByIds(skillIds: string[]): Promise<Skill[]> {
   }
 
   try {
+    // Use a type assertion to handle the table name not being in the type definition
     const { data, error } = await supabase
-      .from('skills')
+      .from('skills' as any)
       .select('*')
       .in('id', skillIds);
 
@@ -413,7 +414,8 @@ export async function getSkillsByIds(skillIds: string[]): Promise<Skill[]> {
     }
 
     console.log(`Successfully fetched ${data?.length || 0} skill details`);
-    return data || [];
+    // Cast the result to Skill[] to satisfy TypeScript
+    return (data || []) as Skill[];
   } catch (err) {
     console.error('Exception in getSkillsByIds:', err);
     return []; // Return empty array instead of throwing
@@ -473,7 +475,7 @@ export const checkSkillsTable = async (): Promise<boolean> => {
   try {
     console.log('Checking if skills table exists...');
     const { data, error } = await supabase
-      .from('skills')
+      .from('skills' as any)
       .select('id') // Use simple id field instead of count(*)
       .limit(1);
     
