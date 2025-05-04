@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { skillsList, allSkills as staticSkills } from '@/data/skillsData';
 
 // Define the skill type
 export interface Skill {
@@ -11,6 +12,13 @@ export interface Skill {
 export interface GroupedSkills {
   [category: string]: Skill[];
 }
+
+// Default skills from our static data
+export const DEFAULT_SKILLS: Skill[] = staticSkills.map((skill, index) => ({
+  id: `static-${index}`,
+  category: skill.category,
+  skill_name: skill.label
+}));
 
 /**
  * Check if skills table needs seeding and seed if necessary
@@ -450,25 +458,6 @@ export function extractSkillName(skillId: string): string {
   // Return the original ID if not a custom/temp skill or if format is different
   return skillId;
 }
-
-// Ensure we have fallback skills for when database access fails
-const DEFAULT_SKILLS: Skill[] = [
-  { id: 'acting-film', category: 'Acting & Performance', skill_name: 'Acting (Film)' },
-  { id: 'acting-tv', category: 'Acting & Performance', skill_name: 'Acting (TV / Web Series)' },
-  { id: 'acting-theatre', category: 'Acting & Performance', skill_name: 'Theatre Acting' },
-  { id: 'voice-acting', category: 'Acting & Performance', skill_name: 'Voice Acting' },
-  { id: 'singing', category: 'Music & Audio', skill_name: 'Singing' },
-  { id: 'dancing', category: 'Movement & Sports', skill_name: 'Dancing' },
-  { id: 'arabic', category: 'Languages', skill_name: 'Arabic' },
-  { id: 'english', category: 'Languages', skill_name: 'English' },
-  { id: 'french', category: 'Languages', skill_name: 'French' },
-  { id: 'hindi', category: 'Languages', skill_name: 'Hindi' },
-  { id: 'horse-riding', category: 'Movement & Sports', skill_name: 'Horse Riding' },
-  { id: 'martial-arts', category: 'Movement & Sports', skill_name: 'Martial Arts' },
-  { id: 'photography', category: 'Creative', skill_name: 'Photography' },
-  { id: 'cooking', category: 'Lifestyle', skill_name: 'Cooking' },
-  { id: 'driving', category: 'Practical', skill_name: 'Driving' }
-];
 
 // Update the function that checks if skills table exists
 export const checkSkillsTable = async (): Promise<boolean> => {

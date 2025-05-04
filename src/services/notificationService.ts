@@ -115,6 +115,26 @@ export async function sendProfileViewNotification(
       return null;
     }
 
+    // First try the RPC function - most reliable approach
+    try {
+      console.log('Attempting to use track_profile_view RPC function');
+      const { data: rpcData, error: rpcError } = await supabase.rpc('track_profile_view', {
+        profile_id_param: profileId,
+        viewer_id_param: isAnonymousViewer ? null : viewerId,
+        viewer_name_param: viewerName || 'Someone',
+        is_anonymous: isAnonymousViewer
+      });
+      
+      if (!rpcError && rpcData?.success) {
+        console.log('Successfully sent notification via RPC:', rpcData);
+        return rpcData;
+      }
+      
+      console.warn('RPC method failed, falling back to direct insertion:', rpcError);
+    } catch (e) {
+      console.error('Error calling RPC function:', e);
+    }
+
     // For anonymous viewers, we'll be less restrictive about rate limiting
     // This allows us to still get notifications from shared links
     if (isAnonymousViewer) {
@@ -171,6 +191,31 @@ export async function sendProfileViewNotification(
       return resultData;
     } catch (sendError) {
       console.error('Error in send operation:', sendError);
+      
+      // Last resort - try a direct notification insert with minimal data
+      try {
+        console.log('Attempting final fallback with minimal data');
+        const { data, error } = await supabase
+          .from('notifications')
+          .insert({
+            user_id: profileId,
+            title: 'Profile View',
+            message: 'Someone viewed your profile',
+            type: 'info',
+            read: false
+          })
+          .select()
+          .single();
+          
+        if (!error) {
+          console.log('Final fallback successful');
+          return data;
+        }
+        console.error('Final fallback failed:', error);
+      } catch (finalError) {
+        console.error('Fatal error sending notification:', finalError);
+      }
+      
       return null;
     }
   } catch (error) {
@@ -310,5 +355,45 @@ export async function getUnreadNotificationsCount(userId: string) {
     console.error('Failed to fetch unread notification count:', error);
     // Don't show toast for this error as it's recurring in background
     return 0;
+  }
+}
+
+/**
+ * Direct function to trigger a profile view notification without any checks
+ * This is useful when other methods fail and you need to ensure a notification is sent
+ */
+export async function triggerProfileViewNotification(profileId: string, viewerName: string = 'Someone') {
+  if (!profileId) {
+    console.warn('Cannot send notification: Missing profile ID');
+    return null;
+  }
+
+  try {
+    console.log(`Triggering direct profile view notification to ${profileId} from ${viewerName}`);
+    
+    // Simple insert with minimal data to maximize chance of success
+    const { data, error } = await supabase
+      .from('notifications')
+      .insert({
+        user_id: profileId,
+        title: 'Profile View',
+        message: `${viewerName} viewed your profile`,
+        type: 'info',
+        read: false,
+        created_at: new Date().toISOString()
+      })
+      .select()
+      .single();
+      
+    if (error) {
+      console.error('Direct notification failed:', error);
+      return null;
+    }
+    
+    console.log('Direct notification successful:', data);
+    return data;
+  } catch (error) {
+    console.error('Failed to trigger direct notification:', error);
+    return null;
   }
 } 

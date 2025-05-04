@@ -42,19 +42,49 @@ export default function NotificationsPage() {
       
       console.log("Fetching notifications for user:", user.id);
       
-      // Simple data fetch to test if the component works
-      const { data, error } = await supabase
-        .from('notifications')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+      // Improved fetch with better error handling and retry logic
+      let success = false;
+      let attempts = 0;
+      const maxAttempts = 3;
+      let notificationsData = null;
+      
+      while (!success && attempts < maxAttempts) {
+        attempts++;
+        console.log(`Fetch attempt ${attempts}/${maxAttempts}`);
         
-      if (error) {
-        console.error("Error fetching notifications:", error);
-        setError("Failed to load notifications. Please try again.");
+        try {
+          // Fetch notifications with more debugging info
+          const { data, error } = await supabase
+            .from('notifications')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false });
+            
+          if (error) {
+            console.error(`Error in fetch attempt ${attempts}:`, error);
+            // Wait before retry (200ms, 400ms, 800ms)
+            if (attempts < maxAttempts) {
+              await new Promise(r => setTimeout(r, Math.pow(2, attempts-1) * 200));
+            }
+            continue;
+          }
+          
+          notificationsData = data;
+          success = true;
+          console.log(`Successfully fetched ${data?.length || 0} notifications`);
+        } catch (err) {
+          console.error(`Exception in fetch attempt ${attempts}:`, err);
+          if (attempts < maxAttempts) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempts-1) * 200));
+          }
+        }
+      }
+      
+      if (success && notificationsData) {
+        console.log("Notifications data:", notificationsData);
+        setNotifications(notificationsData);
       } else {
-        console.log("Fetched notifications:", data?.length || 0, data);
-        setNotifications(data || []);
+        setError("Failed to load notifications after multiple attempts. Please try again.");
       }
     } catch (err) {
       console.error("Error fetching notifications:", err);
@@ -68,6 +98,57 @@ export default function NotificationsPage() {
   // Fetch notifications when component mounts or user changes
   useEffect(() => {
     fetchNotifications();
+    
+    // Set up real-time subscription to notifications
+    if (user?.id) {
+      console.log("Setting up real-time notification subscription for:", user.id);
+      
+      const channel = supabase
+        .channel('notifications-channel')
+        .on(
+          'postgres_changes',
+          {
+            event: '*', // Listen for all changes (insert, update, delete)
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${user.id}`
+          },
+          (payload) => {
+            console.log("Real-time notification event received:", payload);
+            
+            const { eventType, new: newRecord, old: oldRecord } = payload;
+            
+            if (eventType === 'INSERT') {
+              // Add the new notification to the beginning of the list
+              setNotifications(current => [newRecord as Notification, ...current]);
+              console.log("Added new notification from real-time event");
+            } else if (eventType === 'UPDATE') {
+              // Update the notification in the list
+              setNotifications(current => 
+                current.map(n => n.id === newRecord.id ? (newRecord as Notification) : n)
+              );
+              console.log("Updated notification from real-time event");
+            } else if (eventType === 'DELETE') {
+              // Remove the notification from the list
+              setNotifications(current => 
+                current.filter(n => n.id !== oldRecord.id)
+              );
+              console.log("Removed notification from real-time event");
+            }
+            
+            // Update last refresh time
+            setLastRefresh(new Date());
+          }
+        )
+        .subscribe((status) => {
+          console.log("Subscription status:", status);
+        });
+        
+      return () => {
+        console.log("Cleaning up notification subscription");
+        supabase.removeChannel(channel);
+      };
+    }
     
     return () => {
       // Cleanup function

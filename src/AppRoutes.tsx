@@ -20,16 +20,15 @@ import NotificationTestPage from "@/pages/NotificationTestPage";
 import CalendarDemo from "@/pages/CalendarDemo";
 
 // Lazy loaded authenticated pages
-const Dashboard = React.lazy(() => import("@/pages/Dashboard"));
-const Profile = React.lazy(() => import("@/pages/Profile"));
-const ProfileEdit = React.lazy(() => import("@/pages/ProfileEdit"));
-const ProfileEditPage = React.lazy(() => import("@/pages/ProfileEditPage"));
-const ProfileMedia = React.lazy(() => import("@/pages/ProfileMedia"));
-const MyProfile = React.lazy(() => import("@/pages/MyProfile"));
-const Settings = React.lazy(() => import("@/pages/Settings"));
-// Import NotificationsPage with explicit file path to avoid any potential issues
+const Dashboard = React.lazy(() => import("@/pages/Dashboard.tsx"));
+const Profile = React.lazy(() => import("@/pages/Profile.tsx"));
+const ProfileEdit = React.lazy(() => import("@/pages/ProfileEdit.tsx"));
+const ProfileEditPage = React.lazy(() => import("@/pages/ProfileEditPage.tsx"));
+const ProfileMedia = React.lazy(() => import("@/pages/ProfileMedia.tsx"));
+const MyProfile = React.lazy(() => import("@/pages/MyProfile.tsx"));
+const Settings = React.lazy(() => import("@/pages/Settings.tsx"));
 const NotificationsPage = React.lazy(() => import("@/pages/NotificationsPage.tsx"));
-const ProfilePage = React.lazy(() => import("@/pages/ProfilePage"));
+const ProfilePage = React.lazy(() => import("@/pages/ProfilePage.tsx"));
 
 // Loading component for suspense fallback
 const LoadingPage = () => {

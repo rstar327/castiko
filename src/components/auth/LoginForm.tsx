@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import ConfigWarning from '@/components/ui/config-warning';
 import { supabase } from '@/integrations/supabase/client';
+import ForgotPasswordLink from '@/components/ui/ForgotPasswordLink';
 
 type LocationState = {
   from?: {
@@ -257,6 +258,12 @@ const LoginForm = () => {
     }
   };
 
+  const handleForgotPasswordClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    console.log('Navigating to forgot password page...');
+    navigate('/forgot-password');
+  };
+
   return (
     <div className="bg-white rounded-2xl shadow-sm p-8 border border-gray-200">
       {hasConfigError && (
@@ -334,12 +341,13 @@ const LoginForm = () => {
               <FormItem>
                 <div className="flex items-center justify-between">
                   <FormLabel>Password</FormLabel>
-                  <Link
-                    to="/forgot-password"
+                  <a
+                    href="src/pages/ForgotPassword.tsx"
+                    onClick={handleForgotPasswordClick}
                     className="text-xs text-primary hover:text-primary/80 transition-colors"
                   >
                     Forgot password?
-                  </Link>
+                  </a>
                 </div>
                 <FormControl>
                   <div className="relative">

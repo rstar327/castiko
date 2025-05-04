@@ -36,7 +36,7 @@ import { GalleryUpload } from "@/components/profile/GalleryUpload";
 import { Separator } from "@/components/ui/separator";
 import { Database } from "@/integrations/supabase/types";
 import { generateWhatsAppLink, createWhatsAppGreeting } from "@/utils/whatsAppUtils";
-import SkillsSelect from '@/components/forms/SkillsSelect';
+import { CategorizedSkillsSelect } from '@/components/forms/CategorizedSkillsSelect';
 
 type Tables = Database["public"]["Tables"];
 type ProfileInsert = Tables["profiles"]["Insert"];
@@ -890,8 +890,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <SkillsSelect
-                        userId={user?.id || ''}
+                      <CategorizedSkillsSelect
                         selectedSkills={field.value || []}
                         onChange={(skills) => form.setValue('skills', skills)}
                         maxSkills={15}

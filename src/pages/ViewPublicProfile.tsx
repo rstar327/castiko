@@ -21,7 +21,7 @@ import { toast } from '@/hooks/use-toast';
 import { extractSkillName } from '@/services/skills.service';
 import ImdbLogo from '@/components/ui/ImdbLogo';
 import type { UserProfile } from '@/context/auth/types';
-import { sendProfileViewNotification } from '@/services/notificationService';
+import { sendProfileViewNotification, triggerProfileViewNotification } from '@/services/notificationService';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -274,9 +274,9 @@ const createProfileViewNotification = async (
     // Try multiple methods to ensure notification is created
     let result = null;
     
-    // Method 1: Use the service function first
+    // Method 1: Use the enhanced service function first (which now has its own fallbacks)
     try {
-      console.log('Attempting method 1: service function');
+      console.log('Attempting method 1: enhanced service function');
       result = await sendProfileViewNotification(
         profileOwnerId,
         isAuthenticated && currentUser ? currentUser.id : 'anonymous', 
@@ -287,10 +287,21 @@ const createProfileViewNotification = async (
       console.error('Method 1 failed:', err);
     }
     
-    // If Method 1 failed, try direct insert
+    // If Method 1 failed, try direct trigger function
     if (!result) {
       try {
-        console.log('Attempting method 2: direct insert');
+        console.log('Attempting method 2: direct trigger function');
+        result = await triggerProfileViewNotification(profileOwnerId, viewerName);
+        console.log('Method 2 result:', !!result);
+      } catch (err) {
+        console.error('Method 2 failed:', err);
+      }
+    }
+    
+    // If that failed too, try direct insert as last resort
+    if (!result) {
+      try {
+        console.log('Attempting method 3: direct insert');
         const { data, error } = await supabase
           .from('notifications')
           .insert({
@@ -309,25 +320,48 @@ const createProfileViewNotification = async (
           .single();
           
         result = !error && data;
-        console.log('Method 2 result:', !!result, error ? error.message : '');
-      } catch (err) {
-        console.error('Method 2 failed:', err);
-      }
-    }
-    
-    // If both methods failed, try RPC function
-    if (!result) {
-      try {
-        console.log('Attempting method 3: RPC function');
-        const { data, error } = await supabase.rpc('direct_test_notification', {
-          user_id_param: profileOwnerId,
-          viewer_name_param: viewerName
-        });
-        
-        result = !error && data?.success;
         console.log('Method 3 result:', !!result, error ? error.message : '');
       } catch (err) {
         console.error('Method 3 failed:', err);
+      }
+    }
+    
+    // If all the above failed, try RPC function
+    if (!result) {
+      try {
+        console.log('Attempting method 4: RPC function');
+        const { data, error } = await supabase.rpc('track_profile_view', {
+          profile_id_param: profileOwnerId,
+          viewer_id_param: isAuthenticated && currentUser ? currentUser.id : null,
+          viewer_name_param: viewerName,
+          is_anonymous: !isAuthenticated || !currentUser
+        });
+        
+        result = !error && data?.success;
+        console.log('Method 4 result:', !!result, error ? error.message : '');
+      } catch (err) {
+        console.error('Method 4 failed:', err);
+      }
+    }
+    
+    // Final fallback - absolute last resort
+    if (!result) {
+      try {
+        console.log('Attempting method 5: minimal direct insert');
+        const { error } = await supabase
+          .from('notifications')
+          .insert({
+            user_id: profileOwnerId,
+            title: 'Profile View',
+            message: 'Someone viewed your profile',
+            type: 'info',
+            read: false
+          });
+          
+        result = !error;
+        console.log('Method 5 result:', !!result, error ? error.message : '');
+      } catch (err) {
+        console.error('Method 5 failed:', err);
       }
     }
     
