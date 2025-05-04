@@ -1,14 +1,29 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DayPicker, DropdownProps } from "react-day-picker";
+import { DayPicker } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
+// Define extended DropdownProps interface to add missing properties
+interface DropdownProps {
+  name?: string;
+  className?: string;
+  value?: string | number;
+  onChange?: React.ChangeEventHandler<HTMLSelectElement>;
+  "aria-label"?: string;
+  disabled?: boolean;
+  options?: Array<{
+    value: string | number;
+    label: string;
+    disabled?: boolean;
+  }>;
+}
+
 // Custom component for dropdown navigation to improve readability and layout
-function DropdownNav(props: React.HTMLAttributes<HTMLDivElement>) {
+function DropdownNavigation(props: React.HTMLAttributes<HTMLDivElement>) {
   const { className, ...other } = props;
   return (
     <div 
@@ -27,7 +42,7 @@ function CaptionLabel(props: React.HTMLAttributes<HTMLSpanElement>) {
 }
 
 // Custom component for Month dropdown to avoid redundant labels
-function MonthsDropdown(props: DropdownProps) {
+function CustomMonthsDropdown(props: DropdownProps) {
   return (
     <div className="flex items-center">
       <span className="text-sm mr-2 text-slate-600 font-medium">Month:</span>
@@ -53,7 +68,7 @@ function MonthsDropdown(props: DropdownProps) {
 }
 
 // Custom component for Year dropdown to avoid redundant labels
-function YearsDropdown(props: DropdownProps) {
+function CustomYearsDropdown(props: DropdownProps) {
   return (
     <div className="flex items-center">
       <span className="text-sm mr-2 text-slate-600 font-medium">Year:</span>
@@ -120,7 +135,7 @@ function Calendar({
         day_range_middle:
           "aria-selected:bg-accent aria-selected:text-accent-foreground",
         day_hidden: "invisible",
-        dropdown_root: "w-full flex justify-between flex-row",
+        dropdown_month: "w-full flex justify-between flex-row",
         dropdown: "p-1 w-24 text-sm",
         ...classNames,
       }}
@@ -128,9 +143,7 @@ function Calendar({
         IconLeft: ({ ..._props }) => <ChevronLeft className="h-4 w-4" />,
         IconRight: ({ ..._props }) => <ChevronRight className="h-4 w-4" />,
         CaptionLabel, // Use custom caption label to hide default text
-        MonthsDropdown, // Use our custom month dropdown
-        YearsDropdown, // Use our custom year dropdown
-        DropdownNav, // Use our custom dropdown navigation container
+        Dropdown: CustomMonthsDropdown, // Use standard component name with our custom implementation
       }}
       {...props}
     />

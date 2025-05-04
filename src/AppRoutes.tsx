@@ -17,6 +17,7 @@ import SignupSuccess from "@/pages/SignupSuccess";
 import ViewPublicProfile from '@/pages/ViewPublicProfile';
 import { TypographyDemo } from "@/components/TypographyDemo";
 import NotificationTestPage from "@/pages/NotificationTestPage";
+import CalendarDemo from "@/pages/CalendarDemo";
 
 // Lazy loaded authenticated pages
 const Dashboard = React.lazy(() => import("@/pages/Dashboard"));
@@ -53,6 +54,7 @@ const AppRoutes = () => {
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/faqs" element={<FAQs />} />
       <Route path="/typography-demo" element={<TypographyDemo />} />
+      <Route path="/calendar-demo" element={<CalendarDemo />} />
       
       {/* Auth callback route - handles Supabase email verification */}
       <Route path="/auth/callback" element={<AuthCallbackPage />} />

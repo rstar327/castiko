@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect } from "react";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar } from "@/components/ui/date-calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { CalendarIcon, Plus, X, Upload } from "lucide-react";
@@ -617,20 +617,16 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0" align="start">
                           <Calendar
-                            mode="single"
-                            selected={field.value ? new Date(field.value) : undefined}
-                            onSelect={(date) => {
+                            value={field.value || ""}
+                            onChange={(date) => {
                               // Format date as YYYY-MM-DD for database
-                              const formattedDate = date ? format(date, "yyyy-MM-dd") : '';
-                              field.onChange(formattedDate);
+                              field.onChange(date);
                               
                               // Also update the date in social object for consistency
-                              form.setValue("social.date_of_birth", formattedDate);
+                              form.setValue("social.date_of_birth", date || "");
                             }}
-                            initialFocus
-                            captionLayout="dropdown-buttons"
-                            fromYear={1940}
-                            toYear={new Date().getFullYear()}
+                            views={['year', 'month', 'day']}
+                            openTo="year"
                           />
                         </PopoverContent>
                       </Popover>

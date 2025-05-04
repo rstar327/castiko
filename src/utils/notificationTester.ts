@@ -77,8 +77,7 @@ export async function diagnoseNotificationSystem(userId: string) {
     // Test 4: Check RLS policies
     console.log("Test 4: Checking RLS policies...");
     const { data: policiesCheck, error: policiesError } = await supabase
-      .rpc('check_rls_policies', { table_name: 'notifications' })
-      .single();
+      .rpc('check_rls_policies', { table_name: 'notifications' });
       
     results.rlsPoliciesCheck = !policiesError && !!policiesCheck;
     results.rlsPoliciesError = policiesError ? policiesError.message : null;
