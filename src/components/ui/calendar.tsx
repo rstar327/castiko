@@ -1,11 +1,82 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DayPicker } from "react-day-picker";
+import { DayPicker, DropdownProps } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
+
+// Custom component for dropdown navigation to improve readability and layout
+function DropdownNav(props: React.HTMLAttributes<HTMLDivElement>) {
+  const { className, ...other } = props;
+  return (
+    <div 
+      className={cn(
+        "flex justify-between items-center w-full gap-2 px-1", 
+        className
+      )} 
+      {...other}
+    />
+  );
+}
+
+// Custom component to hide the default caption label
+function CaptionLabel(props: React.HTMLAttributes<HTMLSpanElement>) {
+  return <span className="sr-only" {...props} />;
+}
+
+// Custom component for Month dropdown to avoid redundant labels
+function MonthsDropdown(props: DropdownProps) {
+  return (
+    <div className="flex items-center">
+      <span className="text-sm mr-2 text-slate-600 font-medium">Month:</span>
+      <select
+        name={props.name}
+        className={cn(
+          "text-sm px-2 py-1 rounded border border-slate-200 bg-transparent focus:outline-none focus:ring-1 focus:ring-slate-400",
+          props.className
+        )}
+        value={props.value}
+        onChange={props.onChange}
+        aria-label={props["aria-label"]}
+        disabled={props.disabled}
+      >
+        {props.options?.map((option) => (
+          <option key={option.value} value={option.value} disabled={option.disabled}>
+            {option.label.split(' ')[0]} {/* Only use first word (month name) */}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+// Custom component for Year dropdown to avoid redundant labels
+function YearsDropdown(props: DropdownProps) {
+  return (
+    <div className="flex items-center">
+      <span className="text-sm mr-2 text-slate-600 font-medium">Year:</span>
+      <select
+        name={props.name}
+        className={cn(
+          "text-sm px-2 py-1 rounded border border-slate-200 bg-transparent focus:outline-none focus:ring-1 focus:ring-slate-400",
+          props.className
+        )}
+        value={props.value}
+        onChange={props.onChange}
+        aria-label={props["aria-label"]}
+        disabled={props.disabled}
+      >
+        {props.options?.map((option) => (
+          <option key={option.value} value={option.value} disabled={option.disabled}>
+            {option.label.split(' ')[0]} {/* Only use first word (year) */}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 function Calendar({
   className,
@@ -21,7 +92,7 @@ function Calendar({
         months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
         month: "space-y-4",
         caption: "flex justify-center pt-1 relative items-center",
-        caption_label: "text-sm font-medium",
+        caption_label: "sr-only", // Hide the default caption label
         nav: "space-x-1 flex items-center",
         nav_button: cn(
           buttonVariants({ variant: "outline" }),
@@ -49,11 +120,17 @@ function Calendar({
         day_range_middle:
           "aria-selected:bg-accent aria-selected:text-accent-foreground",
         day_hidden: "invisible",
+        dropdown_root: "w-full flex justify-between flex-row",
+        dropdown: "p-1 w-24 text-sm",
         ...classNames,
       }}
       components={{
         IconLeft: ({ ..._props }) => <ChevronLeft className="h-4 w-4" />,
         IconRight: ({ ..._props }) => <ChevronRight className="h-4 w-4" />,
+        CaptionLabel, // Use custom caption label to hide default text
+        MonthsDropdown, // Use our custom month dropdown
+        YearsDropdown, // Use our custom year dropdown
+        DropdownNav, // Use our custom dropdown navigation container
       }}
       {...props}
     />

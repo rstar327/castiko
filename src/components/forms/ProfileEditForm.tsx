@@ -549,7 +549,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6 max-w-4xl mx-auto px-3 w-full box-border">
+      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6 max-w-4xl mx-auto px-3 w-full box-border pb-24">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Basic Info Section */}
           <div className="space-y-6 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100">
@@ -628,6 +628,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                               form.setValue("social.date_of_birth", formattedDate);
                             }}
                             initialFocus
+                            captionLayout="dropdown-buttons"
+                            fromYear={1940}
+                            toYear={new Date().getFullYear()}
                           />
                         </PopoverContent>
                       </Popover>
@@ -1101,8 +1104,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
             </div>
           </div>
 
-          {/* Privacy Settings */}
-          <div className="space-y-4 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100 mt-6 mb-24">
+          {/* Privacy Settings - Last section of the form */}
+          <div className="space-y-4 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100 mt-6">
             <h3 className="text-lg font-medium text-gray-800">Privacy Settings</h3>
             <Separator className="bg-gray-200" />
             
@@ -1129,6 +1132,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
           </div>
         </div>
 
+        {/* No content here - ensuring no extra sections between form content and button */}
+        
         {/* Submit Button - Fixed at bottom */}
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
           <div className="bg-[#780177] rounded-xl shadow-lg">

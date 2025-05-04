@@ -51,43 +51,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const isAuthRoute = location.pathname.includes('/login') || 
                           location.pathname.includes('/signup') || 
                           location.pathname === '/';
+      const isPublicProfilePage = location.pathname.startsWith('/actor/');
       
-      if (!isAuthRoute) {
+      if (!isAuthRoute && !isPublicProfilePage) {
         setIsLoading(true);
       }
       
       try {
-        // Get current session with shorter timeout
-        const { data: { session } } = await Promise.race([
-          supabase.auth.getSession(),
-          new Promise<any>((_, reject) => 
-            setTimeout(() => reject(new Error('Auth timeout')), 2000)
-          )
-        ]);
+        // Get session from supabase
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
         
-        if (session?.user) {
-          // Cast the user to UserProfile
-          setUser(session.user as unknown as UserProfile);
+        if (data.session) {
+          // Set user if session exists
+          setUser(data.session.user as unknown as UserProfile);
+        } else {
+          // Clear user if no session
+          setUser(null);
           
-          // Redirect to My Profile after login, except if on specific paths
-          const excludedPaths = ['/profile/edit', '/settings', '/notifications', '/my-profile'];
-          const isExcludedPath = excludedPaths.some(path => location.pathname.startsWith(path));
+          // Only redirect to login page if not on a public route and not an auth route
+          const shouldRedirect = !isAuthRoute && !isPublicProfilePage;
           
-          // Check if this is a post-login navigation (not initial app load)
-          const isPostLogin = sessionStorage.getItem('just_logged_in') === 'true';
-          
-          if (isPostLogin && !isExcludedPath) {
-            sessionStorage.removeItem('just_logged_in');
-            navigate('/my-profile');
+          if (shouldRedirect) {
+            navigate('/login', { state: { from: location } });
           }
-        } else if (!isAuthRoute) {
-          // If no session and not on auth route, redirect to login
-          navigate('/login', { state: { from: location } });
         }
       } catch (error) {
-        console.error('Auth initialization error:', error);
-        // If auth times out, just continue - user can login if needed
-        if (!isAuthRoute) {
+        console.error('Error initializing auth:', error);
+        setError(error as Error);
+        setUser(null);
+        
+        // Only redirect to login page if not on a public route and not an auth route
+        const shouldRedirect = !isAuthRoute && !isPublicProfilePage;
+        
+        if (shouldRedirect) {
           navigate('/login', { state: { from: location } });
         }
       } finally {
@@ -112,7 +109,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           }
         } else if (event === 'SIGNED_OUT') {
           setUser(null);
-          navigate('/login');
+          
+          // Only redirect to login if not on a public page
+          const currentPath = location.pathname;
+          const isPublicProfilePage = currentPath.startsWith('/actor/');
+          
+          if (!isPublicProfilePage) {
+            navigate('/login');
+          }
         }
       }
     );

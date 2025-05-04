@@ -116,3 +116,40 @@ export const supabaseConfigState = {
   isInvalidConfig,
   isConfigured: !isInvalidConfig
 };
+
+// Query the database to see if the connection is alive
+export async function testSupabaseConnection(): Promise<{ success: boolean; message: string }> {
+  try {
+    const { data, error } = await supabase.from('profiles').select('count(*)', { count: 'exact', head: true });
+    
+    if (error) {
+      console.error('Supabase connection test failed:', error);
+      return { success: false, message: error.message };
+    }
+    
+    return { success: true, message: 'Supabase connection successful' };
+  } catch (error) {
+    console.error('Supabase connection test exception:', error);
+    return { success: false, message: String(error) };
+  }
+}
+
+// Declare custom RPC function types - important for TypeScript validation
+declare module '@supabase/supabase-js' {
+  interface SupabaseClient {
+    rpc<T = any>(
+      fn: string,
+      params?: object,
+      options?: {
+        head?: boolean;
+        count?: 'exact' | 'planned' | 'estimated';
+      }
+    ): Promise<{
+      data: T;
+      error: Error | null;
+      count: number | null;
+      status: number;
+      statusText: string;
+    }>;
+  }
+}

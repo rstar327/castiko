@@ -20,6 +20,8 @@ import { useAuth } from '@/context/auth';
 import { toast } from '@/hooks/use-toast';
 import { extractSkillName } from '@/services/skills.service';
 import ImdbLogo from '@/components/ui/ImdbLogo';
+import type { UserProfile } from '@/context/auth/types';
+import { sendProfileViewNotification } from '@/services/notificationService';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -75,7 +77,7 @@ const Section = ({ children }: { children: React.ReactNode }) => (
 // Custom hook to check authentication state directly from Supabase
 function useDirectAuthCheck() {
   const [isLoggedIn, setIsLoggedIn] = React.useState(false);
-  const [isLoading, setIsLoading] = React.useState(true);
+  const [isLoading, setIsLoading] = React.useState(false); // Changed to start with false to avoid unnecessary loading state
   const [sessionData, setSessionData] = React.useState<Session | null>(null);
 
   React.useEffect(() => {
@@ -226,6 +228,122 @@ const validateWhatsAppLink = (link: string | null): string => {
   }
 };
 
+// Add new interface for profile view notification
+interface ProfileViewNotification {
+  user_id: string;
+  title: string;
+  message: string;
+  type: string;
+  read?: boolean;
+}
+
+// Function to create a profile view notification
+const createProfileViewNotification = async (
+  profileOwnerId: string, 
+  currentUser: UserProfile | null, 
+  isAuthenticated: boolean
+) => {
+  try {
+    console.log('Creating profile view notification:', {
+      profileOwnerId,
+      isAuthenticated,
+      viewerIsLoggedIn: !!currentUser,
+      viewerId: currentUser?.id || 'anonymous'
+    });
+    
+    // Skip sending notification if viewing your own profile
+    if (isAuthenticated && currentUser?.id === profileOwnerId) {
+      console.log('User is viewing their own profile, skipping notification');
+      return false;
+    }
+    
+    // Get viewer name for authenticated users
+    let viewerName = 'Someone';
+    if (isAuthenticated && currentUser) {
+      viewerName = 
+        currentUser.user_metadata?.firstName ||
+        currentUser.user_metadata?.full_name ||
+        currentUser.email || 
+        'A registered user';
+      
+      console.log('Authenticated viewer name:', viewerName);
+    } else {
+      console.log('Anonymous viewer');
+    }
+    
+    // Try multiple methods to ensure notification is created
+    let result = null;
+    
+    // Method 1: Use the service function first
+    try {
+      console.log('Attempting method 1: service function');
+      result = await sendProfileViewNotification(
+        profileOwnerId,
+        isAuthenticated && currentUser ? currentUser.id : 'anonymous', 
+        viewerName
+      );
+      console.log('Method 1 result:', !!result);
+    } catch (err) {
+      console.error('Method 1 failed:', err);
+    }
+    
+    // If Method 1 failed, try direct insert
+    if (!result) {
+      try {
+        console.log('Attempting method 2: direct insert');
+        const { data, error } = await supabase
+          .from('notifications')
+          .insert({
+            user_id: profileOwnerId,
+            title: 'Profile View',
+            message: `${viewerName} viewed your profile`,
+            type: 'info',
+            read: false,
+            metadata: {
+              viewer_id: isAuthenticated && currentUser ? currentUser.id : 'anonymous',
+              viewer_name: viewerName,
+              timestamp: new Date().toISOString()
+            }
+          })
+          .select()
+          .single();
+          
+        result = !error && data;
+        console.log('Method 2 result:', !!result, error ? error.message : '');
+      } catch (err) {
+        console.error('Method 2 failed:', err);
+      }
+    }
+    
+    // If both methods failed, try RPC function
+    if (!result) {
+      try {
+        console.log('Attempting method 3: RPC function');
+        const { data, error } = await supabase.rpc('direct_test_notification', {
+          user_id_param: profileOwnerId,
+          viewer_name_param: viewerName
+        });
+        
+        result = !error && data?.success;
+        console.log('Method 3 result:', !!result, error ? error.message : '');
+      } catch (err) {
+        console.error('Method 3 failed:', err);
+      }
+    }
+    
+    if (result) {
+      console.log('Profile view notification created successfully');
+      return true;
+    } else {
+      console.error('All notification methods failed');
+      return false;
+    }
+  } catch (error) {
+    console.error('Failed to create profile view notification:', error);
+    return false;
+  }
+};
+
 export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPublicProfileProps) {
   // For username-based route, we use the username param; otherwise use the id param
   const { id, username } = useParams();
@@ -234,7 +352,10 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   // State to control burger menu
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   
-  // Auth handling - prioritize direct Supabase check for reliability
+  // Add state to track if notification has been sent
+  const [notificationSent, setNotificationSent] = useState(false);
+  
+  // Auth handling - prioritize direct Supabase check for reliability but don't block UI on it
   const { isLoggedIn, isLoading: authLoading, sessionData } = useDirectAuthCheck();
   const auth = useAuth();
   
@@ -280,11 +401,10 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     };
   }, [isMenuOpen]);
   
-  // Silently log auth state without warnings
+  // Silently log auth state without warnings - only in development
   React.useEffect(() => {
-    // Simple debug log without warnings
     if (process.env.NODE_ENV === 'development') {
-      console.log('Auth state:', { 
+      console.log('Auth state (no impact on page access):', { 
         directCheck: isLoggedIn,
         contextAuth: auth.isAuthenticated,
         sessionData: sessionData ? 'exists' : 'none'
@@ -313,7 +433,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     safeNavigate(path);
   };
   
-  // Function to safely navigate back
+  // Function to safely navigate back - simpler version that works for any user
   const handleBackToProfile = (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
     
@@ -322,12 +442,12 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       try {
         navigate(-1);
       } catch (error) {
-        // If navigate(-1) fails, fall back to direct navigation
-        safeNavigate('/my-profile');
+        // If navigate(-1) fails, fall back to direct navigation to home
+        safeNavigate('/');
       }
     } else {
-      // If no previous page, go to the my-profile page
-      safeNavigate('/my-profile');
+      // If no previous page, go to the home page
+      safeNavigate('/');
     }
   };
   
@@ -339,12 +459,13 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     shareProfile(fullName, profile.username, profile.id);
   };
   
-  // Query to get the user ID from a username route
+  // Query to get the user ID from a username route - works for all users
   const { data: userIdData, isLoading: isLoadingUserId, error: userIdError } = useQuery<string, Error>({
     queryKey: ['username-to-id', username],
     queryFn: async () => {
       if (!username) throw new Error('Username is required');
 
+      // This query is accessible to any user - no authentication required
       const { data, error } = await supabase
         .from('profiles')
         .select('id, first_name, last_name')
@@ -352,7 +473,10 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         .eq('is_profile_public', true)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching profile by username:', error);
+        throw new Error('Profile not found or not public');
+      }
       if (!data) throw new Error('Profile not found');
 
       console.log('Successfully found ID for username:', username, data.id);
@@ -366,11 +490,13 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   });
 
   // Main profile data query - uses profileId from either direct route or username lookup
+  // Works for any user - authenticated or not
   const { data: profile, isLoading: isLoadingProfile, error: profileError } = useQuery<ProfileData, Error>({
     queryKey: ['actor-profile', profileId],
     queryFn: async () => {
       if (!profileId) throw new Error('Profile ID not found');
 
+      // This query is accessible to any user - no authentication required
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
@@ -378,10 +504,20 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         .eq('is_profile_public', true)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching profile by ID:', error);
+        throw new Error('Profile not found or not public');
+      }
       if (!data) throw new Error('Profile not found');
 
       // Normalize the data to ensure all fields are properly typed
+      type ProfileDataWithExtras = typeof data & {
+        introduction_video?: string;
+        additional_videos?: VideoItem[];
+        date_of_birth?: string;
+      };
+      
+      const dataWithExtras = data as ProfileDataWithExtras;
       const profileData: ProfileData = {
         id: data.id,
         first_name: data.first_name || '',
@@ -403,9 +539,9 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             : [],
         education: data.education || '',
         introduction: data.introduction || '',
-        introduction_video: (data as any).introduction_video || '',
-        additional_videos: Array.isArray((data as any).additional_videos) 
-          ? (data as any).additional_videos 
+        introduction_video: dataWithExtras.introduction_video || '',
+        additional_videos: Array.isArray(dataWithExtras.additional_videos) 
+          ? dataWithExtras.additional_videos 
           : [],
         social: data.social as SocialLinks || {},
         is_profile_complete: !!data.is_profile_complete,
@@ -414,7 +550,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         photos: Array.isArray(data.photos) ? data.photos : [],
         username: data.username || '',
         whatsapp_link: data.whatsapp_link || '',
-        date_of_birth: (data as any).date_of_birth || '',
+        date_of_birth: dataWithExtras.date_of_birth || '',
       };
 
       console.log('Successfully fetched profile data:', profileData);
@@ -427,6 +563,48 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     retry: false,
   });
 
+  // Add new useEffect to send notification when profile is loaded
+  React.useEffect(() => {
+    // Only send notification once when profile is loaded and if not already sent
+    if (profile && !notificationSent) {
+      console.log('Attempting to send profile view notification...');
+      
+      // Get current user or null if not authenticated
+      const currentUserObj = auth.user || null;
+      const viewerName = currentUserObj ? 
+        (currentUserObj.user_metadata?.firstName || 
+         currentUserObj.user_metadata?.full_name || 
+         currentUserObj.email || 
+         'A registered user') : 'Someone';
+      
+      // First try the track_profile_view RPC function (most reliable)
+      supabase.rpc('track_profile_view', {
+        profile_id_param: profile.id,
+        viewer_id_param: currentUserObj?.id || null,
+        viewer_name_param: viewerName,
+        is_anonymous: !currentUserObj
+      }).then(({ data, error }) => {
+        if (error) {
+          console.error('Failed to track profile view with RPC:', error);
+          // Fallback to the regular notification method
+          return createProfileViewNotification(profile.id, currentUserObj, isUserAuthenticated);
+        } else {
+          console.log('Profile view tracked successfully with RPC:', data);
+          setNotificationSent(true);
+          return true;
+        }
+      }).catch(err => {
+        console.error('Error tracking profile view:', err);
+        // Fallback to the regular notification method
+        return createProfileViewNotification(profile.id, currentUserObj, isUserAuthenticated);
+      }).then(success => {
+        if (success) {
+          setNotificationSent(true);
+        }
+      });
+    }
+  }, [profile, notificationSent, isUserAuthenticated, auth.user]);
+  
   // Combined loading state
   const isLoading = (isUsernameRoute && isLoadingUserId) || isLoadingProfile;
   
@@ -448,6 +626,21 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
 
   if (error || !profile) {
     console.error('Error loading profile:', error);
+    
+    // Determine specific error message based on the error
+    let errorTitle = "Profile Not Found";
+    let errorMessage = "This profile is either private or does not exist.";
+    
+    if (error instanceof Error) {
+      if (error.message.includes("not public")) {
+        errorTitle = "Private Profile";
+        errorMessage = "This profile is set to private by the user.";
+      } else if (error.message.includes("not found")) {
+        errorTitle = "Profile Not Found";
+        errorMessage = "The requested profile could not be found.";
+      }
+    }
+    
     return (
       <div className="container mx-auto px-4 py-4 sm:py-8">
         <Card>
@@ -455,10 +648,15 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <User className="w-10 h-10 text-blue-500" />
             </div>
-            <h2 className="text-2xl font-bold mb-2">Profile Not Found</h2>
+            <h2 className="text-2xl font-bold mb-2">{errorTitle}</h2>
             <p className="text-gray-600">
-              This profile is either private or does not exist.
+              {errorMessage}
             </p>
+            <div className="mt-6">
+              <Link to="/" className="text-purple-800 hover:underline">
+                Return to Home
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -472,19 +670,13 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     <div className="font-catamaran bg-[#f6f6f4] text-[#2b2b2b] min-h-screen">
       {/* Header with back button and menu */}
       <div className="bg-purple-800 text-white p-4 flex justify-between items-center relative">
-        {isUserAuthenticated ? (
-          <button 
-            onClick={handleBackToProfile}
-            className="text-2xl p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors"
-            aria-label="Go back"
-          >
-            <ArrowLeft size={24} />
-          </button>
-        ) : (
-          <Link to="/" className="text-2xl p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors">
-            <ArrowLeft size={24} />
-          </Link>
-        )}
+        {/* Simple back button that works for all users */}
+        <Link to="/"
+          className="text-2xl p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors"
+          aria-label="Go back to home"
+        >
+          <ArrowLeft size={24} />
+        </Link>
         <button 
           onClick={toggleMenu} 
           className="p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors focus:outline-none"
@@ -494,7 +686,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
           {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
         
-        {/* Burger Menu Dropdown */}
+        {/* Burger Menu Dropdown for all users */}
         {isMenuOpen && (
           <div 
             id="burger-menu"
@@ -514,15 +706,42 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
               <span>Home</span>
             </Link>
             
-            <Link 
-              to="/signup" 
-              className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200 font-medium"
-              onClick={closeMenu}
-              style={{ color: "#780177" }}
-            >
-              <User size={18} className="mr-3" style={{ color: "#780177" }} />
-              <span>Get your Castiko Profile</span>
-            </Link>
+            {/* Show login/signup for non-authenticated users */}
+            {!isUserAuthenticated && (
+              <>
+                <Link 
+                  to="/signup" 
+                  className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200 font-medium"
+                  onClick={closeMenu}
+                  style={{ color: "#780177" }}
+                >
+                  <User size={18} className="mr-3" style={{ color: "#780177" }} />
+                  <span>Create Your Profile</span>
+                </Link>
+                <Link 
+                  to="/login" 
+                  className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200"
+                  onClick={closeMenu}
+                  style={{ color: "#780177" }}
+                >
+                  <User size={18} className="mr-3" style={{ color: "#780177" }} />
+                  <span>Login</span>
+                </Link>
+              </>
+            )}
+            
+            {/* Show profile link for authenticated users */}
+            {isUserAuthenticated && (
+              <Link 
+                to="/my-profile" 
+                className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200 font-medium"
+                onClick={closeMenu}
+                style={{ color: "#780177" }}
+              >
+                <User size={18} className="mr-3" style={{ color: "#780177" }} />
+                <span>My Profile</span>
+              </Link>
+            )}
           </div>
         )}
       </div>
@@ -808,22 +1027,28 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
               <img src="/logo-transparent.png" alt="Castiko" className="h-16" />
             </div>
             {!isUserAuthenticated ? (
-              <Link to="/signup">
-                <button className="mt-6 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center">
-                  <span className="text-lg">Make Your Own Free Profile</span>
-                  <span className="bg-emerald-400 rounded-full p-1 ml-4">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </span>
-                </button>
-              </Link>
+              <div>
+                <div className="max-w-md mx-auto bg-blue-50 p-4 rounded-lg mb-4 text-blue-800 text-sm border border-blue-100">
+                  <p className="mb-2 font-medium">You're viewing this profile as a guest</p>
+                  <p>No login is required to view public profiles! Create your own free profile to connect with others.</p>
+                </div>
+                <Link to="/signup">
+                  <button className="mt-4 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center">
+                    <span className="text-lg">Make Your Own Free Profile</span>
+                    <span className="bg-emerald-400 rounded-full p-1 ml-4">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                      </svg>
+                    </span>
+                  </button>
+                </Link>
+              </div>
             ) : (
               <button 
                 className="mt-6 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center"
                 onClick={(e) => handleButtonClick(e, '/my-profile')}
               >
-                <span className="text-lg">Make Your Own Free Profile</span>
+                <span className="text-lg">Go to My Profile</span>
                 <span className="bg-emerald-400 rounded-full p-1 ml-4">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -832,11 +1057,18 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
               </button>
             )}
             <div className="flex justify-center mt-8 mb-4 text-lg">
-              <a href="#" className="text-black hover:underline">Donate</a>
+              <a 
+                href="https://buymeacoffee.com/shivtandan" 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="text-black hover:underline"
+              >
+                Donate
+              </a>
               <span className="mx-4">|</span>
-              <a href="#" className="text-black hover:underline">About</a>
-              <span className="mx-4">|</span>
-              <a href="#" className="text-black hover:underline">Home</a>
+              <Link to="/" className="text-black hover:underline">
+                Home
+              </Link>
             </div>
           </div>
         </Section>

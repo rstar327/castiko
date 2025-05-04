@@ -69,6 +69,10 @@ CREATE POLICY "Users can view their own notifications." ON public.notifications
 CREATE POLICY "Users can update their own notifications." ON public.notifications
   FOR UPDATE USING (auth.uid() = user_id);
 
+-- Allow anyone to insert notifications for profile views
+CREATE POLICY "Allow anyone to insert profile view notifications." ON public.notifications
+  FOR INSERT WITH CHECK (type = 'info' AND title = 'Profile View');
+
 -- Create a function to handle new user creation
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger AS $$

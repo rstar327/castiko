@@ -16,6 +16,7 @@ import AuthCallbackPage from "@/pages/AuthCallback";
 import SignupSuccess from "@/pages/SignupSuccess";
 import ViewPublicProfile from '@/pages/ViewPublicProfile';
 import { TypographyDemo } from "@/components/TypographyDemo";
+import NotificationTestPage from "@/pages/NotificationTestPage";
 
 // Lazy loaded authenticated pages
 const Dashboard = React.lazy(() => import("@/pages/Dashboard"));
@@ -117,13 +118,19 @@ const AppRoutes = () => {
           </Suspense>
         </RequireAuth>
       } />
+      <Route path="/notification-test" element={
+        <RequireAuth>
+          <NotificationTestPage />
+        </RequireAuth>
+      } />
+      {/* Public actor profile routes - NO authentication required */}
       <Route path="/actor/:id" element={
         <Suspense fallback={<LoadingPage />}>
           <ViewPublicProfile />
         </Suspense>
       } />
       
-      {/* Username-based profile URL (for shareable links) */}
+      {/* Username-based profile URL (for shareable links) - NO authentication required */}
       <Route path="/actor/u/:username" element={
         <Suspense fallback={<LoadingPage />}>
           <ViewPublicProfile isUsernameRoute={true} />

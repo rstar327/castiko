@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/context/auth";
-import { Bell, Loader2 } from 'lucide-react';
+import { Bell, Loader2, Eye, User, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { formatDistanceToNow } from 'date-fns';
 
 // Define the notification type to match the database schema
 interface Notification {
@@ -14,6 +15,12 @@ interface Notification {
   type: string;
   read: boolean;
   created_at: string;
+  metadata?: {
+    viewer_id?: string;
+    viewer_name?: string;
+    timestamp?: string;
+    [key: string]: string | number | boolean | null | undefined;
+  };
 }
 
 // Simple empty notifications page to verify the component loads correctly
@@ -21,38 +28,151 @@ export default function NotificationsPage() {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [lastRefresh, setLastRefresh] = useState(new Date());
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!user?.id) return;
-      
-      try {
-        setIsLoading(true);
-        
-        // Simple data fetch to test if the component works
-        const { data, error } = await supabase
-          .from('notifications')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false });
-          
-        if (!error) {
-          setNotifications(data || []);
-        }
-      } catch (err) {
-        console.error("Error fetching notifications:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  // Function to fetch notifications
+  const fetchNotifications = async () => {
+    if (!user?.id) return;
     
-    fetchData();
+    try {
+      setIsLoading(true);
+      setError(null);
+      
+      console.log("Fetching notifications for user:", user.id);
+      
+      // Simple data fetch to test if the component works
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+        
+      if (error) {
+        console.error("Error fetching notifications:", error);
+        setError("Failed to load notifications. Please try again.");
+      } else {
+        console.log("Fetched notifications:", data?.length || 0, data);
+        setNotifications(data || []);
+      }
+    } catch (err) {
+      console.error("Error fetching notifications:", err);
+      setError("An unexpected error occurred. Please try again.");
+    } finally {
+      setIsLoading(false);
+      setLastRefresh(new Date());
+    }
+  };
+
+  // Fetch notifications when component mounts or user changes
+  useEffect(() => {
+    fetchNotifications();
     
     return () => {
       // Cleanup function
     };
   }, [user?.id]);
+  
+  // Set up auto-refresh every 30 seconds
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      console.log("Auto-refreshing notifications...");
+      fetchNotifications();
+    }, 30000); // 30 seconds
+    
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [user?.id]);
+  
+  // Function to retry loading notifications
+  const retryFetch = () => {
+    fetchNotifications();
+  };
+  
+  // Function to manually refresh notifications
+  const handleManualRefresh = () => {
+    console.log("Manually refreshing notifications...");
+    fetchNotifications();
+  };
+  
+  // Function to mark notification as read
+  const markAsRead = async (notificationId: string) => {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ read: true })
+        .eq('id', notificationId);
+        
+      if (!error) {
+        // Update local state
+        setNotifications(notifications.map(n => 
+          n.id === notificationId ? { ...n, read: true } : n
+        ));
+      }
+    } catch (err) {
+      console.error("Error marking notification as read:", err);
+    }
+  };
+  
+  // Format notification time
+  const formatNotificationTime = (timestamp: string) => {
+    try {
+      const date = new Date(timestamp);
+      
+      // If it's today, show time only
+      const today = new Date();
+      if (date.toDateString() === today.toDateString()) {
+        return `Today at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      }
+      
+      // If it's yesterday, show "Yesterday"
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (date.toDateString() === yesterday.toDateString()) {
+        return `Yesterday at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      }
+      
+      // Otherwise use relative time
+      return formatDistanceToNow(date, { addSuffix: true });
+    } catch (e) {
+      return 'Recently';
+    }
+  };
+  
+  // Get icon based on notification type
+  const getNotificationIcon = (notification: Notification) => {
+    // Check if it's a profile view notification
+    if (notification.title.toLowerCase().includes('profile view')) {
+      return <Eye className="h-5 w-5 text-purple-500" />;
+    }
+    
+    // Default notification icon
+    switch (notification.type) {
+      case 'info':
+        return <Bell className="h-5 w-5 text-blue-500" />;
+      case 'success':
+        return <Bell className="h-5 w-5 text-green-500" />;
+      case 'warning':
+        return <Bell className="h-5 w-5 text-yellow-500" />;
+      case 'error':
+        return <Bell className="h-5 w-5 text-red-500" />;
+      default:
+        return <Bell className="h-5 w-5 text-gray-500" />;
+    }
+  };
+
+  // Format notification message with metadata if available
+  const formatNotificationMessage = (notification: Notification) => {
+    // For profile view notifications, we can enhance the display with metadata
+    if (notification.title === 'Profile View' && notification.metadata?.viewer_name) {
+      return `${notification.metadata.viewer_name} viewed your profile`;
+    }
+    
+    // Return the original message for other types
+    return notification.message;
+  };
 
   return (
     <div className="container max-w-4xl mx-auto px-4 py-8">
@@ -61,30 +181,72 @@ export default function NotificationsPage() {
           <Bell className="mr-2 h-5 w-5" />
           Notifications
         </h1>
-        <Button 
-          variant="outline" 
-          onClick={() => navigate('/my-profile')}
-          className="text-sm"
-        >
-          Back to Profile
-        </Button>
+        <div className="flex space-x-2">
+          <Button 
+            variant="outline" 
+            onClick={handleManualRefresh}
+            className="text-sm"
+            disabled={isLoading}
+          >
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={() => navigate('/my-profile')}
+            className="text-sm"
+          >
+            Back to Profile
+          </Button>
+        </div>
       </div>
       
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
+      ) : error ? (
+        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-8 text-center">
+          <Bell className="h-12 w-12 mx-auto text-gray-300 mb-4" />
+          <h2 className="text-xl font-semibold mb-2">Error</h2>
+          <p className="text-gray-500 mb-4">
+            {error}
+          </p>
+          <Button 
+            variant="outline" 
+            onClick={retryFetch}
+            className="text-sm"
+          >
+            Retry
+          </Button>
+        </div>
       ) : notifications.length > 0 ? (
         <div className="bg-white rounded-lg shadow-sm border border-gray-100 divide-y divide-gray-100">
           {notifications.map((notification) => (
             <div 
               key={notification.id} 
-              className="p-4 hover:bg-gray-50 transition-colors"
+              className={`p-4 hover:bg-gray-50 transition-colors ${notification.read ? 'opacity-70' : ''}`}
+              onClick={() => !notification.read && markAsRead(notification.id)}
             >
-              <p className="font-medium">{notification.message}</p>
-              <p className="text-sm text-gray-500">{new Date(notification.created_at).toLocaleString()}</p>
+              <div className="flex items-start gap-3">
+                <div className="mt-1">
+                  {getNotificationIcon(notification)}
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium">{formatNotificationMessage(notification)}</p>
+                  <div className="flex items-center text-sm text-gray-500 mt-1">
+                    <Calendar className="h-3 w-3 mr-1" />
+                    {formatNotificationTime(notification.created_at)}
+                    {!notification.read && (
+                      <span className="ml-2 bg-purple-500 h-2 w-2 rounded-full"></span>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           ))}
+          <div className="p-3 text-xs text-center text-gray-400 border-t">
+            Last updated: {lastRefresh.toLocaleTimeString()}
+          </div>
         </div>
       ) : (
         <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-8 text-center">
@@ -93,8 +255,13 @@ export default function NotificationsPage() {
           <p className="text-gray-500 mb-4">
             You don't have any notifications yet.
           </p>
+          <div className="text-xs text-gray-400 mt-8">
+            Last checked: {lastRefresh.toLocaleTimeString()}
+          </div>
         </div>
       )}
+      
+      
     </div>
   );
 } 
