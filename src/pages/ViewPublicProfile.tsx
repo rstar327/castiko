@@ -722,7 +722,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
               <div>
                 <h4 className="font-semibold text-blue-800">Welcome to Castiko!</h4>
                 <p className="text-sm text-blue-700">
-                  You're viewing a public actor profile. Feel free to browse - no login required. 
+                  You're viewing a public actor profile. No login required! Feel free to browse and share this profile.
                   <Link to="/signup" className="ml-1 font-medium underline">Sign up</Link> to create your own profile.
                 </p>
               </div>

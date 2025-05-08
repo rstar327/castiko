@@ -202,6 +202,16 @@ const Settings = () => {
                     Your profile will be accessible at: {baseURL}/{username}
                   </p>
                 )}
+                {username && isValidUsername && isPublic && (
+                  <p className="text-sm text-gray-500 mt-2">
+                    Anyone can view your profile at this URL without needing to log in
+                  </p>
+                )}
+                {!isPublic && username && (
+                  <p className="text-amber-600 text-sm mt-2">
+                    Note: Your profile is currently set to private. Enable "Profile Visibility" above to make it publicly accessible.
+                  </p>
+                )}
               </div>
             </div>
           </div>

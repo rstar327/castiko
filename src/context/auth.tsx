@@ -35,6 +35,18 @@ const AuthContext = createContext<AuthContextType>({
 // Custom hook to use the auth context
 export const useAuth = () => useContext(AuthContext);
 
+// Helper function to check if current path is a public profile route
+// This includes /actor/*, /actor/u/*, and direct /:username routes
+const isPublicProfileRoute = (path: string): boolean => {
+  if (path.startsWith('/actor/')) return true;
+  
+  // For direct username routes, check if it matches the pattern
+  // The pattern is: starts with /, followed by alphanumeric chars or underscore, and not followed by / 
+  // This covers the pattern /:username but excludes routes like /login, /settings, etc.
+  const usernameRoutePattern = /^\/[a-zA-Z0-9_]+$/;
+  return usernameRoutePattern.test(path);
+};
+
 // Provider component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -51,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const isAuthRoute = location.pathname.includes('/login') || 
                           location.pathname.includes('/signup') || 
                           location.pathname === '/';
-      const isPublicProfilePage = location.pathname.startsWith('/actor/');
+      const isPublicProfilePage = isPublicProfileRoute(location.pathname);
       
       if (!isAuthRoute && !isPublicProfilePage) {
         setIsLoading(true);
@@ -112,7 +124,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           
           // Only redirect to login if not on a public page
           const currentPath = location.pathname;
-          const isPublicProfilePage = currentPath.startsWith('/actor/');
+          const isPublicProfilePage = isPublicProfileRoute(currentPath);
           
           if (!isPublicProfilePage) {
             navigate('/login');
