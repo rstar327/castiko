@@ -168,7 +168,7 @@ export default function ProfileEdit() {
         // Then update each field individually
         for (const field of Object.keys(allFields)) {
           if (field !== 'id' && field !== 'updated_at') {
-            const fieldValue = allFields[field];
+            const fieldValue = allFields[field as keyof typeof allFields];
             if (fieldValue !== undefined) {
               try {
                 await supabase

@@ -327,7 +327,9 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
 };
 
 export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPublicProfileProps) {
-  const { id, username } = useParams<{ id: string, username: string }>();
+  const params = useParams();
+  const id = params.id as string;
+  const username = params.username as string;
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
   const { isLoggedIn, isLoading: authLoading, sessionData } = useDirectAuthCheck();
@@ -443,9 +445,9 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   };
   
   // Fetch profile data based on URL parameter
-  const { data: profile, isLoading, error } = useQuery<ProfileData>({
+  const { data: profile, isLoading, error } = useQuery({
     queryKey: ['public-profile', userIdentifier, isUsernameLookup],
-    queryFn: async () => {
+    queryFn: async (): Promise<ProfileData> => {
       // Make sure we have an identifier to look up
       if (!userIdentifier) throw new Error('No profile identifier provided');
 
