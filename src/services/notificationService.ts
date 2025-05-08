@@ -115,9 +115,9 @@ export async function sendProfileViewNotification(
       return null;
     }
 
-    // First try the RPC function - most reliable approach
+    // Strategy 1: Use the track_profile_view RPC function (most reliable approach)
     try {
-      console.log('Attempting to use track_profile_view RPC function');
+      console.log('Strategy 1: Using track_profile_view RPC function');
       const { data: rpcData, error: rpcError } = await supabase.rpc('track_profile_view', {
         profile_id_param: profileId,
         viewer_id_param: isAnonymousViewer ? null : viewerId,
@@ -130,18 +130,34 @@ export async function sendProfileViewNotification(
         return rpcData;
       }
       
-      console.warn('RPC method failed, falling back to direct insertion:', rpcError);
+      console.warn('RPC method failed, trying next strategy:', rpcError);
     } catch (e) {
-      console.error('Error calling RPC function:', e);
+      console.error('Error calling track_profile_view function:', e);
     }
 
-    // For anonymous viewers, we'll be less restrictive about rate limiting
-    // This allows us to still get notifications from shared links
-    if (isAnonymousViewer) {
-      console.log('Processing anonymous viewer with less restrictive rate limiting');
+    // Strategy 2: Use the force_insert_notification RPC function (simplified approach)
+    try {
+      console.log('Strategy 2: Using force_insert_notification RPC function');
+      const { data: forceData, error: forceError } = await supabase.rpc('force_insert_notification', {
+        user_id_param: profileId,
+        title_param: 'Profile View',
+        message_param: `${viewerName || 'Someone'} viewed your profile`
+      });
+      
+      if (!forceError) {
+        console.log('Successfully forced notification insertion:', forceData);
+        return { success: true, notification_id: forceData };
+      }
+      
+      console.warn('Force insert failed, trying next strategy:', forceError);
+    } catch (e) {
+      console.error('Error calling force_insert_notification function:', e);
     }
 
-    // Create the notification without checking for existing ones to ensure it always works
+    // Strategy 3: Direct table insertion with retry logic
+    console.log('Strategy 3: Direct table insertion with retry logic');
+    
+    // Create the notification with all fields
     const notificationData = {
       user_id: profileId,
       title: 'Profile View',
@@ -155,74 +171,63 @@ export async function sendProfileViewNotification(
       }
     };
     
-    console.log('Sending notification with payload:', notificationData);
-
-    try {
-      // Create notification with retry logic
-      let attempts = 0;
-      const maxAttempts = 3;
-      let success = false;
-      let resultData = null;
+    // Try multiple times with increasing delays
+    let attempts = 0;
+    const maxAttempts = 3;
+    
+    while (attempts < maxAttempts) {
+      attempts++;
+      console.log(`Attempt ${attempts} of ${maxAttempts} for direct insertion`);
       
-      while (attempts < maxAttempts && !success) {
-        attempts++;
-        console.log(`Attempt ${attempts} to send notification`);
-        
+      try {
         const { data, error } = await supabase
           .from('notifications')
           .insert(notificationData)
           .select()
           .single();
 
-        if (error) {
-          console.error(`Attempt ${attempts} failed:`, error);
-          
-          // Wait before retrying (200ms, 400ms, 800ms)
-          await new Promise(r => setTimeout(r, 200 * Math.pow(2, attempts-1)));
-          continue;
+        if (!error) {
+          console.log('Direct insertion successful:', data);
+          return { success: true, notification_id: data.id };
         }
         
-        success = true;
-        resultData = data;
-        console.log('Profile view notification sent successfully:', data);
+        console.error(`Attempt ${attempts} failed:`, error);
+        
+        // Wait before retrying (500ms, 1000ms, 2000ms)
+        await new Promise(r => setTimeout(r, 500 * Math.pow(2, attempts-1)));
+      } catch (err) {
+        console.error(`Attempt ${attempts} exception:`, err);
       }
-      
-      // Return the result data or null if all attempts failed
-      return resultData;
-    } catch (sendError) {
-      console.error('Error in send operation:', sendError);
-      
-      // Last resort - try a direct notification insert with minimal data
-      try {
-        console.log('Attempting final fallback with minimal data');
-        const { data, error } = await supabase
-          .from('notifications')
-          .insert({
-            user_id: profileId,
-            title: 'Profile View',
-            message: 'Someone viewed your profile',
-            type: 'info',
-            read: false
-          })
-          .select()
-          .single();
-          
-        if (!error) {
-          console.log('Final fallback successful');
-          return data;
-        }
-        console.error('Final fallback failed:', error);
-      } catch (finalError) {
-        console.error('Fatal error sending notification:', finalError);
-      }
-      
-      return null;
     }
+
+    // Strategy 4: Last resort - minimal fields insertion
+    console.log('Strategy 4: Last resort - minimal fields insertion');
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: profileId,
+          title: 'Profile View',
+          message: 'Someone viewed your profile'
+        })
+        .select()
+        .single();
+        
+      if (!error) {
+        console.log('Minimal insertion successful:', data);
+        return { success: true, notification_id: data.id };
+      }
+      
+      console.error('Minimal insertion failed:', error);
+    } catch (e) {
+      console.error('Minimal insertion exception:', e);
+    }
+    
+    console.error('All notification strategies failed');
+    return { success: false, error: 'All notification strategies failed' };
   } catch (error) {
-    console.error('Failed to send profile view notification:', error);
-    // Don't throw here - notification sending is non-critical
-    // and shouldn't break the profile viewing experience
-    return null;
+    console.error('Fatal error in profile view notification:', error);
+    return { success: false, error: String(error) };
   }
 }
 
@@ -371,6 +376,24 @@ export async function triggerProfileViewNotification(profileId: string, viewerNa
   try {
     console.log(`Triggering direct profile view notification to ${profileId} from ${viewerName}`);
     
+    // First try using the force_insert_notification RPC function
+    try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('force_insert_notification', {
+        user_id_param: profileId,
+        title_param: 'Profile View',
+        message_param: `${viewerName} viewed your profile`
+      });
+      
+      if (!rpcError) {
+        console.log('RPC notification successful:', rpcData);
+        return { id: rpcData, success: true };
+      }
+      
+      console.error('RPC notification failed, trying direct insert:', rpcError);
+    } catch (rpcE) {
+      console.error('RPC function error:', rpcE);
+    }
+    
     // Simple insert with minimal data to maximize chance of success
     const { data, error } = await supabase
       .from('notifications')
@@ -387,7 +410,24 @@ export async function triggerProfileViewNotification(profileId: string, viewerNa
       
     if (error) {
       console.error('Direct notification failed:', error);
-      return null;
+      
+      // Last chance attempt - absolute minimal insert
+      const { data: minimalData, error: minimalError } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: profileId,
+          title: 'Profile View',
+          message: 'Your profile was viewed'
+        })
+        .select()
+        .single();
+        
+      if (minimalError) {
+        console.error('Minimal notification failed:', minimalError);
+        return null;
+      }
+      
+      return minimalData;
     }
     
     console.log('Direct notification successful:', data);

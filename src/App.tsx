@@ -8,6 +8,7 @@ import AppRoutes from './AppRoutes';
 import './App.css';
 import { refreshSchemaCache } from '@/integrations/supabase/client';
 import ViewPublicProfile from '@/pages/ViewPublicProfile';
+import ProfileEditStatic from '@/components/ProfileEditStatic';
 
 // Initialize query client with default options
 const queryClient = new QueryClient({

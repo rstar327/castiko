@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from 'date-fns';
+import toast from 'react-hot-toast';
 
 // Define the notification type to match the database schema
 interface Notification {
@@ -103,8 +104,22 @@ export default function NotificationsPage() {
     if (user?.id) {
       console.log("Setting up real-time notification subscription for:", user.id);
       
+      // 1. Force-enable Realtime for notifications table (if not already enabled)
+      console.log("Ensuring Realtime is enabled for notifications table");
+      (async () => {
+        try {
+          // Use RPC to enable realtime if you have permission, otherwise proceed silently
+          await supabase.rpc('enable_realtime_for_notifications').catch(() => {
+            console.log("RPC to enable realtime not available - continuing with subscription");
+          });
+        } catch (err) {
+          console.log("Continuing with subscription after attempted realtime configuration");
+        }
+      })();
+      
+      // 2. Create a better channel configuration with debug info
       const channel = supabase
-        .channel('notifications-channel')
+        .channel(`notifications:${user.id}`)
         .on(
           'postgres_changes',
           {
@@ -114,26 +129,29 @@ export default function NotificationsPage() {
             filter: `user_id=eq.${user.id}`
           },
           (payload) => {
-            console.log("Real-time notification event received:", payload);
+            console.log("⚡ Real-time notification event received:", payload);
             
             const { eventType, new: newRecord, old: oldRecord } = payload;
             
             if (eventType === 'INSERT') {
               // Add the new notification to the beginning of the list
               setNotifications(current => [newRecord as Notification, ...current]);
-              console.log("Added new notification from real-time event");
+              console.log("✅ Added new notification from real-time event:", newRecord);
+              
+              // Show a toast notification
+              toast.success(newRecord.message || "You have a new notification");
             } else if (eventType === 'UPDATE') {
               // Update the notification in the list
               setNotifications(current => 
                 current.map(n => n.id === newRecord.id ? (newRecord as Notification) : n)
               );
-              console.log("Updated notification from real-time event");
+              console.log("🔄 Updated notification from real-time event:", newRecord);
             } else if (eventType === 'DELETE') {
               // Remove the notification from the list
               setNotifications(current => 
                 current.filter(n => n.id !== oldRecord.id)
               );
-              console.log("Removed notification from real-time event");
+              console.log("🗑️ Removed notification from real-time event:", oldRecord);
             }
             
             // Update last refresh time
@@ -141,7 +159,23 @@ export default function NotificationsPage() {
           }
         )
         .subscribe((status) => {
-          console.log("Subscription status:", status);
+          console.log("Realtime subscription status:", status);
+          
+          if (status === 'SUBSCRIBED') {
+            console.log("✅ Successfully subscribed to notifications channel");
+            
+            // Test the connection by forcing a manual refresh
+            console.log("Testing realtime - forcing a manual fetch for verification");
+            fetchNotifications();
+          } else if (status === 'CHANNEL_ERROR') {
+            console.error("❌ Error subscribing to notifications channel");
+            
+            // Try to reconnect with a new channel
+            setTimeout(() => {
+              console.log("🔄 Attempting to reconnect to notification channel");
+              fetchNotifications(); // At least refresh notifications manually
+            }, 5000);
+          }
         });
         
       return () => {
@@ -225,7 +259,7 @@ export default function NotificationsPage() {
   // Get icon based on notification type
   const getNotificationIcon = (notification: Notification) => {
     // Check if it's a profile view notification
-    if (notification.title.toLowerCase().includes('profile view')) {
+    if (notification.title && notification.title.toLowerCase().includes('profile view')) {
       return <Eye className="h-5 w-5 text-purple-500" />;
     }
     
@@ -247,12 +281,12 @@ export default function NotificationsPage() {
   // Format notification message with metadata if available
   const formatNotificationMessage = (notification: Notification) => {
     // For profile view notifications, we can enhance the display with metadata
-    if (notification.title === 'Profile View' && notification.metadata?.viewer_name) {
+    if (notification.title && notification.title === 'Profile View' && notification.metadata?.viewer_name) {
       return `${notification.metadata.viewer_name} viewed your profile`;
     }
     
     // Return the original message for other types
-    return notification.message;
+    return notification.message || 'You have a notification';
   };
 
   return (

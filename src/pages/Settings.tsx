@@ -10,6 +10,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth';
 import { supabase } from '@/integrations/supabase/client';
 
+// Get the base URL from the current environment
+const baseURL = window.location.origin;
+
 const Settings = () => {
   const { toast } = useToast();
   const { user, updateUser } = useAuth();
@@ -120,7 +123,7 @@ const Settings = () => {
       });
       
       // Generate shareable URL for user feedback
-      const profileUrl = username ? `castiko.com/${username}` : '';
+      const profileUrl = username ? `${baseURL}/${username}` : '';
       
       if (profileUrl) {
         toast({
@@ -179,7 +182,7 @@ const Settings = () => {
                 <Label htmlFor="username">Profile URL</Label>
                 <div className="flex mt-1">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
-                    castiko.com/
+                    {baseURL}/
                   </span>
                   <Input 
                     id="username" 
@@ -196,7 +199,7 @@ const Settings = () => {
                 )}
                 {username && isValidUsername && (
                   <p className="text-green-600 text-sm mt-1">
-                    Your profile will be accessible at: castiko.com/{username}
+                    Your profile will be accessible at: {baseURL}/{username}
                   </p>
                 )}
               </div>

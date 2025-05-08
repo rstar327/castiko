@@ -104,12 +104,12 @@ function useDirectAuthCheck() {
 
 // Utility function to generate a shareable profile URL
 export const generateShareableProfileUrl = (username: string | null, userId: string): string => {
-  // Base URL for the application (should be configurable per environment)
+  // Base URL for the application
   const baseUrl = window.location.origin;
   
-  // Prefer username-based URLs if available (better for SEO and memorability)
+  // Prefer direct username URLs for simplicity and memorability
   if (username) {
-    return `${baseUrl}/actor/u/${username}`;
+    return `${baseUrl}/${username}`;
   }
   
   // Fall back to ID-based URL if no username is set
@@ -238,139 +238,87 @@ interface ProfileViewNotification {
 }
 
 // Function to create a profile view notification
-const createProfileViewNotification = async (
-  profileOwnerId: string, 
-  currentUser: UserProfile | null, 
-  isAuthenticated: boolean
-) => {
+const createProfileViewNotification = async (profileOwnerId: string, viewerName: string = 'Someone') => {
   try {
-    console.log('Creating profile view notification:', {
-      profileOwnerId,
-      isAuthenticated,
-      viewerIsLoggedIn: !!currentUser,
-      viewerId: currentUser?.id || 'anonymous'
-    });
+    console.log('Creating profile view notification for user ID:', profileOwnerId);
     
-    // Skip sending notification if viewing your own profile
-    if (isAuthenticated && currentUser?.id === profileOwnerId) {
-      console.log('User is viewing their own profile, skipping notification');
+    // Skip if no profile owner ID
+    if (!profileOwnerId) {
+      console.error('No profile owner ID provided for notification');
       return false;
     }
-    
-    // Get viewer name for authenticated users
-    let viewerName = 'Someone';
-    if (isAuthenticated && currentUser) {
-      viewerName = 
-        currentUser.user_metadata?.firstName ||
-        currentUser.user_metadata?.full_name ||
-        currentUser.email || 
-        'A registered user';
-      
-      console.log('Authenticated viewer name:', viewerName);
-    } else {
-      console.log('Anonymous viewer');
-    }
-    
-    // Try multiple methods to ensure notification is created
-    let result = null;
-    
-    // Method 1: Use the enhanced service function first (which now has its own fallbacks)
+
+    // Check if the notifications table exists and has the expected structure
     try {
-      console.log('Attempting method 1: enhanced service function');
-      result = await sendProfileViewNotification(
-        profileOwnerId,
-        isAuthenticated && currentUser ? currentUser.id : 'anonymous', 
-        viewerName
-      );
-      console.log('Method 1 result:', !!result);
-    } catch (err) {
-      console.error('Method 1 failed:', err);
-    }
-    
-    // If Method 1 failed, try direct trigger function
-    if (!result) {
-      try {
-        console.log('Attempting method 2: direct trigger function');
-        result = await triggerProfileViewNotification(profileOwnerId, viewerName);
-        console.log('Method 2 result:', !!result);
-      } catch (err) {
-        console.error('Method 2 failed:', err);
-      }
-    }
-    
-    // If that failed too, try direct insert as last resort
-    if (!result) {
-      try {
-        console.log('Attempting method 3: direct insert');
-        const { data, error } = await supabase
-          .from('notifications')
-          .insert({
-            user_id: profileOwnerId,
-            title: 'Profile View',
-            message: `${viewerName} viewed your profile`,
-            type: 'info',
-            read: false,
-            metadata: {
-              viewer_id: isAuthenticated && currentUser ? currentUser.id : 'anonymous',
-              viewer_name: viewerName,
-              timestamp: new Date().toISOString()
-            }
-          })
-          .select()
-          .single();
-          
-        result = !error && data;
-        console.log('Method 3 result:', !!result, error ? error.message : '');
-      } catch (err) {
-        console.error('Method 3 failed:', err);
-      }
-    }
-    
-    // If all the above failed, try RPC function
-    if (!result) {
-      try {
-        console.log('Attempting method 4: RPC function');
-        const { data, error } = await supabase.rpc('track_profile_view', {
-          profile_id_param: profileOwnerId,
-          viewer_id_param: isAuthenticated && currentUser ? currentUser.id : null,
-          viewer_name_param: viewerName,
-          is_anonymous: !isAuthenticated || !currentUser
-        });
+      const { count, error } = await supabase
+        .from('notifications')
+        .select('*', { count: 'exact', head: true });
         
-        result = !error && data?.success;
-        console.log('Method 4 result:', !!result, error ? error.message : '');
-      } catch (err) {
-        console.error('Method 4 failed:', err);
+      if (error) {
+        console.error('Error checking notifications table:', error);
+      } else {
+        console.log('Notifications table exists with count:', count);
       }
+    } catch (e) {
+      console.error('Failed to check notifications table structure:', e);
     }
     
-    // Final fallback - absolute last resort
-    if (!result) {
-      try {
-        console.log('Attempting method 5: minimal direct insert');
-        const { error } = await supabase
+    // Simple, direct notification creation
+    console.log('Inserting notification for profile ID:', profileOwnerId);
+    const result = await supabase
+      .from('notifications')
+      .insert([{
+        user_id: profileOwnerId,
+        title: 'Profile View',
+        message: `${viewerName} viewed your profile`,
+        type: 'profile_view',
+        read: false,
+        created_at: new Date().toISOString()
+      }]);
+    
+    if (result.error) {
+      console.error('Error creating profile view notification:', result.error);
+      
+      // Try alternative schema without 'created_at' field (it might be auto-generated)
+      console.log('Trying alternative schema without created_at field');
+      const resultAlt = await supabase
+        .from('notifications')
+        .insert([{
+          user_id: profileOwnerId,
+          title: 'Profile View',
+          message: `${viewerName} viewed your profile`,
+          type: 'profile_view',
+          read: false
+        }]);
+        
+      if (resultAlt.error) {
+        console.error('Alternative insert also failed:', resultAlt.error);
+        
+        // Last resort - try with minimal fields
+        console.log('Trying minimal fields');
+        const resultMinimal = await supabase
           .from('notifications')
-          .insert({
+          .insert([{
             user_id: profileOwnerId,
-            title: 'Profile View',
-            message: 'Someone viewed your profile',
-            type: 'info',
-            read: false
-          });
+            title: 'Profile View', 
+            message: `${viewerName} viewed your profile`,
+            type: 'notification' // Adding required type field
+          }]);
           
-        result = !error;
-        console.log('Method 5 result:', !!result, error ? error.message : '');
-      } catch (err) {
-        console.error('Method 5 failed:', err);
+        if (resultMinimal.error) {
+          console.error('Minimal insert also failed:', resultMinimal.error);
+          return false;
+        } else {
+          console.log('Minimal notification insert succeeded');
+          return true;
+        }
+      } else {
+        console.log('Alternative notification insert succeeded');
+        return true;
       }
-    }
-    
-    if (result) {
-      console.log('Profile view notification created successfully');
-      return true;
     } else {
-      console.error('All notification methods failed');
-      return false;
+      console.log('Notification creation successful!');
+      return true;
     }
   } catch (error) {
     console.error('Failed to create profile view notification:', error);
@@ -379,31 +327,34 @@ const createProfileViewNotification = async (
 };
 
 export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPublicProfileProps) {
-  // For username-based route, we use the username param; otherwise use the id param
-  const { id, username } = useParams();
-  const [profileId, setProfileId] = React.useState<string | null>(isUsernameRoute ? null : id || null);
+  const { id, username } = useParams<{ id: string, username: string }>();
+  const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+  const { isLoggedIn, isLoading: authLoading, sessionData } = useDirectAuthCheck();
+  const [menuOpen, setMenuOpen] = useState(false);
   
+  // For direct username routes like /:username, use the username param
+  const userIdentifier = isUsernameRoute ? (username || id) : id;
+  const isUsernameLookup = isUsernameRoute || !!username;
+
   // State to control burger menu
-  const [isMenuOpen, setIsMenuOpen] = React.useState(false);
-  
-  // Add state to track if notification has been sent
   const [notificationSent, setNotificationSent] = useState(false);
   
   // Auth handling - prioritize direct Supabase check for reliability but don't block UI on it
-  const { isLoggedIn, isLoading: authLoading, sessionData } = useDirectAuthCheck();
+  const { isLoggedIn: directAuthLoggedIn, isLoading: directAuthLoading, sessionData: directAuthSessionData } = useDirectAuthCheck();
   const auth = useAuth();
   
   // Use direct auth check as the primary source of truth
-  const isUserAuthenticated = isLoggedIn;
+  const isUserAuthenticated = directAuthLoggedIn;
   
   // Toggle menu function
   const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
+    setMenuOpen(!menuOpen);
   };
   
   // Close menu function
   const closeMenu = () => {
-    setIsMenuOpen(false);
+    setMenuOpen(false);
   };
   
   // Close menu when clicking outside or pressing Escape
@@ -414,17 +365,17 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       
       if (menu && !menu.contains(event.target as Node) && 
           menuButton && !menuButton.contains(event.target as Node)) {
-        setIsMenuOpen(false);
+        setMenuOpen(false);
       }
     };
     
     const handleEscapeKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsMenuOpen(false);
+        setMenuOpen(false);
       }
     };
 
-    if (isMenuOpen) {
+    if (menuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('keydown', handleEscapeKey);
     }
@@ -433,20 +384,18 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscapeKey);
     };
-  }, [isMenuOpen]);
+  }, [menuOpen]);
   
   // Silently log auth state without warnings - only in development
   React.useEffect(() => {
     if (process.env.NODE_ENV === 'development') {
       console.log('Auth state (no impact on page access):', { 
-        directCheck: isLoggedIn,
+        directCheck: directAuthLoggedIn,
         contextAuth: auth.isAuthenticated,
-        sessionData: sessionData ? 'exists' : 'none'
+        sessionData: directAuthSessionData ? 'exists' : 'none'
       });
     }
-  }, [isLoggedIn, auth.isAuthenticated, sessionData]);
-  
-  const navigate = useNavigate();
+  }, [directAuthLoggedIn, auth.isAuthenticated, directAuthSessionData]);
   
   // Simple navigation function that works on all devices
   const safeNavigate = (path: string) => {
@@ -493,56 +442,40 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     shareProfile(fullName, profile.username, profile.id);
   };
   
-  // Query to get the user ID from a username route - works for all users
-  const { data: userIdData, isLoading: isLoadingUserId, error: userIdError } = useQuery<string, Error>({
-    queryKey: ['username-to-id', username],
+  // Fetch profile data based on URL parameter
+  const { data: profile, isLoading, error } = useQuery<ProfileData>({
+    queryKey: ['public-profile', userIdentifier, isUsernameLookup],
     queryFn: async () => {
-      if (!username) throw new Error('Username is required');
+      // Make sure we have an identifier to look up
+      if (!userIdentifier) throw new Error('No profile identifier provided');
 
-      // This query is accessible to any user - no authentication required
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, first_name, last_name')
-        .eq('username', username)
-        .eq('is_profile_public', true)
-        .single();
+      // Determine which field to query based on the route type
+      const fieldName = isUsernameLookup ? 'username' : 'id';
+      
+      console.log(`Fetching profile with ${fieldName} = ${userIdentifier}`);
 
-      if (error) {
-        console.error('Error fetching profile by username:', error);
-        throw new Error('Profile not found or not public');
-      }
-      if (!data) throw new Error('Profile not found');
-
-      console.log('Successfully found ID for username:', username, data.id);
-      setProfileId(data.id);
-      return data.id;
-    },
-    enabled: isUsernameRoute && !!username,
-    refetchOnWindowFocus: false,
-    staleTime: Infinity,
-    retry: false,
-  });
-
-  // Main profile data query - uses profileId from either direct route or username lookup
-  // Works for any user - authenticated or not
-  const { data: profile, isLoading: isLoadingProfile, error: profileError } = useQuery<ProfileData, Error>({
-    queryKey: ['actor-profile', profileId],
-    queryFn: async () => {
-      if (!profileId) throw new Error('Profile ID not found');
-
-      // This query is accessible to any user - no authentication required
-      const { data, error } = await supabase
+      // Query the database
+      const result = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', profileId)
-        .eq('is_profile_public', true)
+        .eq(fieldName, userIdentifier)
         .single();
-
-      if (error) {
-        console.error('Error fetching profile by ID:', error);
-        throw new Error('Profile not found or not public');
+  
+      if (result.error) {
+        console.error('Error fetching profile:', result.error);
+        throw result.error;
       }
-      if (!data) throw new Error('Profile not found');
+      
+      const data = result.data;
+      
+      if (!data) {
+        throw new Error('Profile not found');
+      }
+      
+      // Make sure public profiles are viewable
+      if (!data.is_profile_public) {
+        throw new Error('This profile is set to private');
+      }
 
       // Normalize the data to ensure all fields are properly typed
       type ProfileDataWithExtras = typeof data & {
@@ -590,67 +523,60 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       console.log('Successfully fetched profile data:', profileData);
       return profileData;
     },
-    enabled: !!profileId,
+    enabled: !!userIdentifier,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
     staleTime: Infinity,
     retry: false,
   });
 
-  // Add new useEffect to send notification when profile is loaded
+  // Add notification useEffect
   React.useEffect(() => {
-    // Only send notification once when profile is loaded and if not already sent
+    // Only create notification once when profile is loaded 
+    // and if notification hasn't already been sent
     if (profile && !notificationSent) {
-      console.log('Attempting to send profile view notification...');
+      console.log('Profile loaded, creating notification for profile ID:', profile.id);
       
-      // Get current user or null if not authenticated
+      // Get current user info for the notification
       const currentUserObj = auth.user || null;
-      const viewerName = currentUserObj ? 
-        (currentUserObj.user_metadata?.firstName || 
-         currentUserObj.user_metadata?.full_name || 
-         currentUserObj.email || 
-         'A registered user') : 'Someone';
+      let viewerName = 'Someone';
       
-      // First try the track_profile_view RPC function (most reliable)
-      supabase.rpc('track_profile_view', {
-        profile_id_param: profile.id,
-        viewer_id_param: currentUserObj?.id || null,
-        viewer_name_param: viewerName,
-        is_anonymous: !currentUserObj
-      }).then(({ data, error }) => {
-        if (error) {
-          console.error('Failed to track profile view with RPC:', error);
-          // Fallback to the regular notification method
-          return createProfileViewNotification(profile.id, currentUserObj, isUserAuthenticated);
-        } else {
-          console.log('Profile view tracked successfully with RPC:', data);
+      // Try to get the viewer's name if they're logged in
+      if (currentUserObj) {
+        // Skip notification if viewing your own profile
+        if (currentUserObj.id === profile.id) {
+          console.log('User is viewing their own profile, skipping notification');
           setNotificationSent(true);
-          return true;
+          return;
         }
-      }).catch(err => {
-        console.error('Error tracking profile view:', err);
-        // Fallback to the regular notification method
-        return createProfileViewNotification(profile.id, currentUserObj, isUserAuthenticated);
-      }).then(success => {
-        if (success) {
+        
+        viewerName = 
+          currentUserObj.user_metadata?.firstName || 
+          currentUserObj.user_metadata?.full_name || 
+          currentUserObj.email || 
+          'A registered user';
+      }
+      
+      // Create the notification
+      createProfileViewNotification(profile.id, viewerName)
+        .then(success => {
+          if (success) {
+            console.log('Successfully created profile view notification');
+          } else {
+            console.error('Failed to create profile view notification');
+          }
           setNotificationSent(true);
-        }
-      });
+        });
     }
-  }, [profile, notificationSent, isUserAuthenticated, auth.user]);
+  }, [profile, notificationSent, auth.user]);
   
   // Combined loading state
-  const isLoading = (isUsernameRoute && isLoadingUserId) || isLoadingProfile;
+  const isLoadingProfile = isLoading;
   
   // Combined error state
-  const error = userIdError || profileError;
+  const errorProfile = error;
 
-  // If we're on a username route but found the ID, redirect to the ID-based URL for better SEO
-  if (isUsernameRoute && userIdData && !isLoadingProfile && !profileError) {
-    return <Navigate to={`/actor/${userIdData}`} replace />;
-  }
-
-  if (isLoading) {
+  if (isLoadingProfile) {
     return (
       <div className="container mx-auto px-4 py-4 sm:py-8">
         <PublicProfileSkeleton />
@@ -658,18 +584,18 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     );
   }
 
-  if (error || !profile) {
-    console.error('Error loading profile:', error);
+  if (errorProfile || !profile) {
+    console.error('Error loading profile:', errorProfile);
     
     // Determine specific error message based on the error
     let errorTitle = "Profile Not Found";
     let errorMessage = "This profile is either private or does not exist.";
     
-    if (error instanceof Error) {
-      if (error.message.includes("not public")) {
+    if (errorProfile instanceof Error) {
+      if (errorProfile.message.includes("not public")) {
         errorTitle = "Private Profile";
         errorMessage = "This profile is set to private by the user.";
-      } else if (error.message.includes("not found")) {
+      } else if (errorProfile.message.includes("not found")) {
         errorTitle = "Profile Not Found";
         errorMessage = "The requested profile could not be found.";
       }
@@ -715,13 +641,13 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
           onClick={toggleMenu} 
           className="p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors focus:outline-none"
           id="menu-button"
-          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
         >
-          {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          {menuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
         
         {/* Burger Menu Dropdown for all users */}
-        {isMenuOpen && (
+        {menuOpen && (
           <div 
             id="burger-menu"
             className="absolute top-full right-0 mt-1 bg-white rounded-md shadow-lg py-2 w-64 max-w-[90vw] z-50 border border-gray-200 animate-in fade-in slide-in-from-top-5 duration-200"

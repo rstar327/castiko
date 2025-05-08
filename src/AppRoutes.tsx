@@ -18,11 +18,13 @@ import ViewPublicProfile from '@/pages/ViewPublicProfile';
 import { TypographyDemo } from "@/components/TypographyDemo";
 import NotificationTestPage from "@/pages/NotificationTestPage";
 import CalendarDemo from "@/pages/CalendarDemo";
+import ProfileEditStatic from '@/components/ProfileEditStatic';
 
 // Lazy loaded authenticated pages
 const Dashboard = React.lazy(() => import("@/pages/Dashboard.tsx"));
 const Profile = React.lazy(() => import("@/pages/Profile.tsx"));
-const ProfileEdit = React.lazy(() => import("@/pages/ProfileEdit.tsx"));
+// Comment out the dynamic import for ProfileEdit to avoid the error
+// const ProfileEdit = React.lazy(() => import("@/pages/ProfileEdit.tsx"));
 const ProfileEditPage = React.lazy(() => import("@/pages/ProfileEditPage.tsx"));
 const ProfileMedia = React.lazy(() => import("@/pages/ProfileMedia.tsx"));
 const MyProfile = React.lazy(() => import("@/pages/MyProfile.tsx"));
@@ -79,11 +81,10 @@ const AppRoutes = () => {
           </Suspense>
         </RequireAuth>
       } />
+      {/* Use the static ProfileEditStatic component directly instead of dynamic import */}
       <Route path="/profile/edit" element={
         <RequireAuth>
-          <Suspense fallback={<LoadingPage />}>
-            <ProfileEdit />
-          </Suspense>
+          <ProfileEditStatic />
         </RequireAuth>
       } />
       <Route path="/profile/edit-page" element={
@@ -133,6 +134,13 @@ const AppRoutes = () => {
       
       {/* Username-based profile URL (for shareable links) - NO authentication required */}
       <Route path="/actor/u/:username" element={
+        <Suspense fallback={<LoadingPage />}>
+          <ViewPublicProfile isUsernameRoute={true} />
+        </Suspense>
+      } />
+
+      {/* Direct username route - redirects to proper view public profile page */}
+      <Route path="/:username" element={
         <Suspense fallback={<LoadingPage />}>
           <ViewPublicProfile isUsernameRoute={true} />
         </Suspense>

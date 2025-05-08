@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,7 +9,7 @@ import {
   User, Edit, MapPin, Calendar, Languages, 
   Instagram, Facebook, ExternalLink, Briefcase,
   Mail, Phone, ArrowRight, Award, Film, Clock,
-  Bell, Home
+  Home
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,7 +23,6 @@ import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 import BurgerMenu from '@/components/BurgerMenu';
 import { extractSkillName } from '@/services/skills.service';
 import ImdbLogo from '@/components/ui/ImdbLogo';
-import { getUnreadNotificationsCount } from '@/services/notificationService';
 
 // Add custom CSS for no-scrollbar class
 const noScrollbarStyle = `
@@ -51,53 +50,6 @@ export default function MyProfile() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = React.useState('about');
-  const [unreadNotifications, setUnreadNotifications] = useState(0);
-
-  // Function to fetch notification count
-  const fetchNotificationCount = async () => {
-    if (!user?.id) return;
-    
-    try {
-      const count = await getUnreadNotificationsCount(user.id);
-      console.log("Unread notification count:", count);
-      setUnreadNotifications(count);
-    } catch (error) {
-      console.error("Error fetching notification count:", error);
-    }
-  };
-
-  // Set up notification count fetching
-  useEffect(() => {
-    fetchNotificationCount();
-    
-    // Set up real-time subscription to monitor notification changes
-    if (user?.id) {
-      const channel = supabase
-        .channel('notification-count-channel')
-        .on(
-          'postgres_changes',
-          {
-            event: '*', // Listen for all changes
-            schema: 'public',
-            table: 'notifications',
-            filter: `user_id=eq.${user.id}`
-          },
-          (payload) => {
-            console.log("Notification change detected:", payload.eventType);
-            // Refresh the count whenever notifications change
-            fetchNotificationCount();
-          }
-        )
-        .subscribe((status) => {
-          console.log("Notification count subscription status:", status);
-        });
-        
-      return () => {
-        console.log("Cleaning up notification count subscription");
-        supabase.removeChannel(channel);
-      };
-    }
-  }, [user?.id]);
 
   // Simple navigation function that works on all devices
   const safeNavigate = (path: string) => {
@@ -261,24 +213,6 @@ export default function MyProfile() {
                           Profile Incomplete
                         </Badge>
                       )}
-                      
-                      <div className="flex space-x-2 mt-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => handleButtonClick(e, '/notifications')}
-                          className="relative"
-                          aria-label="Notifications"
-                        >
-                          <Bell className="h-4 w-4 mr-1" />
-                          <span>Notifications</span>
-                          {unreadNotifications > 0 && (
-                            <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-sm">
-                              {unreadNotifications > 9 ? '9+' : unreadNotifications}
-                            </span>
-                          )}
-                        </Button>
-                      </div>
                     </div>
                   </div>
                 </div>
