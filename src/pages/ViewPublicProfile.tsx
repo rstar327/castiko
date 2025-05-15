@@ -263,7 +263,7 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
       console.error('Failed to check notifications table structure:', e);
     }
     
-    // Simple, direct notification creation
+    // Simple, direct notification creation with proper metadata
     console.log('Inserting notification for profile ID:', profileOwnerId);
     const result = await supabase
       .from('notifications')
@@ -273,6 +273,10 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
         message: `${viewerName} viewed your profile`,
         type: 'profile_view',
         read: false,
+        metadata: {
+          viewer_name: viewerName,
+          timestamp: new Date().toISOString()
+        },
         created_at: new Date().toISOString()
       }]);
     
@@ -288,13 +292,36 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
           title: 'Profile View',
           message: `${viewerName} viewed your profile`,
           type: 'profile_view',
-          read: false
+          read: false,
+          metadata: {
+            viewer_name: viewerName,
+            timestamp: new Date().toISOString()
+          }
         }]);
         
       if (resultAlt.error) {
         console.error('Alternative insert also failed:', resultAlt.error);
         
-        // Last resort - try with minimal fields
+        // Try using RPC function for more reliable insertion
+        console.log('Trying force_insert_notification RPC');
+        try {
+          const { data: rpcData, error: rpcError } = await supabase.rpc('force_insert_notification', {
+            user_id_param: profileOwnerId,
+            title_param: 'Profile View',
+            message_param: `${viewerName} viewed your profile` 
+          });
+          
+          if (!rpcError && rpcData) {
+            console.log('RPC notification successful:', rpcData);
+            return true;
+          }
+          
+          console.error('RPC notification failed:', rpcError);
+        } catch (rpcErr) {
+          console.error('RPC function error:', rpcErr);
+        }
+        
+        // Last resort - try with minimal fields but still include metadata
         console.log('Trying minimal fields');
         const resultMinimal = await supabase
           .from('notifications')
@@ -302,12 +329,32 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
             user_id: profileOwnerId,
             title: 'Profile View', 
             message: `${viewerName} viewed your profile`,
-            type: 'notification' // Adding required type field
+            type: 'notification', // Adding required type field
+            metadata: {
+              viewer_name: viewerName
+            }
           }]);
           
         if (resultMinimal.error) {
           console.error('Minimal insert also failed:', resultMinimal.error);
-          return false;
+          
+          // Absolute last resort - try without metadata
+          const finalAttempt = await supabase
+            .from('notifications')
+            .insert([{
+              user_id: profileOwnerId,
+              title: 'Profile View', 
+              message: `${viewerName} viewed your profile`,
+              type: 'notification'
+            }]);
+            
+          if (finalAttempt.error) {
+            console.error('Final attempt also failed:', finalAttempt.error);
+            return false;
+          } else {
+            console.log('Final attempt succeeded without metadata');
+            return true;
+          }
         } else {
           console.log('Minimal notification insert succeeded');
           return true;

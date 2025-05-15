@@ -281,8 +281,19 @@ export default function NotificationsPage() {
   // Format notification message with metadata if available
   const formatNotificationMessage = (notification: Notification) => {
     // For profile view notifications, we can enhance the display with metadata
-    if (notification.title && notification.title === 'Profile View' && notification.metadata?.viewer_name) {
-      return `${notification.metadata.viewer_name} viewed your profile`;
+    if (notification.title && notification.title === 'Profile View') {
+      // If metadata.viewer_name is available, use it
+      if (notification.metadata?.viewer_name) {
+        return `${notification.metadata.viewer_name} viewed your profile`;
+      }
+      
+      // If metadata is missing but the message contains the viewer's name, use the message directly
+      if (notification.message && notification.message.includes('viewed your profile')) {
+        return notification.message;
+      }
+      
+      // Fallback for legacy notifications without proper metadata or message
+      return 'Someone viewed your profile';
     }
     
     // Return the original message for other types

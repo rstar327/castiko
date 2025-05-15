@@ -166,7 +166,7 @@ export async function sendProfileViewNotification(
       read: false,
       metadata: {
         viewer_id: isAnonymousViewer ? 'anonymous' : viewerId,
-        viewer_name: viewerName,
+        viewer_name: viewerName || 'Someone',  // Ensure viewer_name is always included
         timestamp: new Date().toISOString(),
       }
     };
@@ -200,10 +200,31 @@ export async function sendProfileViewNotification(
       }
     }
 
-    // Strategy 4: Last resort - minimal fields insertion
-    console.log('Strategy 4: Last resort - minimal fields insertion');
+    // Strategy 4: Last resort - simplified insertion with metadata
+    console.log('Strategy 4: Last resort - simplified insertion with metadata');
     try {
       const { data, error } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: profileId,
+          title: 'Profile View',
+          message: `${viewerName || 'Someone'} viewed your profile`,
+          metadata: {
+            viewer_name: viewerName || 'Someone'
+          }
+        })
+        .select()
+        .single();
+        
+      if (!error) {
+        console.log('Simplified insertion with metadata successful:', data);
+        return { success: true, notification_id: data.id };
+      }
+      
+      console.error('Simplified insertion with metadata failed:', error);
+      
+      // Strategy 5: Absolute minimal insertion - last resort
+      const { data: minData, error: minError } = await supabase
         .from('notifications')
         .insert({
           user_id: profileId,
@@ -212,15 +233,15 @@ export async function sendProfileViewNotification(
         })
         .select()
         .single();
-        
-      if (!error) {
-        console.log('Minimal insertion successful:', data);
-        return { success: true, notification_id: data.id };
+      
+      if (!minError) {
+        console.log('Minimal insertion successful:', minData);
+        return { success: true, notification_id: minData.id };
       }
       
-      console.error('Minimal insertion failed:', error);
+      console.error('Minimal insertion failed:', minError);
     } catch (e) {
-      console.error('Minimal insertion exception:', e);
+      console.error('Simplified insertion exception:', e);
     }
     
     console.error('All notification strategies failed');
