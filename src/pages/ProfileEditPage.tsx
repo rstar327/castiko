@@ -12,6 +12,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from "@/components/ui/button";
 import { useFetchProfile } from "@/hooks/use-fetch-profile";
 import { saveUserSkills } from '@/services/skills.service';
+import FixDateOfBirth from '@/components/fixes/FixDateOfBirth';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 // Define the social type for type checking
 type SocialData = {
@@ -141,8 +143,20 @@ export default function ProfileEditPage() {
     setIsSubmitting(true);
     
     try {
-      // Extract date_of_birth directly from the formData
+      // Extract date_of_birth directly from the formData and ensure it's properly formatted
       const dateOfBirth = formData.date_of_birth || '';
+      
+      // Validate the date format
+      if (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
+        console.error('Invalid date format:', dateOfBirth);
+        toast({
+          title: "Invalid Date Format",
+          description: "Date of birth must be in YYYY-MM-DD format",
+          variant: "destructive"
+        });
+        setIsSubmitting(false);
+        return;
+      }
 
       console.log('Profile update - date of birth:', dateOfBirth);
       
@@ -241,11 +255,11 @@ export default function ProfileEditPage() {
       try {
         console.log('Explicitly updating date_of_birth field to:', dateOfBirth);
         
-        // Try to update the date_of_birth as a direct field first
+        // Try to update the date_of_birth as a direct field first with explicit type handling
         const { error: dobError } = await supabase
           .from('profiles')
           .update({
-            date_of_birth: dateOfBirth,
+            date_of_birth: dateOfBirth || null, // Ensure null for empty string
             updated_at: new Date().toISOString()
           })
           .eq('id', user.id);
@@ -255,13 +269,27 @@ export default function ProfileEditPage() {
           
           // If direct update fails, try updating it within the social object
           console.log('Trying to update date_of_birth through social object');
+          
+          // First get the current social object to avoid overwriting other fields
+          const { data: currentProfile } = await supabase
+            .from('profiles')
+            .select('social')
+            .eq('id', user.id)
+            .single();
+            
+          const currentSocial = currentProfile?.social || {};
+          
+          const updatedSocial = {
+            ...currentSocial,
+            ...socialData,
+            date_of_birth: dateOfBirth || null // Ensure null for empty string
+          };
+          
           const { error: socialDobError } = await supabase
             .from('profiles')
             .update({
-              social: {
-                ...socialData,
-                date_of_birth: dateOfBirth
-              },
+              social: updatedSocial,
+              date_of_birth: dateOfBirth || null, // Try direct field again
               updated_at: new Date().toISOString()
             })
             .eq('id', user.id);
@@ -476,6 +504,20 @@ export default function ProfileEditPage() {
           <CardHeader className="pb-2">
             <CardTitle>Edit Profile</CardTitle>
             <CardDescription>Update your profile information</CardDescription>
+            
+            {/* Add Date of Birth Fix Dialog */}
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="ml-auto mt-2">
+                  Fix Date of Birth Issues
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogTitle>Fix Date of Birth</DialogTitle>
+                <FixDateOfBirth />
+              </DialogContent>
+            </Dialog>
+            
           </CardHeader>
           <CardContent className="p-0 sm:p-1 md:p-2 lg:p-4">
             <ProfileEditFormComponent 

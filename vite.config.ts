@@ -11,8 +11,20 @@ export default defineConfig(({ mode }) => ({
     port: 8080,
     historyApiFallback: true,
     hmr: {
-      overlay: true
-    }
+      overlay: true,
+      timeout: 120000,
+      protocol: 'ws'
+    },
+    fs: {
+      strict: false,
+      allow: ['..']
+    },
+    watch: {
+      usePolling: false,
+      interval: 100
+    },
+    middlewareMode: false,
+    cors: true
   },
   preview: {
     port: 4173,
@@ -48,11 +60,25 @@ export default defineConfig(({ mode }) => ({
             '@radix-ui/react-avatar',
             '@radix-ui/react-checkbox',
             '@radix-ui/react-context-menu',
-            '@radix-ui/react-dropdown-menu'
+            '@radix-ui/react-dropdown-menu',
+            '@radix-ui/react-tabs',
+            '@radix-ui/react-select'
+          ],
+          'radix-common': [
+            '@radix-ui/react-primitive',
+            '@radix-ui/react-use-controllable-state',
+            '@radix-ui/react-collection',
+            '@radix-ui/react-compose-refs',
+            '@radix-ui/react-context'
+          ],
+          'mui-pickers': [
+            '@mui/x-date-pickers',
+            '@mui/x-date-pickers/DatePicker',
+            '@mui/x-date-pickers/DateCalendar'
           ],
           'ui-libs': ['framer-motion', 'lucide-react', 'sonner', 'next-themes'],
           'form-libs': ['react-hook-form', '@hookform/resolvers', 'zod'],
-          'date-libs': ['date-fns', 'react-day-picker', 'dayjs', '@mui/x-date-pickers'],
+          'date-libs': ['date-fns', 'react-day-picker', 'dayjs'],
           'utils': ['clsx', 'tailwind-merge', 'class-variance-authority']
         },
         inlineDynamicImports: false,
@@ -105,6 +131,15 @@ export default defineConfig(({ mode }) => ({
       'react-router-dom',
       '@radix-ui/react-dialog',
       '@radix-ui/react-switch',
+      '@radix-ui/react-avatar',
+      '@radix-ui/react-tabs',
+      '@radix-ui/react-popover',
+      '@radix-ui/react-label',
+      '@radix-ui/react-slot',
+      '@radix-ui/react-select',
+      '@radix-ui/react-separator',
+      '@radix-ui/react-progress',
+      '@mui/x-date-pickers/DateCalendar',
       'framer-motion',
       'lucide-react',
       'sonner',
@@ -116,7 +151,8 @@ export default defineConfig(({ mode }) => ({
       '@mui/x-date-pickers/DatePicker',
       '@emotion/react',
       '@emotion/styled',
-      'dayjs'
+      'dayjs',
+      'date-fns'
     ],
     exclude: ['lovable-tagger'],
     esbuildOptions: {
@@ -127,7 +163,14 @@ export default defineConfig(({ mode }) => ({
         'process.env.NODE_ENV': JSON.stringify(mode)
       }
     },
-    force: true
+    force: true,
+    entries: [
+      './src/**/*.tsx',
+      './src/**/*.ts',
+      './src/**/*.jsx',
+      './src/**/*.js',
+      './index.html'
+    ]
   },
   cacheDir: 'node_modules/.vite'
 }));

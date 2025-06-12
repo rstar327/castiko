@@ -21,31 +21,90 @@ export function Calendar({
   views = ['year', 'month', 'day'],
   openTo = 'day',
 }: DateCalendarProps) {
-  // Convert string date to dayjs object for controlled component
-  const dayjsValue = value ? dayjs(value) : undefined;
-  const dayjsDefaultValue = defaultValue ? dayjs(defaultValue) : undefined;
+  // Use state to manage the value internally and prevent uncontrolled to controlled warnings
+  const [internalValue, setInternalValue] = React.useState<dayjs.Dayjs | null>(
+    value ? dayjs(value) : (defaultValue ? dayjs(defaultValue) : null)
+  );
 
-  // Handle change and convert dayjs back to string format
-  const handleDateChange = (date: any | null) => {
+  // Update internal value when props change
+  React.useEffect(() => {
+    if (value) {
+      setInternalValue(dayjs(value));
+    } else if (value === null || value === '') {
+      setInternalValue(null);
+    }
+  }, [value]);
+
+  // Handle change and convert dayjs back to string format with proper error handling
+  const handleDateChange = (date: dayjs.Dayjs | null) => {
+    setInternalValue(date);
+    
     if (onChange) {
-      onChange(date ? date.format('YYYY-MM-DD') : null);
+      try {
+        // Format as YYYY-MM-DD to ensure consistent database storage
+        const formattedDate = date ? date.format('YYYY-MM-DD') : null;
+        console.log("Calendar component - selected date:", formattedDate);
+        
+        // Extra validation to ensure date is in correct format
+        if (formattedDate && !/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) {
+          console.error("Invalid date format generated:", formattedDate);
+          return;
+        }
+        
+        onChange(formattedDate);
+      } catch (error) {
+        console.error("Error formatting date:", error);
+        // If there's an error, pass null to avoid inconsistent state
+        onChange(null);
+      }
     }
   };
+
+  // Ensure value is displayed correctly in the calendar
+  React.useEffect(() => {
+    // Log the current values for debugging
+    console.log('Calendar component values:', {
+      value,
+      defaultValue,
+      internalValue: internalValue ? internalValue.format('YYYY-MM-DD') : null
+    });
+  }, [value, defaultValue, internalValue]);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <div className={className}>
         <DateCalendar
-          defaultValue={dayjsDefaultValue}
-          value={dayjsValue}
+          value={internalValue}
           onChange={handleDateChange}
           views={views}
           openTo={openTo}
+          showDaysOutsideCurrentMonth
+          disableFuture
           sx={{
-            borderRadius: '8px',
-            '& .MuiButtonBase-root': {
-              borderRadius: '4px',
+            width: '100%',
+            height: 'auto',
+            '& .MuiDayCalendar-header': { 
+              display: 'flex' 
             },
+            '& .MuiDayCalendar-weekContainer': { 
+              display: 'flex' 
+            },
+            '& .MuiPickersDay-root': {
+              fontSize: '0.875rem',
+              margin: '1px',
+              height: '36px',
+              width: '36px',
+            },
+            // Fix for day numbers not showing
+            '& .MuiPickersDay-dayWithMargin': {
+              display: 'flex !important',
+              justifyContent: 'center !important',
+              alignItems: 'center !important',
+            },
+            // Fix for month selection
+            '& .MuiMonthCalendar-root': {
+              width: '100% !important'
+            }
           }}
         />
       </div>

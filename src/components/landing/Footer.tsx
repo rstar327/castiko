@@ -26,9 +26,9 @@ const Footer = () => {
           
           {/* Tagline Section - Centered */}
           <div className="flex flex-col items-center justify-center">
-            <h3 className="text-2xl font-semibold mb-5 text-gray-900 font-vollkorn text-center">
+            {/* <h3 className="text-2xl font-semibold mb-5 text-gray-900 font-vollkorn text-center">
               Castiko
-            </h3>
+            </h3> */}
             <p className="text-gray-600 font-catamaran text-lg max-w-[240px] text-center leading-relaxed">
               Your professional acting portfolio, simplified.
             </p>
@@ -50,11 +50,11 @@ const Footer = () => {
                   Terms & Conditions
                 </Link>
               </li>
-              <li>
+              {/* <li>
                 <Link to="/faqs" className="text-gray-600 hover:text-black transition-colors text-base font-catamaran">
                   FAQs
                 </Link>
-              </li>
+              </li> */}
             </ul>
           </div>
         </div>

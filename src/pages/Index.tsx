@@ -5,6 +5,7 @@ import HowItWorksSection from '@/components/landing/HowItWorksSection';
 import CreatorStorySection from '@/components/landing/CreatorStorySection';
 import NotificationsSection from '@/components/landing/NotificationsSection';
 import OtherWorkSection from '@/components/landing/OtherWorkSection';
+import FAQSection from '@/components/landing/FAQSection';
 import Footer from '@/components/landing/Footer';
 
 const Index = () => {
@@ -22,6 +23,7 @@ const Index = () => {
           <CreatorStorySection />
           <NotificationsSection />
           <OtherWorkSection />
+          <FAQSection />
         </main>
         <Footer />
       </div>

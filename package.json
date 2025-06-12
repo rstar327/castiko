@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:fresh": "rm -rf node_modules/.vite && vite --force",
     "build": "tsc --skipLibCheck --noEmit && vite build",
     "build:dev": "tsc --skipLibCheck --noEmit && vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "clean-start": "rm -rf node_modules/.vite && vite --force --mode development",
+    "clean-start": "rm -rf node_modules/.vite dist .vite-cache && vite --force --mode development",
     "migrate": "node scripts/run-migrations.js",
     "migrate:ts": "tsx src/integrations/supabase/migrations/run-migrations.ts",
     "migrate:additional-media": "tsx src/integrations/supabase/migrations/run-additional-media-migration.ts"

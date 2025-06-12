@@ -23,8 +23,10 @@ const HeroSection = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            Share your acting profile <br />
-            <span className="block sm:inline" style={{ color: "#780177" }}> like a pro.</span>
+            Share your acting <br />
+            <span className="block sm:inline">
+              profile <span style={{ color: "#780177" }}>like a pro.</span>
+            </span>
           </motion.h1>
         </div>
       </motion.div>

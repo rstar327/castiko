@@ -1,0 +1,49 @@
+/* MUI DateCalendar fixes - ensures days are visible */
+
+.MuiDateCalendar-root {
+  width: 100% !important;
+  max-height: none !important;
+  min-height: 290px !important;
+}
+
+.MuiDayCalendar-header {
+  display: flex !important;
+}
+
+.MuiDayCalendar-weekContainer {
+  display: flex !important;
+}
+
+.MuiPickersDay-root {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 36px !important;
+  height: 36px !important;
+  margin: 1px !important;
+}
+
+.MuiPickersCalendarHeader-root {
+  margin-top: 8px !important;
+  padding-left: 8px !important; 
+  padding-right: 8px !important;
+}
+
+.MuiPickersCalendarHeader-label {
+  font-size: 1rem !important;
+}
+
+/* Additional sizing fixes for the calendar container */
+.mui-date-popover {
+  min-width: 320px !important;
+}
+
+.mui-date-calendar-wrapper {
+  width: 100% !important;
+}
+
+/* Style selected date */
+.MuiPickersDay-root.Mui-selected {
+  background-color: #780177 !important;
+  color: white !important;
+} 

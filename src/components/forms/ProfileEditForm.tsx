@@ -302,7 +302,28 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
     
     try {
       // Make sure date_of_birth is properly formatted
-      const dateOfBirth = data.date_of_birth || '';
+      let dateOfBirth = data.date_of_birth || '';
+      
+      // Double-check the date format
+      if (!dateOfBirth && form.getValues("date_of_birth")) {
+        dateOfBirth = form.getValues("date_of_birth");
+        console.log("Retrieved date_of_birth from form values:", dateOfBirth);
+      }
+      
+      // Add extra validation for date_of_birth
+      if (!dateOfBirth) {
+        console.error("Date of birth is missing");
+        toast({
+          title: "Error",
+          description: "Date of birth is required",
+          variant: "destructive"
+        });
+        // Set focus to the date field
+        form.setFocus("date_of_birth");
+        return;
+      }
+      
+      console.log("Form submission - captured date_of_birth:", dateOfBirth);
       
       // Ensure introduction_video is properly captured
       const introductionVideo = data.introduction_video || '';
@@ -615,18 +636,46 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
+                        <PopoverContent className="w-auto p-0 mui-date-popover" align="start">
                           <Calendar
-                            value={field.value || ""}
+                            key={`date-calendar-${field.value || 'empty'}`}
+                            value={field.value || null}
                             onChange={(date) => {
                               // Format date as YYYY-MM-DD for database
-                              field.onChange(date);
+                              const formattedDate = date || '';
+                              
+                              console.log("Date selected in form:", formattedDate);
+                              
+                              if (formattedDate && !/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) {
+                                console.error("Invalid date format received from calendar:", formattedDate);
+                                return;
+                              }
+                              
+                              // Update both field value and form state
+                              field.onChange(formattedDate);
+                              
+                              // Force update using setValue to ensure the form captures the change
+                              form.setValue("date_of_birth", formattedDate, {
+                                shouldDirty: true,
+                                shouldTouch: true,
+                                shouldValidate: true
+                              });
                               
                               // Also update the date in social object for consistency
-                              form.setValue("social.date_of_birth", date || "");
+                              form.setValue("social.date_of_birth", formattedDate, {
+                                shouldDirty: true
+                              });
+                              
+                              // Log the date change for debugging
+                              console.log("Date field value after update:", form.getValues("date_of_birth"));
+                              console.log("Social date value after update:", form.getValues("social.date_of_birth"));
+                              
+                              // Force the form state to be dirty to ensure it gets saved
+                              form.trigger("date_of_birth");
                             }}
                             views={['year', 'month', 'day']}
-                            openTo="year"
+                            openTo="day"
+                            className="mui-date-calendar-wrapper"
                           />
                         </PopoverContent>
                       </Popover>

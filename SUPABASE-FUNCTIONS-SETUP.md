@@ -125,7 +125,6 @@ async function handleMultipleUpload(files) {
   }
 }
 ```
-
 ## Customization
 
 ### Edge Function Configuration
