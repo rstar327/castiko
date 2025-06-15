@@ -22,6 +22,7 @@ import { extractSkillName } from '@/services/skills.service';
 import ImdbLogo from '@/components/ui/ImdbLogo';
 import type { UserProfile } from '@/context/auth/types';
 import { sendProfileViewNotification, triggerProfileViewNotification } from '@/services/notificationService';
+import { ShareProfileDialog } from '@/components/ui/share-profile-dialog';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -101,64 +102,6 @@ function useDirectAuthCheck() {
 
   return { isLoggedIn, isLoading, sessionData };
 }
-
-// Utility function to generate a shareable profile URL
-export const generateShareableProfileUrl = (username: string | null, userId: string): string => {
-  // Base URL for the application
-  const baseUrl = window.location.origin;
-  
-  // Prefer direct username URLs for simplicity and memorability
-  if (username) {
-    return `${baseUrl}/${username}`;
-  }
-  
-  // Fall back to ID-based URL if no username is set
-  return `${baseUrl}/actor/${userId}`;
-};
-
-// Utility function to share profile via browser's share API if available
-export const shareProfile = async (name: string, username: string | null, userId: string): Promise<void> => {
-  const url = generateShareableProfileUrl(username, userId);
-  const title = `${name}'s Actor Profile on Castiko`;
-  const text = `Check out ${name}'s actor profile on Castiko!`;
-  
-  // Use Share API if available (mobile devices, newer browsers)
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title,
-        text,
-        url
-      });
-    } catch (error) {
-      console.error('Error sharing profile:', error);
-      // Fallback to clipboard if share fails
-      copyToClipboard(url);
-    }
-  } else {
-    // Fallback for browsers without share API
-    copyToClipboard(url);
-  }
-};
-
-// Helper function to copy URL to clipboard
-const copyToClipboard = (text: string): void => {
-  navigator.clipboard.writeText(text)
-    .then(() => {
-      toast({
-        title: "Link copied!",
-        description: "Share this link with anyone to show your public profile.",
-      });
-    })
-    .catch(err => {
-      console.error('Failed to copy:', err);
-      toast({
-        title: "Failed to copy link",
-        description: "Please try again or manually copy the URL.",
-        variant: "destructive",
-      });
-    });
-};
 
 // Utility function to generate a proper WhatsApp link
 const generateWhatsAppLink = (phoneNumber: string | null): string => {
@@ -481,14 +424,6 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       // If no previous page, go to the home page
       safeNavigate('/');
     }
-  };
-  
-  // Function to handle profile sharing
-  const handleShareProfile = () => {
-    if (!profile) return;
-    
-    const fullName = `${profile.first_name || ''} ${profile.last_name || ''}`.trim();
-    shareProfile(fullName, profile.username, profile.id);
   };
   
   // Fetch profile data based on URL parameter
@@ -1085,18 +1020,17 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
 
       {/* Share Profile Button - Fixed at bottom */}
       <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
-        <div className="bg-[#780177] rounded-xl shadow-lg">
-          <Button
-            onClick={handleShareProfile}
-            className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl"
-            size="lg"
-          >
-            <span className="flex items-center justify-center gap-2">
-              <Share2 className="h-4 w-4" />
-              Share Profile
-            </span>
-          </Button>
-        </div>
+        <ShareProfileDialog 
+          profile={profile} 
+          trigger={
+            <Button className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl shadow-lg" size="lg">
+              <span className="flex items-center justify-center gap-2">
+                <Share2 className="h-4 w-4" />
+                Share Profile
+              </span>
+            </Button>
+          }
+        />
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ import { getYouTubeEmbedUrl, isValidYouTubeUrl } from '@/utils/videoUtils';
 import BurgerMenu from '@/components/BurgerMenu';
 import { extractSkillName } from '@/services/skills.service';
 import ImdbLogo from '@/components/ui/ImdbLogo';
+import { ShareProfileDialog } from '@/components/ui/share-profile-dialog';
 
 // Add custom CSS for no-scrollbar class
 const noScrollbarStyle = `
@@ -176,59 +177,6 @@ export default function MyProfile() {
 
   // Initialize profile name for avatar fallback
   const initials = `${profile.first_name?.[0] || ''}${profile.last_name?.[0] || ''}`;
-
-  // Share profile functionality
-  const handleShareProfile = async () => {
-    try {
-      const profileUrl = profile.username 
-        ? `${window.location.origin}/profile/${profile.username}`
-        : `${window.location.origin}/profile/${profile.id}`;
-      
-      const shareData = {
-        title: `${profile.first_name} ${profile.last_name} - Actor Profile`,
-        text: `Check out ${profile.first_name} ${profile.last_name}'s acting profile on Castiko`,
-        url: profileUrl
-      };
-
-      // Check if Web Share API is supported (mobile devices)
-      if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
-        await navigator.share(shareData);
-        toast({
-          title: "Profile Shared",
-          description: "Profile shared successfully!",
-          variant: "default"
-        });
-      } else {
-        // Fallback: Copy to clipboard
-        await navigator.clipboard.writeText(profileUrl);
-        toast({
-          title: "Link Copied",
-          description: "Profile link copied to clipboard!",
-          variant: "default"
-        });
-      }
-    } catch (error) {
-      console.error('Error sharing profile:', error);
-      // Fallback: Try to copy to clipboard
-      try {
-        const profileUrl = profile.username 
-          ? `${window.location.origin}/profile/${profile.username}`
-          : `${window.location.origin}/profile/${profile.id}`;
-        await navigator.clipboard.writeText(profileUrl);
-        toast({
-          title: "Link Copied",
-          description: "Profile link copied to clipboard!",
-          variant: "default"
-        });
-      } catch (clipboardError) {
-        toast({
-          title: "Share Failed",
-          description: "Unable to share profile. Please try again.",
-          variant: "destructive"
-        });
-      }
-    }
-  };
 
   return (
     <ProfileLayout activeTab="view">
@@ -552,20 +500,19 @@ export default function MyProfile() {
         </div>
       </div>
 
-      {/* Share Profile Button - Fixed at bottom */}
+      {/* Share Profile Dialog - Fixed at bottom */}
       <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
-        <div className="bg-[#780177] rounded-xl shadow-lg">
-          <Button
-            onClick={handleShareProfile}
-            className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl"
-            size="lg"
-          >
-            <span className="flex items-center justify-center gap-2">
-              <Share2 className="h-4 w-4" />
-              Share Profile
-            </span>
-          </Button>
-        </div>
+        <ShareProfileDialog 
+          profile={profile} 
+          trigger={
+            <Button className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl shadow-lg" size="lg">
+              <span className="flex items-center justify-center gap-2">
+                <Share2 className="h-4 w-4" />
+                Share Profile
+              </span>
+            </Button>
+          }
+        />
       </div>
     </ProfileLayout>
   );
