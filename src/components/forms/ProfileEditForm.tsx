@@ -587,7 +587,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Basic Info Section */}
           <div className="space-y-6 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100">
-            <h3 className="text-lg font-medium text-gray-800">Basic Information</h3>
+            <h3 className="text-lg font-medium text-gray-800 text-left">Basic Information</h3>
             <Separator className="bg-gray-200" />
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -597,9 +597,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="first_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>First Name</FormLabel>
+                    <FormLabel className="text-left block">First Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="First Name" {...field} />
+                      <Input placeholder="First Name" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -612,9 +612,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="last_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Last Name</FormLabel>
+                    <FormLabel className="text-left block">Last Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Last Name" {...field} />
+                      <Input placeholder="Last Name" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -627,7 +627,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="date_of_birth"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel className="flex items-center">
+                    <FormLabel className="flex items-center text-left block">
                       Date of Birth
                       <span className="ml-2 text-xs text-gray-500">(Required)</span>
                     </FormLabel>
@@ -637,7 +637,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full pl-3 text-left font-normal justify-start",
                               !field.value && "text-muted-foreground"
                             )}
                           >
@@ -700,7 +700,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                         </PopoverContent>
                       </Popover>
                     </FormControl>
-                    <FormDescription>
+                    <FormDescription className="text-left block">
                       Select your date of birth from the calendar.
                     </FormDescription>
                     <FormMessage />
@@ -714,9 +714,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="height"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Height</FormLabel>
+                    <FormLabel className="text-left block">Height</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. 5'10&quot; or 178 cm" {...field} />
+                      <Input placeholder="e.g. 5'10&quot; or 178 cm" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -729,9 +729,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="phone_number"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone Number</FormLabel>
+                    <FormLabel className="text-left block">Phone Number</FormLabel>
                     <FormControl>
-                      <Input placeholder="Phone Number" {...field} />
+                      <Input placeholder="Phone Number" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -744,14 +744,15 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="whatsapp_link"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>WhatsApp Chat Link</FormLabel>
+                    <FormLabel className="text-left block">WhatsApp Chat Link</FormLabel>
                     <FormControl>
                       <Input 
                         placeholder="WhatsApp number for direct chat" 
+                        className="text-left"
                         {...field} 
                       />
                     </FormControl>
-                    <FormDescription>
+                    <FormDescription className="text-left block">
                       Add your WhatsApp number for direct chat links
                     </FormDescription>
                     <FormMessage />
@@ -797,7 +798,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
           
           {/* Media Section */}
           <div className="space-y-6 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100">
-            <h3 className="text-lg font-medium text-gray-800">Profile Media</h3>
+            <h3 className="text-lg font-medium text-gray-800 text-left">Profile Media</h3>
             <Separator className="bg-gray-200" />
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -805,7 +806,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               <Card>
                 <CardContent className="pt-6">
                   <div className="mb-4">
-                    <h4 className="text-sm font-medium mb-2">Profile Image</h4>
+                    <h4 className="text-sm font-medium mb-2 text-left">Profile Image</h4>
                     <ProfileImageUpload 
                       onImageUploaded={handleProfileImageUploaded}
                       currentImage={profile.profileImage}
@@ -818,7 +819,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               <Card>
                 <CardContent className="pt-6">
                   <div className="mb-4">
-                    <h4 className="text-sm font-medium mb-2">Photo Gallery (Up to 5 images)</h4>
+                    <h4 className="text-sm font-medium mb-2 text-left">Photo Gallery (Up to 5 images)</h4>
                     <GalleryUpload 
                       onImagesUploaded={handleGalleryImagesUploaded}
                       currentImages={profile.photos}
@@ -832,7 +833,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
           {/* Career Section */}
           <div className="space-y-6 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100 mt-8">
-            <h3 className="text-lg font-medium text-gray-800">Career Details</h3>
+            <h3 className="text-lg font-medium text-gray-800 text-left">Career Details</h3>
             <Separator className="bg-gray-200" />
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -842,13 +843,13 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="location"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Current Location</FormLabel>
+                    <FormLabel className="text-left block">Current Location</FormLabel>
                     <Select 
                       onValueChange={field.onChange} 
                       defaultValue={field.value?.toString() || ""}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="text-left">
                           <SelectValue placeholder="Select your location" />
                         </SelectTrigger>
                       </FormControl>
@@ -867,7 +868,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
               {/* Screen Age Range */}
               <div className="flex flex-col space-y-2">
-                <FormLabel>Screen Age Range</FormLabel>
+                <FormLabel className="text-left block">Screen Age Range</FormLabel>
                 <div className="flex items-center space-x-2">
                   <FormField
                     control={form.control}
@@ -879,6 +880,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                             type="number"
                             min={0}
                             placeholder="Min Age"
+                            className="text-left"
                             value={field.value || 0}
                             onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                           />
@@ -898,6 +900,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                             type="number"
                             min={0}
                             placeholder="Max Age"
+                            className="text-left"
                             value={field.value || 0}
                             onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                           />
@@ -916,11 +919,11 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               name="education"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Education & Training</FormLabel>
+                  <FormLabel className="text-left block">Education & Training</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Details about your education and training"
-                      className="min-h-32"
+                      className="min-h-32 text-left"
                       {...field}
                       value={field.value || ""}
                     />
@@ -936,11 +939,11 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               name="introduction"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Introduction</FormLabel>
+                  <FormLabel className="text-left block">Introduction</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Write a brief introduction about yourself"
-                      className="min-h-32"
+                      className="min-h-32 text-left"
                       {...field}
                       value={field.value || ""}
                     />
@@ -952,7 +955,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
             {/* Skills */}
             <div className="space-y-2">
-              <FormLabel>Skills</FormLabel>
+              <FormLabel className="text-left block">Skills</FormLabel>
               <FormField
                 control={form.control}
                 name="skills"
@@ -965,7 +968,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                         maxSkills={15}
                       />
                     </FormControl>
-                    <FormDescription>
+                    <FormDescription className="text-left block">
                       Select up to 15 skills from categories or search by name
                     </FormDescription>
                     <FormMessage />
@@ -976,7 +979,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
             {/* Languages */}
             <div className="space-y-2">
-              <FormLabel>Languages</FormLabel>
+              <FormLabel className="text-left block">Languages</FormLabel>
               <div className="flex flex-wrap gap-2 mb-2">
                 {watchedLanguages && watchedLanguages.map((language, index) => (
                   <div 
@@ -993,7 +996,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               </div>
               <div className="flex items-center gap-2">
                 <Select onValueChange={setSelectedLanguage} value={selectedLanguage}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full text-left">
                     <SelectValue placeholder="Select a language" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1013,7 +1016,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
           {/* Social Media & Videos */}
           <div className="space-y-6 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100 mt-8">
-            <h3 className="text-lg font-medium text-gray-800">Social Media & Videos</h3>
+            <h3 className="text-lg font-medium text-gray-800 text-left">Social Media & Videos</h3>
             <Separator className="bg-gray-200" />
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1023,9 +1026,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.instagram"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Instagram Profile URL</FormLabel>
+                    <FormLabel className="text-left block">Instagram Profile URL</FormLabel>
                     <FormControl>
-                      <Input placeholder="Instagram URL" {...field} />
+                      <Input placeholder="Instagram URL" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1037,9 +1040,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.facebook"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Facebook Profile</FormLabel>
+                    <FormLabel className="text-left block">Facebook Profile</FormLabel>
                     <FormControl>
-                      <Input placeholder="Facebook URL" {...field} />
+                      <Input placeholder="Facebook URL" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1051,9 +1054,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.imdb"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>IMDB Profile URL</FormLabel>
+                    <FormLabel className="text-left block">IMDB Profile URL</FormLabel>
                     <FormControl>
-                      <Input placeholder="IMDB URL" {...field} />
+                      <Input placeholder="IMDB URL" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1065,9 +1068,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.website"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Personal Website</FormLabel>
+                    <FormLabel className="text-left block">Personal Website</FormLabel>
                     <FormControl>
-                      <Input placeholder="Website URL" {...field} />
+                      <Input placeholder="Website URL" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1082,10 +1085,11 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="introduction_video"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Introduction Video (YouTube Link)</FormLabel>
+                    <FormLabel className="text-left block">Introduction Video (YouTube Link)</FormLabel>
                     <FormControl>
                       <Input 
                         placeholder="YouTube URL" 
+                        className="text-left"
                         {...field}
                         value={field.value || ""}
                         onChange={(e) => {
@@ -1105,7 +1109,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                         }}
                       />
                     </FormControl>
-                    <FormDescription>
+                    <FormDescription className="text-left block">
                       Add a YouTube video link that introduces yourself (paste the full YouTube URL)
                     </FormDescription>
                     <FormMessage />
@@ -1115,7 +1119,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
               {/* Additional Video Links */}
               <div className="space-y-2">
-                <FormLabel>Additional Video Links</FormLabel>
+                <FormLabel className="text-left block">Additional Video Links</FormLabel>
                 <div className="space-y-3">
                   {additionalVideos.map((video, index) => (
                     <div key={index} className="flex items-center gap-2">
@@ -1128,7 +1132,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       >
                         {video.platform}
                       </div>
-                      <span className="flex-1 truncate text-sm">{video.url}</span>
+                      <span className="flex-1 truncate text-sm text-left">{video.url}</span>
                       <Button
                         type="button"
                         variant="ghost"
@@ -1146,7 +1150,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                     onValueChange={(value: "youtube" | "instagram") => setNewVideoPlatform(value)} 
                     value={newVideoPlatform}
                   >
-                    <SelectTrigger className="w-28">
+                    <SelectTrigger className="w-28 text-left">
                       <SelectValue placeholder="Platform" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1158,7 +1162,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                     placeholder="Video URL"
                     value={newVideoUrl}
                     onChange={(e) => setNewVideoUrl(e.target.value)}
-                    className="flex-1"
+                    className="flex-1 text-left"
                   />
                   <Button type="button" size="sm" onClick={addVideo} className="bg-[#780177] hover:bg-[#780177]/90 text-white">
                     Add
@@ -1170,7 +1174,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
           {/* Privacy Settings - Last section of the form */}
           <div className="space-y-4 md:col-span-2 bg-white/50 p-6 rounded-lg shadow-sm border border-gray-100 mt-6">
-            <h3 className="text-lg font-medium text-gray-800">Privacy Settings</h3>
+            <h3 className="text-lg font-medium text-gray-800 text-left">Privacy Settings</h3>
             <Separator className="bg-gray-200" />
             
             <FormField
@@ -1178,9 +1182,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
               name="isProfilePublic"
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-base">Profile Visibility</FormLabel>
-                    <FormDescription>
+                  <div className="space-y-0.5 text-left">
+                    <FormLabel className="text-base text-left block">Profile Visibility</FormLabel>
+                    <FormDescription className="text-left block">
                       Make your profile public so anyone can find and connect with you.
                     </FormDescription>
                   </div>
