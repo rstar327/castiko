@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import * as React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,8 +22,8 @@ interface ShareProfileDialogProps {
 
 export function ShareProfileDialog({ profile, trigger, className }: ShareProfileDialogProps) {
   const { toast } = useToast();
-  const [isOpen, setIsOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
 
   // Determine if profile is public
   const isProfilePublic = profile.isProfilePublic ?? profile.is_profile_public ?? false;
