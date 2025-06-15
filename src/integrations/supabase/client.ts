@@ -132,7 +132,7 @@ export async function testSupabaseConnection(): Promise<{ success: boolean; mess
 // Declare custom RPC function types - important for TypeScript validation
 declare module '@supabase/supabase-js' {
   interface SupabaseClient {
-    rpc<T = any>(
+    rpc<T = unknown>(
       fn: string,
       params?: object,
       options?: {
