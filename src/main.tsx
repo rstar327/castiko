@@ -1,37 +1,42 @@
 import * as React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
 import './index.css';
-import './styles/date-calendar-fixes.css';
-import ErrorBoundary from './components/ui/ErrorBoundary';
-import './fixes/reactJSXFix';
-import './utils/date-picker-fix';
 
 // @ts-ignore - This is needed for compatibility
 window.React = React;
 
-// Add error handling for debugging
-window.addEventListener('error', (event) => {
-  console.error('Global error caught:', event.error);
-  console.error('Error details:', {
-    message: event.message,
-    filename: event.filename,
-    lineno: event.lineno,
-    colno: event.colno,
-    error: event.error
-  });
-});
+// Simple test component
+function TestApp() {
+  return (
+    <div style={{ 
+      padding: '20px', 
+      fontFamily: 'Arial, sans-serif',
+      backgroundColor: '#f0f0f0',
+      minHeight: '100vh'
+    }}>
+      <h1 style={{ color: '#333' }}>🎉 App is Working!</h1>
+      <p>If you can see this, React is rendering correctly.</p>
+      <p>Environment: {import.meta.env.MODE}</p>
+      <p>Supabase URL: {import.meta.env.VITE_SUPABASE_URL ? 'Set' : 'Missing'}</p>
+      <p>Supabase Key: {import.meta.env.VITE_SUPABASE_ANON_KEY ? 'Set' : 'Missing'}</p>
+      <button 
+        onClick={() => alert('Button works!')}
+        style={{
+          padding: '10px 20px',
+          backgroundColor: '#007bff',
+          color: 'white',
+          border: 'none',
+          borderRadius: '4px',
+          cursor: 'pointer'
+        }}
+      >
+        Test Button
+      </button>
+    </div>
+  );
+}
 
-window.addEventListener('unhandledrejection', (event) => {
-  console.error('Unhandled promise rejection:', event.reason);
-});
-
-console.log('🚀 Starting app initialization...');
-console.log('Environment check:', {
-  NODE_ENV: import.meta.env.MODE,
-  SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL ? 'Set' : 'Missing',
-  SUPABASE_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY ? 'Set' : 'Missing'
-});
+console.log('🚀 Starting minimal test app...');
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -45,23 +50,15 @@ try {
   const root = ReactDOM.createRoot(rootElement);
   console.log('✅ React root created');
   
-  root.render(
-    <React.StrictMode>
-      <ErrorBoundary>
-        <App />
-      </ErrorBoundary>
-    </React.StrictMode>
-  );
-  console.log('✅ App render initiated');
+  root.render(<TestApp />);
+  console.log('✅ Test app rendered');
 } catch (error) {
-  console.error('❌ Error during app initialization:', error);
-  // Fallback: render a simple error message
+  console.error('❌ Error during test app initialization:', error);
   rootElement.innerHTML = `
-    <div style="padding: 20px; font-family: Arial, sans-serif;">
-      <h1 style="color: red;">App Initialization Error</h1>
-      <p>There was an error starting the application:</p>
-      <pre style="background: #f5f5f5; padding: 10px; border-radius: 4px;">${error}</pre>
-      <p>Please check the browser console for more details.</p>
+    <div style="padding: 20px; font-family: Arial, sans-serif; background: #ffebee;">
+      <h1 style="color: #c62828;">React Error</h1>
+      <p>Error: ${error}</p>
+      <p>Check console for details.</p>
     </div>
   `;
 }
