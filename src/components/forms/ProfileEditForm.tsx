@@ -202,6 +202,43 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
   const [newVideoPlatform, setNewVideoPlatform] = useState<"youtube" | "instagram">("youtube");
   const [additionalVideos, setAdditionalVideos] = useState<Array<{ platform: "youtube" | "instagram", url: string }>>([]);
 
+  // Initialize the form FIRST before any useEffect hooks that depend on it
+  const form = useForm<z.infer<typeof profileFormSchema>>({
+    resolver: zodResolver(profileFormSchema),
+    defaultValues: {
+      id: profile.id,
+      first_name: profile.first_name || '',
+      last_name: profile.last_name || '',
+      phone_number: profile.phone_number || '',
+      height: profile.height || '',
+      location: profile.location || '',
+      screenAgeMin: profile.screenAgeMin || 0,
+      screenAgeMax: profile.screenAgeMax || 0,
+      skills: Array.isArray(profile.skills) ? profile.skills : [],
+      languages: Array.isArray(profile.languages) ? profile.languages : [],
+      education: profile.education || '',
+      introduction: profile.introduction || '',
+      date_of_birth: (profile.date_of_birth && isValidDateFormat(profile.date_of_birth)) ? profile.date_of_birth : '',
+      username: profile.username || '',
+      social: {
+        facebook: profile.social?.facebook || '',
+        instagram: profile.social?.instagram || '',
+        imdb: profile.social?.imdb || '',
+        website: profile.social?.website || '',
+        date_of_birth: (profile.date_of_birth && isValidDateFormat(profile.date_of_birth)) ? profile.date_of_birth : '',
+        introduction_video: profile.introduction_video || '',
+      },
+      whatsapp_link: profile.whatsapp_link || '',
+      isProfileComplete: profile.isProfileComplete || false,
+      isProfilePublic: profile.isProfilePublic || false,
+      photos: profile.photos || [],
+      profile_image: profile.profileImage || '',
+      profileImage: profile.profileImage || '',
+      introduction_video: profile.introduction_video || '',
+      additional_videos: Array.isArray(profile.additional_videos) ? profile.additional_videos : [],
+    }
+  });
+
   // Debug logging for date values
   useEffect(() => {
     console.log('ProfileEditForm - Profile date_of_birth:', profile.date_of_birth);
@@ -261,42 +298,6 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
     
     initializeSkills();
   }, []);
-
-  const form = useForm<z.infer<typeof profileFormSchema>>({
-    resolver: zodResolver(profileFormSchema),
-    defaultValues: {
-      id: profile.id,
-      first_name: profile.first_name || '',
-      last_name: profile.last_name || '',
-      phone_number: profile.phone_number || '',
-      height: profile.height || '',
-      location: profile.location || '',
-      screenAgeMin: profile.screenAgeMin || 0,
-      screenAgeMax: profile.screenAgeMax || 0,
-      skills: Array.isArray(profile.skills) ? profile.skills : [],
-      languages: Array.isArray(profile.languages) ? profile.languages : [],
-      education: profile.education || '',
-      introduction: profile.introduction || '',
-      date_of_birth: (profile.date_of_birth && isValidDateFormat(profile.date_of_birth)) ? profile.date_of_birth : '',
-      username: profile.username || '',
-      social: {
-        facebook: profile.social?.facebook || '',
-        instagram: profile.social?.instagram || '',
-        imdb: profile.social?.imdb || '',
-        website: profile.social?.website || '',
-        date_of_birth: (profile.date_of_birth && isValidDateFormat(profile.date_of_birth)) ? profile.date_of_birth : '',
-        introduction_video: profile.introduction_video || '',
-      },
-      whatsapp_link: profile.whatsapp_link || '',
-      isProfileComplete: profile.isProfileComplete || false,
-      isProfilePublic: profile.isProfilePublic || false,
-      photos: profile.photos || [],
-      profile_image: profile.profileImage || '',
-      profileImage: profile.profileImage || '',
-      introduction_video: profile.introduction_video || '',
-      additional_videos: Array.isArray(profile.additional_videos) ? profile.additional_videos : [],
-    }
-  });
 
   // Initialize the additional videos from the profile if available
   useEffect(() => {
