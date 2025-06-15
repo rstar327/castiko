@@ -125,7 +125,7 @@ export async function sendProfileViewNotification(
         is_anonymous: isAnonymousViewer
       });
       
-      if (!rpcError && rpcData?.success) {
+      if (!rpcError && rpcData && typeof rpcData === 'object' && 'success' in rpcData && (rpcData as any).success) {
         console.log('Successfully sent notification via RPC:', rpcData);
         return rpcData;
       }
