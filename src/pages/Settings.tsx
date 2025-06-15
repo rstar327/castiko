@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,19 +10,52 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth';
 import { supabase } from '@/integrations/supabase/client';
-import { CheckCircle, Copy } from 'lucide-react';
+import { CheckCircle, Copy, Check, X, Loader2 } from 'lucide-react';
 
 // Get the base URL from the current environment
 const baseURL = window.location.origin;
+
+// Debounce utility function
+const useDebounce = (value: string, delay: number) => {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+
+  return debouncedValue;
+};
 
 const Settings = () => {
   const { toast } = useToast();
   const { user, updateUser } = useAuth();
   const [isPublic, setIsPublic] = useState(true);
   const [username, setUsername] = useState('');
+  const [originalUsername, setOriginalUsername] = useState(''); // Track original username
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [savedProfileUrl, setSavedProfileUrl] = useState('');
+  
+  // Username availability checking states
+  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
+  const [usernameAvailability, setUsernameAvailability] = useState<{
+    isAvailable: boolean | null;
+    message: string;
+    isChecking: boolean;
+  }>({
+    isAvailable: null,
+    message: '',
+    isChecking: false
+  });
+
+  // Debounce username for availability checking
+  const debouncedUsername = useDebounce(username, 500);
   
   // Load user profile data when component mounts
   useEffect(() => {
@@ -47,6 +80,7 @@ const Settings = () => {
           setIsPublic(data.is_profile_public ?? true);
           // Set the username state
           setUsername(data.username || '');
+          setOriginalUsername(data.username || ''); // Store original username
         }
       } catch (error) {
         console.error('Error loading profile settings:', error);
@@ -55,6 +89,79 @@ const Settings = () => {
     
     fetchProfileData();
   }, [user?.id]);
+
+  // Check username availability when debounced username changes
+  useEffect(() => {
+    const checkUsernameAvailability = async () => {
+      // Don't check if username is empty, too short, or same as original
+      if (!debouncedUsername || debouncedUsername.length < 3) {
+        setUsernameAvailability({
+          isAvailable: null,
+          message: '',
+          isChecking: false
+        });
+        return;
+      }
+
+      // Don't check if it's the same as the original username
+      if (debouncedUsername === originalUsername) {
+        setUsernameAvailability({
+          isAvailable: true,
+          message: 'This is your current username',
+          isChecking: false
+        });
+        return;
+      }
+
+      setUsernameAvailability(prev => ({
+        ...prev,
+        isChecking: true
+      }));
+
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, username')
+          .eq('username', debouncedUsername)
+          .maybeSingle();
+
+        if (error) {
+          console.error('Error checking username availability:', error);
+          setUsernameAvailability({
+            isAvailable: null,
+            message: 'Error checking availability. Please try again.',
+            isChecking: false
+          });
+          return;
+        }
+
+        if (data) {
+          // Username is taken
+          setUsernameAvailability({
+            isAvailable: false,
+            message: 'This username is already taken. Please try another one.',
+            isChecking: false
+          });
+        } else {
+          // Username is available
+          setUsernameAvailability({
+            isAvailable: true,
+            message: 'Great! This username is available.',
+            isChecking: false
+          });
+        }
+      } catch (error) {
+        console.error('Error checking username availability:', error);
+        setUsernameAvailability({
+          isAvailable: null,
+          message: 'Error checking availability. Please try again.',
+          isChecking: false
+        });
+      }
+    };
+
+    checkUsernameAvailability();
+  }, [debouncedUsername, originalUsername]);
   
   const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Only allow alphanumeric characters and underscores
@@ -71,34 +178,20 @@ const Settings = () => {
       });
       return;
     }
+
+    // Check if username is available before saving
+    if (username && username !== originalUsername && !usernameAvailability.isAvailable) {
+      toast({
+        title: "Username Unavailable",
+        description: "Please choose an available username before saving.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     setIsSubmitting(true);
     
     try {
-      // Check if username already exists (if changed)
-      if (username) {
-        const { data: existingUser, error: checkError } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('username', username)
-          .neq('id', user.id)
-          .maybeSingle();
-        
-        if (checkError) {
-          throw new Error('Error checking username availability');
-        }
-        
-        if (existingUser) {
-          toast({
-            title: "Username Unavailable",
-            description: "This username is already taken. Please choose another one.",
-            variant: "destructive"
-          });
-          setIsSubmitting(false);
-          return;
-        }
-      }
-      
       // Update profile in the profiles table
       const { error } = await supabase
         .from('profiles')
@@ -120,6 +213,9 @@ const Settings = () => {
           username
         }
       });
+
+      // Update original username after successful save
+      setOriginalUsername(username);
       
       // Generate shareable URL for user feedback
       const profileUrl = username ? `${baseURL}/${username}` : '';
@@ -174,6 +270,7 @@ const Settings = () => {
   };
   
   const isValidUsername = username.length >= 3 || username.length === 0;
+  const canSave = isValidUsername && (username === originalUsername || usernameAvailability.isAvailable === true);
   
   return (
     <DashboardLayout title="Settings">
@@ -247,31 +344,80 @@ const Settings = () => {
                   <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm whitespace-nowrap">
                     {baseURL}/
                   </span>
-                  <Input 
-                    id="username" 
-                    className={`rounded-l-none flex-1 min-w-0 ${!isValidUsername ? 'border-red-500' : ''}`}
-                    placeholder="yourname" 
-                    value={username}
-                    onChange={handleUsernameChange}
-                  />
+                  <div className="relative flex-1">
+                    <Input 
+                      id="username" 
+                      className={`rounded-l-none flex-1 min-w-0 pr-10 ${
+                        !isValidUsername 
+                          ? 'border-red-500' 
+                          : usernameAvailability.isAvailable === false 
+                            ? 'border-red-500' 
+                            : usernameAvailability.isAvailable === true 
+                              ? 'border-green-500' 
+                              : ''
+                      }`}
+                      placeholder="yourname" 
+                      value={username}
+                      onChange={handleUsernameChange}
+                    />
+                    {/* Status Icon */}
+                    <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                      {username && username.length >= 3 && (
+                        <>
+                          {usernameAvailability.isChecking ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                          ) : usernameAvailability.isAvailable === true ? (
+                            <Check className="h-4 w-4 text-green-500" />
+                          ) : usernameAvailability.isAvailable === false ? (
+                            <X className="h-4 w-4 text-red-500" />
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                {!isValidUsername && (
-                  <p className="text-red-500 text-sm mt-1">
+                
+                {/* Username validation and availability messages */}
+                {!isValidUsername && username.length > 0 && (
+                  <p className="text-red-500 text-sm mt-1 flex items-center">
+                    <X className="h-3 w-3 mr-1" />
                     Username must be at least 3 characters long
                   </p>
                 )}
-                {username && isValidUsername && (
+                
+                {username && isValidUsername && usernameAvailability.message && (
+                  <p className={`text-sm mt-1 flex items-center ${
+                    usernameAvailability.isAvailable === true 
+                      ? 'text-green-600' 
+                      : usernameAvailability.isAvailable === false 
+                        ? 'text-red-500' 
+                        : 'text-gray-500'
+                  }`}>
+                    {usernameAvailability.isChecking ? (
+                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    ) : usernameAvailability.isAvailable === true ? (
+                      <Check className="h-3 w-3 mr-1" />
+                    ) : usernameAvailability.isAvailable === false ? (
+                      <X className="h-3 w-3 mr-1" />
+                    ) : null}
+                    {usernameAvailability.message}
+                  </p>
+                )}
+                
+                {username && isValidUsername && usernameAvailability.isAvailable === true && (
                   <div className="text-green-600 text-sm mt-1 break-all">
                     <span className="block sm:inline">Your profile will be accessible at: </span>
                     <span className="font-mono">{baseURL}/{username}</span>
                   </div>
                 )}
-                {username && isValidUsername && isPublic && (
+                
+                {username && isValidUsername && isPublic && usernameAvailability.isAvailable === true && (
                   <p className="text-sm text-gray-500 mt-2">
                     Anyone can view your profile at this URL without needing to log in
                   </p>
                 )}
-                {!isPublic && username && (
+                
+                {!isPublic && username && usernameAvailability.isAvailable === true && (
                   <p className="text-amber-600 text-sm mt-2">
                     Note: Your profile is currently set to private. Enable "Profile Visibility" above to make it publicly accessible.
                   </p>
@@ -283,7 +429,7 @@ const Settings = () => {
           <Button 
             onClick={handleSaveSettings} 
             className="mt-6"
-            disabled={isSubmitting || !isValidUsername}
+            disabled={isSubmitting || !canSave}
           >
             {isSubmitting ? 'Saving...' : 'Save Settings'}
           </Button>
