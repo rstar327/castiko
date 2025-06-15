@@ -43,8 +43,8 @@ export function createWhatsAppGreeting(firstName?: string, lastName?: string): s
   const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
   
   if (fullName) {
-    return `Hello ${fullName}! I saw your profile on Actor Spotlight and would like to connect.`;
+    return `Hello ${fullName}! I saw your profile on Castiko and would like to connect.`;
   }
   
-  return `Hello! I saw your profile on Actor Spotlight and would like to connect.`;
+  return `Hello! I saw your profile on Castiko and would like to connect.`;
 } 
