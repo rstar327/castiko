@@ -51,6 +51,10 @@ export function ProfileEditPage() {
           } : null
         } as unknown as DbProfile;
 
+        console.log('Fetched profile data:', data);
+        console.log('Date of birth from database:', (data as Record<string, unknown>).date_of_birth);
+        console.log('Transformed profile data:', profileData);
+
         return dbToProfile(profileData);
       } catch (err) {
         console.error('Error fetching profile:', err);
@@ -81,6 +85,7 @@ export function ProfileEditPage() {
       queryClient.setQueryData(['profile', user.id], updatedProfile);
 
       console.log('Updating profile with data:', data);
+      console.log('Date of birth being saved:', data.date_of_birth);
       
       // Prepare the social data as a JSON object
       const socialData = {
@@ -96,6 +101,7 @@ export function ProfileEditPage() {
         .update({
           first_name: data.first_name,
           last_name: data.last_name,
+          date_of_birth: data.date_of_birth || null,
           phone_number: data.phone_number || null,
           height: data.height?.toString() || null,
           location: data.location || null,

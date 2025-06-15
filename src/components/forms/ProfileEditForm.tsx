@@ -208,6 +208,43 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
     console.log('ProfileEditForm - Is valid date format:', profile.date_of_birth ? isValidDateFormat(profile.date_of_birth) : 'No date provided');
   }, [profile.date_of_birth]);
 
+  // Reset form when profile data changes (e.g., after successful save)
+  useEffect(() => {
+    console.log('ProfileEditForm - Resetting form with updated profile data');
+    form.reset({
+      id: profile.id,
+      first_name: profile.first_name || '',
+      last_name: profile.last_name || '',
+      phone_number: profile.phone_number || '',
+      height: profile.height || '',
+      location: profile.location || '',
+      screenAgeMin: profile.screenAgeMin || 0,
+      screenAgeMax: profile.screenAgeMax || 0,
+      skills: Array.isArray(profile.skills) ? profile.skills : [],
+      languages: Array.isArray(profile.languages) ? profile.languages : [],
+      education: profile.education || '',
+      introduction: profile.introduction || '',
+      date_of_birth: (profile.date_of_birth && isValidDateFormat(profile.date_of_birth)) ? profile.date_of_birth : '',
+      username: profile.username || '',
+      social: {
+        facebook: profile.social?.facebook || '',
+        instagram: profile.social?.instagram || '',
+        imdb: profile.social?.imdb || '',
+        website: profile.social?.website || '',
+        date_of_birth: (profile.date_of_birth && isValidDateFormat(profile.date_of_birth)) ? profile.date_of_birth : '',
+        introduction_video: profile.introduction_video || '',
+      },
+      whatsapp_link: profile.whatsapp_link || '',
+      isProfileComplete: profile.isProfileComplete || false,
+      isProfilePublic: profile.isProfilePublic || false,
+      photos: profile.photos || [],
+      profile_image: profile.profileImage || '',
+      profileImage: profile.profileImage || '',
+      introduction_video: profile.introduction_video || '',
+      additional_videos: Array.isArray(profile.additional_videos) ? profile.additional_videos : [],
+    });
+  }, [profile, form]);
+
   // Initialize skills database on component mount
   useEffect(() => {
     const initializeSkills = async () => {
@@ -413,6 +450,17 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
       
       try {
         await onSubmit(formData);
+        
+        // After successful submission, show success message
+        toast({
+          title: "Success",
+          description: "Profile updated successfully!",
+          variant: "default"
+        });
+        
+        // Log successful submission for debugging
+        console.log("Profile successfully updated with date_of_birth:", dateOfBirth);
+        
       } catch (submitError) {
         console.error("Error in form submission:", submitError);
         throw submitError; // Re-throw to be caught by the outer try/catch
