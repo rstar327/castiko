@@ -21,15 +21,29 @@ export function Calendar({
   views = ['year', 'month', 'day'],
   openTo = 'day',
 }: DateCalendarProps) {
+  // Helper function to safely parse date
+  const safeParseDayjs = (dateValue: string | null): dayjs.Dayjs | null => {
+    if (!dateValue || typeof dateValue !== 'string') return null;
+    
+    try {
+      const parsed = dayjs(dateValue);
+      return parsed.isValid() ? parsed : null;
+    } catch (error) {
+      console.error('Error parsing date:', dateValue, error);
+      return null;
+    }
+  };
+
   // Use state to manage the value internally and prevent uncontrolled to controlled warnings
   const [internalValue, setInternalValue] = React.useState<dayjs.Dayjs | null>(
-    value ? dayjs(value) : (defaultValue ? dayjs(defaultValue) : null)
+    safeParseDayjs(value) || safeParseDayjs(defaultValue)
   );
 
   // Update internal value when props change
   React.useEffect(() => {
     if (value) {
-      setInternalValue(dayjs(value));
+      const parsedValue = safeParseDayjs(value);
+      setInternalValue(parsedValue);
     } else if (value === null || value === '') {
       setInternalValue(null);
     }
@@ -42,12 +56,13 @@ export function Calendar({
     if (onChange) {
       try {
         // Format as YYYY-MM-DD to ensure consistent database storage
-        const formattedDate = date ? date.format('YYYY-MM-DD') : null;
+        const formattedDate = date && date.isValid() ? date.format('YYYY-MM-DD') : null;
         console.log("Calendar component - selected date:", formattedDate);
         
         // Extra validation to ensure date is in correct format
         if (formattedDate && !/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) {
           console.error("Invalid date format generated:", formattedDate);
+          onChange(null);
           return;
         }
         

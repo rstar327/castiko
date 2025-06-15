@@ -116,14 +116,21 @@ const FormWrapper: React.FC<ExtendedFormComponentProps> = ({ register, control, 
 
 // Initialize form validation object for date format
 const isValidDateFormat = (value: string): boolean => {
-  if (!value) return false;
+  if (!value || typeof value !== 'string') return false;
+  
   // Basic regex to check YYYY-MM-DD format
   const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
   if (!dateRegex.test(value)) return false;
 
-  // Check if it's a valid date
-  const date = new Date(value);
-  return !isNaN(date.getTime());
+  try {
+    // Check if it's a valid date
+    const date = new Date(value);
+    // Additional check to ensure the date is valid and not NaN
+    return !isNaN(date.getTime()) && date.getFullYear() > 1900 && date.getFullYear() < 2100;
+  } catch (error) {
+    console.error('Error validating date format:', error);
+    return false;
+  }
 };
 
 const profileFormSchema = z.object({
@@ -195,6 +202,12 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
   const [newVideoPlatform, setNewVideoPlatform] = useState<"youtube" | "instagram">("youtube");
   const [additionalVideos, setAdditionalVideos] = useState<Array<{ platform: "youtube" | "instagram", url: string }>>([]);
 
+  // Debug logging for date values
+  useEffect(() => {
+    console.log('ProfileEditForm - Profile date_of_birth:', profile.date_of_birth);
+    console.log('ProfileEditForm - Is valid date format:', profile.date_of_birth ? isValidDateFormat(profile.date_of_birth) : 'No date provided');
+  }, [profile.date_of_birth]);
+
   // Initialize skills database on component mount
   useEffect(() => {
     const initializeSkills = async () => {
@@ -227,14 +240,14 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
       languages: Array.isArray(profile.languages) ? profile.languages : [],
       education: profile.education || '',
       introduction: profile.introduction || '',
-      date_of_birth: profile.date_of_birth || '',
+      date_of_birth: (profile.date_of_birth && isValidDateFormat(profile.date_of_birth)) ? profile.date_of_birth : '',
       username: profile.username || '',
       social: {
         facebook: profile.social?.facebook || '',
         instagram: profile.social?.instagram || '',
         imdb: profile.social?.imdb || '',
         website: profile.social?.website || '',
-        date_of_birth: profile.date_of_birth || '',
+        date_of_birth: (profile.date_of_birth && isValidDateFormat(profile.date_of_birth)) ? profile.date_of_birth : '',
         introduction_video: profile.introduction_video || '',
       },
       whatsapp_link: profile.whatsapp_link || '',
@@ -311,11 +324,11 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
       }
       
       // Add extra validation for date_of_birth
-      if (!dateOfBirth) {
-        console.error("Date of birth is missing");
+      if (!dateOfBirth || !isValidDateFormat(dateOfBirth)) {
+        console.error("Date of birth is missing or invalid:", dateOfBirth);
         toast({
           title: "Error",
-          description: "Date of birth is required",
+          description: "Please select a valid date of birth",
           variant: "destructive"
         });
         // Set focus to the date field
@@ -628,18 +641,25 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                               !field.value && "text-muted-foreground"
                             )}
                           >
-                            {field.value ? (
-                              format(new Date(field.value), "dd MMMM yyyy")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
+                            {(() => {
+                              try {
+                                if (field.value && isValidDateFormat(field.value)) {
+                                  return format(new Date(field.value), "dd MMMM yyyy");
+                                } else {
+                                  return <span>Pick a date</span>;
+                                }
+                              } catch (error) {
+                                console.error('Error formatting date for display:', error);
+                                return <span>Pick a date</span>;
+                              }
+                            })()}
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0 mui-date-popover" align="start">
                           <Calendar
                             key={`date-calendar-${field.value || 'empty'}`}
-                            value={field.value || null}
+                            value={field.value && isValidDateFormat(field.value) ? field.value : null}
                             onChange={(date) => {
                               // Format date as YYYY-MM-DD for database
                               const formattedDate = date || '';
