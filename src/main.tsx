@@ -92,6 +92,10 @@ async function loadApp() {
     
     console.log('✅ All modules loaded successfully');
     
+    if (!rootElement) {
+      throw new Error('Root element not found');
+    }
+    
     const root = ReactDOM.createRoot(rootElement);
     
     root.render(
@@ -109,6 +113,11 @@ async function loadApp() {
     console.log('🔄 Falling back to simple app...');
     
     // Fallback to simple app
+    if (!rootElement) {
+      console.error('❌ Root element not found for fallback');
+      return;
+    }
+    
     const root = ReactDOM.createRoot(rootElement);
     root.render(<FallbackApp />);
   }
