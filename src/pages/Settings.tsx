@@ -6,9 +6,11 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth';
 import { supabase } from '@/integrations/supabase/client';
+import { CheckCircle, Copy } from 'lucide-react';
 
 // Get the base URL from the current environment
 const baseURL = window.location.origin;
@@ -19,6 +21,8 @@ const Settings = () => {
   const [isPublic, setIsPublic] = useState(true);
   const [username, setUsername] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [savedProfileUrl, setSavedProfileUrl] = useState('');
   
   // Load user profile data when component mounts
   useEffect(() => {
@@ -117,19 +121,36 @@ const Settings = () => {
         }
       });
       
-      toast({
-        title: "Settings saved",
-        description: "Your profile settings have been updated successfully."
-      });
-      
       // Generate shareable URL for user feedback
       const profileUrl = username ? `${baseURL}/${username}` : '';
       
-      if (profileUrl) {
-        toast({
-          title: "Profile URL Created",
-          description: `Your profile is now accessible at: ${profileUrl}`
-        });
+      // Show success message
+      setShowSuccessMessage(true);
+      setSavedProfileUrl(profileUrl);
+      
+      // Hide success message after 5 seconds
+      setTimeout(() => {
+        setShowSuccessMessage(false);
+      }, 5000);
+      
+      // Enhanced toast notifications
+      toast({
+        title: "✅ Settings Saved Successfully!",
+        description: username 
+          ? `Your profile settings have been updated. Your custom URL is ready!`
+          : "Your profile settings have been updated successfully.",
+        variant: "default"
+      });
+      
+      if (profileUrl && isPublic) {
+        // Additional toast for profile URL with copy functionality
+        setTimeout(() => {
+          toast({
+            title: "🔗 Profile URL Created",
+            description: `Your profile is now live at: ${profileUrl}`,
+            variant: "default"
+          });
+        }, 1000);
       }
     } catch (error) {
       console.error('Error saving settings:', error);
@@ -156,8 +177,50 @@ const Settings = () => {
   
   return (
     <DashboardLayout title="Settings">
-      <div className="space-y-8">
-        <Card className="p-6">
+      <div className="space-y-8 max-w-full overflow-hidden">
+        {/* Success Message Banner */}
+        {showSuccessMessage && (
+          <Alert className="border-green-200 bg-green-50 mx-auto max-w-full">
+            <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />
+            <AlertDescription className="text-green-800 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <strong>Settings saved successfully!</strong>
+                  {savedProfileUrl && (
+                    <div className="mt-2">
+                      <p className="text-sm">Your profile URL:</p>
+                      <div className="mt-1 p-2 bg-white rounded border border-green-200 break-all overflow-hidden">
+                        <span className="font-mono text-xs sm:text-sm text-green-700 block">
+                          {savedProfileUrl}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {savedProfileUrl && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      navigator.clipboard.writeText(savedProfileUrl);
+                      toast({
+                        title: "Copied!",
+                        description: "Profile URL copied to clipboard",
+                        variant: "default"
+                      });
+                    }}
+                    className="text-green-700 border-green-300 hover:bg-green-100 shrink-0 w-full sm:w-auto"
+                  >
+                    <Copy className="h-4 w-4 mr-1" />
+                    Copy URL
+                  </Button>
+                )}
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Card className="p-4 sm:p-6 max-w-full">
           <h2 className="text-xl font-semibold mb-6">Profile Settings</h2>
           
           <div className="space-y-4">
@@ -180,13 +243,13 @@ const Settings = () => {
             <div className="space-y-4">
               <div>
                 <Label htmlFor="username">Profile URL</Label>
-                <div className="flex mt-1">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
+                <div className="flex mt-1 w-full">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm whitespace-nowrap">
                     {baseURL}/
                   </span>
                   <Input 
                     id="username" 
-                    className={`rounded-l-none ${!isValidUsername ? 'border-red-500' : ''}`}
+                    className={`rounded-l-none flex-1 min-w-0 ${!isValidUsername ? 'border-red-500' : ''}`}
                     placeholder="yourname" 
                     value={username}
                     onChange={handleUsernameChange}
@@ -198,9 +261,10 @@ const Settings = () => {
                   </p>
                 )}
                 {username && isValidUsername && (
-                  <p className="text-green-600 text-sm mt-1">
-                    Your profile will be accessible at: {baseURL}/{username}
-                  </p>
+                  <div className="text-green-600 text-sm mt-1 break-all">
+                    <span className="block sm:inline">Your profile will be accessible at: </span>
+                    <span className="font-mono">{baseURL}/{username}</span>
+                  </div>
                 )}
                 {username && isValidUsername && isPublic && (
                   <p className="text-sm text-gray-500 mt-2">
@@ -225,7 +289,7 @@ const Settings = () => {
           </Button>
         </Card>
         
-        <Card className="p-6 border-red-200">
+        <Card className="p-4 sm:p-6 border-red-200 max-w-full">
           <h2 className="text-xl font-semibold text-red-600 mb-6">Danger Zone</h2>
           
           <p className="text-gray-600 mb-4">
