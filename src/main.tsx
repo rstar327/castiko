@@ -10,11 +10,23 @@ import './utils/date-picker-fix';
 // @ts-ignore - This is needed for compatibility
 window.React = React;
 
-const rootElement = document.getElementById('root');
-if (!rootElement) throw new Error('Root element not found');
+console.log('🚀 Main.tsx: Starting app initialization...');
+console.log('🔧 Environment check:', {
+  NODE_ENV: import.meta.env.MODE,
+  SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL ? 'Set' : 'Missing',
+  SUPABASE_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY ? 'Set' : 'Missing'
+});
 
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  console.error('❌ Root element not found!');
+  throw new Error('Root element not found');
+}
+
+console.log('✅ Root element found, creating React root...');
 const root = ReactDOM.createRoot(rootElement);
 
+console.log('🎯 Rendering app...');
 root.render(
   <React.StrictMode>
     <ErrorBoundary>
@@ -22,3 +34,5 @@ root.render(
     </ErrorBoundary>
   </React.StrictMode>
 );
+
+console.log('✅ App render initiated successfully');

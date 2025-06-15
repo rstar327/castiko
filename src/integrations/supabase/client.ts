@@ -2,15 +2,30 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
+console.log('🔧 Supabase Client: Initializing...');
+
 // Get environment variables with default placeholders for type safety
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://demo.supabase.co';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'demo-key';
+
+console.log('🔧 Supabase Client: Environment variables check:', {
+  url: supabaseUrl ? 'Set' : 'Missing',
+  key: supabaseAnonKey ? 'Set' : 'Missing',
+  isDev: import.meta.env.DEV,
+  mode: import.meta.env.MODE
+});
 
 // Check for placeholder or invalid configurations
 const isInvalidConfig = !import.meta.env.VITE_SUPABASE_URL || 
                         !import.meta.env.VITE_SUPABASE_ANON_KEY ||
                         import.meta.env.VITE_SUPABASE_URL.includes('your-project-id') ||
                         import.meta.env.VITE_SUPABASE_URL.includes('project-id');
+
+if (isInvalidConfig) {
+  console.error('❌ Supabase Client: Invalid configuration detected!');
+} else {
+  console.log('✅ Supabase Client: Configuration looks valid');
+}
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
@@ -20,10 +35,18 @@ const isInvalidConfig = !import.meta.env.VITE_SUPABASE_URL ||
 let supabaseInstance: ReturnType<typeof createClient<Database>> | null = null;
 
 export const supabase = (() => {
+  console.log('🏗️ Supabase Client: Creating client instance...');
+  
   // Return the existing instance if already created
   if (supabaseInstance) {
+    console.log('♻️ Supabase Client: Returning existing instance');
     return supabaseInstance;
   }
+  
+  console.log('🆕 Supabase Client: Creating new instance with config:', {
+    url: supabaseUrl,
+    hasKey: !!supabaseAnonKey
+  });
   
   // Create a new instance if needed
   supabaseInstance = createClient<Database>(
@@ -54,6 +77,7 @@ export const supabase = (() => {
     }
   );
   
+  console.log('✅ Supabase Client: Instance created successfully');
   return supabaseInstance;
 })();
 
