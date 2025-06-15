@@ -40,18 +40,43 @@ export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileIma
     if (!file.type.startsWith('image/')) {
       toast({
         title: 'Invalid file type',
-        description: 'Please upload a valid image file (JPG, PNG, or GIF)',
-        variant: 'destructive'
+        description: 'Please upload a valid image file (JPG, PNG, or GIF). The selected file is not an image.',
+        variant: 'destructive',
+        duration: 5000,
       });
       return;
     }
 
     // Check file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
+      const fileSizeMB = (file.size / (1024 * 1024)).toFixed(1);
       toast({
-        title: 'File too large',
-        description: 'Image size should be less than 5MB. Please resize your image or select a different one.',
-        variant: 'destructive'
+        title: 'File size exceeded',
+        description: `Your image (${fileSizeMB}MB) is too large. Please use an image smaller than 5MB or compress your image and try again.`,
+        variant: 'destructive',
+        duration: 6000,
+      });
+      return;
+    }
+
+    // Check if file is corrupted or empty
+    if (file.size === 0) {
+      toast({
+        title: 'Invalid file',
+        description: 'The selected file appears to be empty or corrupted. Please choose a different image.',
+        variant: 'destructive',
+        duration: 5000,
+      });
+      return;
+    }
+
+    // Check for very small files that might not be valid images
+    if (file.size < 1024) { // Less than 1KB
+      toast({
+        title: 'File too small',
+        description: 'The selected file is too small to be a valid image. Please choose a different image.',
+        variant: 'destructive',
+        duration: 5000,
       });
       return;
     }
@@ -85,36 +110,88 @@ export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileIma
         .getPublicUrl(filePath);
 
       if (publicUrlData.publicUrl) {
+        // Verify the URL is accessible (optional check)
+        try {
+          const response = await fetch(publicUrlData.publicUrl, { method: 'HEAD' });
+          if (!response.ok) {
+            throw new Error('Uploaded image is not accessible');
+          }
+        } catch (urlError) {
+          console.warn('Could not verify image URL accessibility:', urlError);
+          // Continue anyway as the upload succeeded
+        }
+
         onImageUploaded(publicUrlData.publicUrl);
         toast({
           title: 'Success',
           description: 'Profile image uploaded successfully',
+          duration: 3000,
         });
+      } else {
+        throw new Error('Failed to generate public URL for uploaded image');
       }
     } catch (error) {
       console.error('Error uploading image:', error);
       
       // Provide more specific error messages based on error types
+      let errorTitle = 'Upload failed';
       let errorMessage = 'Could not upload image. Please try again.';
       
       if (error instanceof Error) {
         const err = error as any;
         
-        if (err.statusCode === 413) {
-          errorMessage = 'Image is too large for the server to process. Please use a smaller image (under 5MB).';
-        } else if (err.statusCode === 415) {
-          errorMessage = 'Unsupported file type. Please use JPG, PNG, or GIF formats.';
-        } else if (err.statusCode === 403) {
-          errorMessage = 'Permission denied. Please log out and log back in.';
+        // Handle specific Supabase storage errors
+        if (err.statusCode === 413 || err.message?.includes('payload too large') || err.message?.includes('file too large')) {
+          errorTitle = 'File size exceeded';
+          errorMessage = 'Your image is too large to upload. Please use an image smaller than 5MB or compress your image and try again.';
+        } else if (err.statusCode === 415 || err.message?.includes('unsupported media type')) {
+          errorTitle = 'Unsupported file type';
+          errorMessage = 'This file type is not supported. Please use JPG, PNG, or GIF formats only.';
+        } else if (err.statusCode === 403 || err.message?.includes('permission') || err.message?.includes('unauthorized')) {
+          errorTitle = 'Permission denied';
+          errorMessage = 'You do not have permission to upload images. Please log out and log back in, then try again.';
+        } else if (err.statusCode === 429 || err.message?.includes('rate limit')) {
+          errorTitle = 'Too many requests';
+          errorMessage = 'You are uploading too frequently. Please wait a moment and try again.';
+        } else if (err.statusCode === 507 || err.message?.includes('storage') || err.message?.includes('quota')) {
+          errorTitle = 'Storage limit reached';
+          errorMessage = 'Storage limit has been reached. Please contact support for assistance.';
+        } else if (err.message?.includes('network') || err.message?.includes('connection')) {
+          errorTitle = 'Network error';
+          errorMessage = 'Network connection failed. Please check your internet connection and try again.';
+        } else if (err.message?.includes('timeout')) {
+          errorTitle = 'Upload timeout';
+          errorMessage = 'Upload took too long to complete. Please try again with a smaller image.';
         } else if (err.message) {
+          // Use the actual error message if it's descriptive
           errorMessage = err.message;
         }
+      } else {
+        // Handle non-Error objects
+        errorTitle = 'Unexpected error';
+        errorMessage = 'An unexpected error occurred during upload. Please try again or contact support if the problem persists.';
       }
       
+      // Additional check for file size based on the actual file
+      if (file && file.size > 5 * 1024 * 1024) {
+        errorTitle = 'File size exceeded';
+        errorMessage = `Your image (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds the 5MB limit. Please compress your image or choose a smaller file.`;
+      }
+      
+      // Log detailed error for debugging
+      console.error('Detailed upload error:', {
+        error,
+        fileName: file?.name,
+        fileSize: file?.size,
+        fileType: file?.type,
+        timestamp: new Date().toISOString()
+      });
+      
       toast({
-        title: 'Upload failed',
+        title: errorTitle,
         description: errorMessage,
-        variant: 'destructive'
+        variant: 'destructive',
+        duration: 6000, // Show error messages longer for better visibility
       });
       
       // Reset preview if upload fails
