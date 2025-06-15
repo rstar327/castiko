@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -111,6 +111,9 @@ export function ShareProfileDialog({ profile, trigger, className }: ShareProfile
             <Share2 className="h-5 w-5" />
             Share {profileName}
           </DialogTitle>
+          <DialogDescription>
+            Share your profile with others by copying the link or using your device's share feature.
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
