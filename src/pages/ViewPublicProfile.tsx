@@ -755,7 +755,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         )}
       </div>
       
-      <div className="max-w-4xl mx-auto px-4 py-6">
+      <div className="max-w-4xl mx-auto px-4 py-6 pb-24">
           {/* Welcome banner for non-authenticated users */}
           {!isUserAuthenticated && (
             <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6 flex items-center">
@@ -1081,6 +1081,22 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             </div>
           </div>
         </Section>
+      </div>
+
+      {/* Share Profile Button - Fixed at bottom */}
+      <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
+        <div className="bg-[#780177] rounded-xl shadow-lg">
+          <Button
+            onClick={handleShareProfile}
+            className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl"
+            size="lg"
+          >
+            <span className="flex items-center justify-center gap-2">
+              <Share2 className="h-4 w-4" />
+              Share Profile
+            </span>
+          </Button>
+        </div>
       </div>
     </div>
   );
