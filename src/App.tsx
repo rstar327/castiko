@@ -34,16 +34,12 @@ function ScrollToTop() {
 }
 
 export default function App() {
-  console.log('🏗️ App component: Starting initialization...');
-  
   // Add state to track initial loading
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   
   // Simulate some initial loading time to prevent flickering during initial render
   useEffect(() => {
-    console.log('⏱️ App component: Setting up initial loading timer...');
     const timer = setTimeout(() => {
-      console.log('✅ App component: Initial loading completed');
       setIsInitialLoading(false);
     }, 300);
     
@@ -52,7 +48,6 @@ export default function App() {
   
   // Refresh schema cache
   useEffect(() => {
-    console.log('🔄 App component: Starting schema cache refresh...');
     // Only refresh schema cache once on initial app load
     const initializeApp = async () => {
       try {
@@ -69,10 +64,7 @@ export default function App() {
     // No dependencies - this will run only once when the app is first mounted
   }, []);
   
-  console.log('🎨 App component: Rendering with isInitialLoading =', isInitialLoading);
-  
   if (isInitialLoading) {
-    console.log('⏳ App component: Showing loading spinner...');
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
@@ -80,7 +72,6 @@ export default function App() {
     );
   }
   
-  console.log('🚀 App component: Rendering main app structure...');
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
