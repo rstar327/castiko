@@ -17,6 +17,11 @@ export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileIma
   const { toast } = useToast();
   const { user } = useAuth();
 
+  // Update preview when currentImage changes
+  React.useEffect(() => {
+    setPreviewUrl(currentImage ?? null);
+  }, [currentImage]);
+
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     if (!user?.id) {
       toast({
@@ -131,64 +136,104 @@ export function ProfileImageUpload({ onImageUploaded, currentImage }: ProfileIma
   const removeImage = () => {
     setPreviewUrl(null);
     onImageUploaded('');
+    toast({
+      title: 'Image removed',
+      description: 'Profile image has been removed successfully',
+    });
   };
 
   return (
     <div className="w-full">
       {previewUrl ? (
-        <div className="relative w-48 h-48 mx-auto rounded-full overflow-hidden border-2 border-primary">
-          <img 
-            src={previewUrl} 
-            alt="Profile" 
-            className="w-full h-full object-cover"
-          />
-          <button
-            type="button"
-            onClick={removeImage}
-            className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
-            aria-label="Remove image"
-          >
-            <X className="h-4 w-4" />
-          </button>
+        <div className="space-y-4">
+          {/* Current Image Display */}
+          <div className="relative w-48 h-48 mx-auto rounded-full overflow-hidden border-2 border-primary">
+            <img 
+              src={previewUrl} 
+              alt="Profile" 
+              className="w-full h-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={removeImage}
+              className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors shadow-lg"
+              aria-label="Remove image"
+              title="Remove image"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row gap-2 justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              className="text-sm"
+              disabled={isUploading}
+              {...getRootProps()}
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              Change Image
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="text-sm text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+              onClick={removeImage}
+              disabled={isUploading}
+            >
+              <X className="h-4 w-4 mr-2" />
+              Remove Image
+            </Button>
+          </div>
+          
+          {/* Hidden file input for change image */}
+          <input {...getInputProps()} />
         </div>
       ) : (
-        <div
-          {...getRootProps()}
-          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-            isDragActive ? 'border-primary bg-primary/5' : 'border-gray-300 hover:border-primary hover:bg-gray-50'
-          }`}
-        >
-          <input {...getInputProps()} />
-          <div className="flex flex-col items-center space-y-2">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <Upload className="h-6 w-6 text-primary" />
+        <div className="space-y-4">
+          {/* Upload Area */}
+          <div
+            {...getRootProps()}
+            className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+              isDragActive ? 'border-primary bg-primary/5' : 'border-gray-300 hover:border-primary hover:bg-gray-50'
+            }`}
+          >
+            <input {...getInputProps()} />
+            <div className="flex flex-col items-center space-y-2">
+              <div className="p-3 bg-primary/10 rounded-full">
+                <Upload className="h-6 w-6 text-primary" />
+              </div>
+              <p className="text-sm font-medium">
+                {isDragActive ? 'Drop the image here' : 'Drag & drop an image or click to browse'}
+              </p>
+              <p className="text-xs text-gray-500">Supports: JPG, PNG, GIF (Max: 5MB)</p>
             </div>
-            <p className="text-sm font-medium">
-              {isDragActive ? 'Drop the image here' : 'Drag & drop an image or click to browse'}
-            </p>
-            <p className="text-xs text-gray-500">Supports: JPG, PNG, GIF (Max: 5MB)</p>
+          </div>
+
+          {/* Select Button */}
+          <div className="text-center">
+            <Button
+              type="button"
+              variant="outline"
+              className="text-sm"
+              disabled={isUploading}
+              {...getRootProps()}
+            >
+              <ImageIcon className="h-4 w-4 mr-2" />
+              Select Image
+            </Button>
           </div>
         </div>
       )}
 
-      {!previewUrl && (
-        <div className="mt-3 text-center">
-          <Button
-            type="button"
-            variant="outline"
-            className="text-sm"
-            disabled={isUploading}
-            {...getRootProps()}
-          >
-            <ImageIcon className="h-4 w-4 mr-2" />
-            Select Image
-          </Button>
-        </div>
-      )}
-
       {isUploading && (
-        <div className="mt-3 text-center text-sm text-gray-500">
-          Uploading image...
+        <div className="mt-3 text-center">
+          <div className="inline-flex items-center space-x-2 text-sm text-gray-500">
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+            <span>Uploading image...</span>
+          </div>
         </div>
       )}
     </div>
