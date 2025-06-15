@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/button';
 
 const NotificationsSection = () => {
   return (
-    <section id="features" className="py-24 bg-[#f8f7f6]">
+    <section id="features" className="py-12 bg-[#f8f7f6]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
-          <div className="grid md:grid-cols-2 gap-16 items-center p-8 md:p-12">
+          <div className="grid md:grid-cols-2 gap-8 items-center p-6 md:p-8">
             <motion.div 
               className="text-left"
               initial={{ opacity: 0, y: 20 }}
@@ -16,7 +16,7 @@ const NotificationsSection = () => {
               viewport={{ once: true }}
               transition={{ duration: 0.5 }}
             >
-              <h2 className="text-4xl font-bold mb-6 text-gray-900 font-vollkorn">Get Notified When Your Profile Gets Viewed</h2>
+              <h2 className="text-3xl font-bold mb-6 text-gray-900 font-vollkorn">Get Notified When Your Profile Gets Viewed</h2>
               <p className="text-lg text-gray-700 mb-8 font-catamaran">
                 I hate sending my profile out and not knowing if the other person even opened it. 
                 So I made a notification thing. Send your link, and if they click it, you'll know immediately.
