@@ -31,6 +31,7 @@ console.log('Environment check:', {
 // Simple working app component
 function WorkingApp() {
   const [isLoading, setIsLoading] = React.useState(true);
+  const [canTryFullApp, setCanTryFullApp] = React.useState(true);
   
   React.useEffect(() => {
     // Simulate loading
@@ -39,6 +40,45 @@ function WorkingApp() {
     }, 1000);
     return () => clearTimeout(timer);
   }, []);
+  
+  const tryFullApp = async () => {
+    setIsLoading(true);
+    try {
+      console.log('🔄 Attempting to load full application...');
+      
+      // Try to load the full app
+      const { default: App } = await import('./App');
+      const { default: ErrorBoundary } = await import('./components/ui/ErrorBoundary');
+      
+      // Import additional styles
+      await Promise.all([
+        import('./styles/date-calendar-fixes.css'),
+        import('./fixes/reactJSXFix'),
+        import('./utils/date-picker-fix')
+      ]);
+      
+      console.log('✅ Full app loaded successfully, switching...');
+      
+      // If we get here, the full app loaded successfully
+      const rootElement = document.getElementById('root');
+      if (rootElement) {
+        const root = ReactDOM.createRoot(rootElement);
+        root.render(
+          <React.StrictMode>
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
+          </React.StrictMode>
+        );
+        console.log('✅ Full app rendered successfully');
+        return;
+      }
+    } catch (error) {
+      console.error('❌ Failed to load full app:', error);
+      setCanTryFullApp(false);
+      setIsLoading(false);
+    }
+  };
   
   if (isLoading) {
     return (
@@ -55,7 +95,7 @@ function WorkingApp() {
             width: '40px',
             height: '40px',
             border: '4px solid #e3e3e3',
-            borderTop: '4px solid #007bff',
+            borderTop: '4px solid #780177',
             borderRadius: '50%',
             animation: 'spin 1s linear infinite',
             margin: '0 auto 20px'
@@ -122,55 +162,85 @@ function WorkingApp() {
             </p>
           </div>
           
-          <div style={{ 
-            backgroundColor: '#e7f3ff', 
-            border: '1px solid #b3d9ff',
-            padding: '15px', 
-            borderRadius: '4px',
-            marginBottom: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 10px', color: '#0066cc' }}>🔧 What's Next?</h3>
-            <p style={{ margin: '0' }}>
-              We're working on fixing the Radix UI component bundling issue. 
-              Once resolved, you'll have access to the full application with all features.
-            </p>
+          {canTryFullApp && (
+            <div style={{ 
+              backgroundColor: '#e7f3ff', 
+              border: '1px solid #b3d9ff',
+              padding: '15px', 
+              borderRadius: '4px',
+              marginBottom: '20px'
+            }}>
+              <h3 style={{ margin: '0 0 10px', color: '#0066cc' }}>🚀 Ready to Try Full App?</h3>
+              <p style={{ margin: '0 0 15px' }}>
+                We've optimized the Radix UI bundling. Click below to try loading the full application with all features.
+              </p>
+              <button 
+                onClick={tryFullApp}
+                style={{
+                  backgroundColor: '#28a745',
+                  color: 'white',
+                  border: 'none',
+                  padding: '12px 24px',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  fontSize: '16px',
+                  fontWeight: 'bold'
+                }}
+              >
+                🚀 Load Full Application
+              </button>
+            </div>
+          )}
+          
+          {!canTryFullApp && (
+            <div style={{ 
+              backgroundColor: '#fff3cd', 
+              border: '1px solid #ffeaa7',
+              padding: '15px', 
+              borderRadius: '4px',
+              marginBottom: '20px'
+            }}>
+              <h3 style={{ margin: '0 0 10px', color: '#856404' }}>⚠️ Component Loading Issue</h3>
+              <p style={{ margin: '0' }}>
+                There's still an issue with the Radix UI components. We're working on a fix. 
+                For now, you can use this simplified version or try reloading the page.
+              </p>
+            </div>
+          )}
+          
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <button 
+              onClick={() => window.location.reload()}
+              style={{
+                backgroundColor: '#007bff',
+                color: 'white',
+                border: 'none',
+                padding: '12px 24px',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '16px'
+              }}
+            >
+              🔄 Reload Page
+            </button>
+            
+            <button 
+              onClick={() => {
+                window.open('https://github.com/Ashishvats16/Castiko', '_blank');
+              }}
+              style={{
+                backgroundColor: '#6c757d',
+                color: 'white',
+                border: 'none',
+                padding: '12px 24px',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '16px'
+              }}
+            >
+              📱 View on GitHub
+            </button>
           </div>
-          
-          <button 
-            onClick={() => {
-              console.log('Attempting to load full app...');
-              window.location.reload();
-            }}
-            style={{
-              backgroundColor: '#007bff',
-              color: 'white',
-              border: 'none',
-              padding: '12px 24px',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '16px',
-              marginRight: '10px'
-            }}
-          >
-            🔄 Try Full App Again
-          </button>
-          
-          <button 
-            onClick={() => {
-              window.open('https://github.com/Ashishvats16/Castiko', '_blank');
-            }}
-            style={{
-              backgroundColor: '#6c757d',
-              color: 'white',
-              border: 'none',
-              padding: '12px 24px',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '16px'
-            }}
-          >
-            📱 View on GitHub
-          </button>
         </div>
         
         <footer style={{ 
@@ -193,8 +263,7 @@ if (!rootElement) {
 
 console.log('✅ Root element found');
 
-// For now, render the working app directly
-// We'll restore the dynamic loading once Radix UI is fixed
+// Render the working app with option to try full app
 const root = ReactDOM.createRoot(rootElement);
 root.render(<WorkingApp />);
 console.log('✅ Working app rendered successfully');
