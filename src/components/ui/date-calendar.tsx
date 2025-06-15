@@ -4,6 +4,9 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 
+// Define Dayjs type locally to avoid import issues
+type Dayjs = ReturnType<typeof dayjs>;
+
 interface DateCalendarProps {
   defaultValue?: string | null;
   value?: string | null;
@@ -22,7 +25,7 @@ export function Calendar({
   openTo = 'day',
 }: DateCalendarProps) {
   // Helper function to safely parse date
-  const safeParseDayjs = (dateValue: string | null): dayjs.Dayjs | null => {
+  const safeParseDayjs = (dateValue: string | null): Dayjs | null => {
     if (!dateValue || typeof dateValue !== 'string') return null;
     
     try {
@@ -35,8 +38,8 @@ export function Calendar({
   };
 
   // Use state to manage the value internally and prevent uncontrolled to controlled warnings
-  const [internalValue, setInternalValue] = React.useState<dayjs.Dayjs | null>(
-    safeParseDayjs(value) || safeParseDayjs(defaultValue)
+  const [internalValue, setInternalValue] = React.useState<Dayjs | null>(
+    safeParseDayjs(value || null) || safeParseDayjs(defaultValue || null)
   );
 
   // Update internal value when props change
@@ -50,7 +53,7 @@ export function Calendar({
   }, [value]);
 
   // Handle change and convert dayjs back to string format with proper error handling
-  const handleDateChange = (date: dayjs.Dayjs | null) => {
+  const handleDateChange = (date: Dayjs | null) => {
     setInternalValue(date);
     
     if (onChange) {

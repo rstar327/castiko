@@ -277,7 +277,7 @@ export default function ProfileEditPage() {
             .eq('id', user.id)
             .single();
             
-          const currentSocial = currentProfile?.social || {};
+          const currentSocial = (currentProfile?.social as SocialData) || {};
           
           const updatedSocial = {
             ...currentSocial,

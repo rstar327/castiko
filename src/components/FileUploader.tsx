@@ -145,7 +145,7 @@ export function FileUploader({
       }
     } catch (err) {
       console.error('Upload error:', err);
-      setError(err.message || 'Failed to upload file(s).');
+      setError((err as Error)?.message || 'Failed to upload file(s).');
       toast.error('Upload failed. Please try again.');
     } finally {
       setUploading(false);

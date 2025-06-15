@@ -90,8 +90,20 @@ export async function validateDateOfBirth(userId: string): Promise<{
       };
     }
     
-    const directDob = data?.date_of_birth || null;
-    const socialDob = data?.social?.date_of_birth || null;
+    if (!data) {
+      return {
+        status: 'error',
+        directField: null,
+        socialField: null,
+        synchronized: false,
+        message: 'No profile data found'
+      };
+    }
+    
+    // Type assertion to handle the Supabase response properly
+    const profileData = data as { date_of_birth?: string | null; social?: any };
+    const directDob = profileData.date_of_birth || null;
+    const socialDob = profileData.social?.date_of_birth || null;
     const isSynchronized = directDob === socialDob;
     
     return {
