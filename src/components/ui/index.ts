@@ -1,2 +1,1 @@
-// Add the new calendar component export
-export { default as Calendar } from "./date-calendar"; 
+// This file can be used for component exports if needed in the future 
