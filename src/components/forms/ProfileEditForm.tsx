@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect } from "react";
-import { Calendar } from "@/components/ui/date-calendar";
+import { DateCalendarComponent } from "@/components/ui/date-calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { CalendarIcon, Plus, X, Upload } from "lucide-react";
@@ -680,9 +680,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                       Date of Birth
                       <span className="ml-2 text-xs text-gray-500">(Required)</span>
                     </FormLabel>
-                    <FormControl>
-                      <Popover>
-                        <PopoverTrigger asChild>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
                           <Button
                             variant="outline"
                             className={cn(
@@ -704,51 +704,51 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                             })()}
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0 mui-date-popover" align="start">
-                          <Calendar
-                            key={`date-calendar-${field.value || 'empty'}`}
-                            value={field.value && isValidDateFormat(field.value) ? field.value : null}
-                            onChange={(date) => {
-                              // Format date as YYYY-MM-DD for database
-                              const formattedDate = date || '';
-                              
-                              console.log("Date selected in form:", formattedDate);
-                              
-                              if (formattedDate && !/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) {
-                                console.error("Invalid date format received from calendar:", formattedDate);
-                                return;
-                              }
-                              
-                              // Update both field value and form state
-                              field.onChange(formattedDate);
-                              
-                              // Force update using setValue to ensure the form captures the change
-                              form.setValue("date_of_birth", formattedDate, {
-                                shouldDirty: true,
-                                shouldTouch: true,
-                                shouldValidate: true
-                              });
-                              
-                              // Also update the date in social object for consistency
-                              form.setValue("social.date_of_birth", formattedDate, {
-                                shouldDirty: true
-                              });
-                              
-                              // Log the date change for debugging
-                              console.log("Date field value after update:", form.getValues("date_of_birth"));
-                              console.log("Social date value after update:", form.getValues("social.date_of_birth"));
-                              
-                              // Force the form state to be dirty to ensure it gets saved
-                              form.trigger("date_of_birth");
-                            }}
-                            views={['year', 'month', 'day']}
-                            openTo="day"
-                            className="mui-date-calendar-wrapper"
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </FormControl>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <DateCalendarComponent
+                          key={`date-calendar-${field.value || 'empty'}`}
+                          value={field.value && isValidDateFormat(field.value) ? field.value : null}
+                          onChange={(date) => {
+                            // Format date as YYYY-MM-DD for database
+                            const formattedDate = date || '';
+                            
+                            console.log("Date selected in form:", formattedDate);
+                            
+                            if (formattedDate && !/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) {
+                              console.error("Invalid date format received from calendar:", formattedDate);
+                              return;
+                            }
+                            
+                            // Update both field value and form state
+                            field.onChange(formattedDate);
+                            
+                            // Force update using setValue to ensure the form captures the change
+                            form.setValue("date_of_birth", formattedDate, {
+                              shouldDirty: true,
+                              shouldTouch: true,
+                              shouldValidate: true
+                            });
+                            
+                            // Also update the date in social object for consistency
+                            form.setValue("social.date_of_birth", formattedDate, {
+                              shouldDirty: true
+                            });
+                            
+                            // Log the date change for debugging
+                            console.log("Date field value after update:", form.getValues("date_of_birth"));
+                            console.log("Social date value after update:", form.getValues("social.date_of_birth"));
+                            
+                            // Force the form state to be dirty to ensure it gets saved
+                            form.trigger("date_of_birth");
+                          }}
+                          views={['year', 'month', 'day']}
+                          openTo="day"
+                          className="mui-date-calendar-wrapper"
+                        />
+                      </PopoverContent>
+                    </Popover>
                     <FormDescription className="text-left block">
                       Select your date of birth from the calendar.
                     </FormDescription>

@@ -16,7 +16,7 @@ interface DateCalendarProps {
   openTo?: 'year' | 'month' | 'day';
 }
 
-export function Calendar({
+export function DateCalendarComponent({
   defaultValue,
   value,
   onChange,
@@ -130,6 +130,6 @@ export function Calendar({
   );
 }
 
-Calendar.displayName = "Calendar";
+DateCalendarComponent.displayName = "DateCalendarComponent";
 
-export default Calendar; 
+export default DateCalendarComponent; 
