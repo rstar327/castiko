@@ -34,18 +34,16 @@ function ScrollToTop() {
 }
 
 export default function App() {
-  console.log('🏗️ App component: Starting...');
+  console.log('🏗️ App component: Starting initialization...');
   
   // Add state to track initial loading
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   
-  console.log('🏗️ App component: State initialized');
-  
   // Simulate some initial loading time to prevent flickering during initial render
   useEffect(() => {
-    console.log('⏱️ App component: Setting up loading timer...');
+    console.log('⏱️ App component: Setting up initial loading timer...');
     const timer = setTimeout(() => {
-      console.log('✅ App component: Loading completed');
+      console.log('✅ App component: Initial loading completed');
       setIsInitialLoading(false);
     }, 300);
     
@@ -54,7 +52,7 @@ export default function App() {
   
   // Refresh schema cache
   useEffect(() => {
-    console.log('🔄 App component: Starting schema refresh...');
+    console.log('🔄 App component: Starting schema cache refresh...');
     // Only refresh schema cache once on initial app load
     const initializeApp = async () => {
       try {
@@ -71,10 +69,10 @@ export default function App() {
     // No dependencies - this will run only once when the app is first mounted
   }, []);
   
-  console.log('🎨 App component: About to render, isInitialLoading =', isInitialLoading);
+  console.log('🎨 App component: Rendering with isInitialLoading =', isInitialLoading);
   
   if (isInitialLoading) {
-    console.log('⏳ App component: Showing loading spinner');
+    console.log('⏳ App component: Showing loading spinner...');
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
@@ -82,45 +80,32 @@ export default function App() {
     );
   }
   
-  console.log('🚀 App component: Rendering main app');
-  
-  try {
-    return (
-      <ErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <Router>
-            <AuthProvider>
-              <ScrollToTop />
-              <div className="min-h-screen bg-background">
-                <AppRoutes />
-                <Toaster
-                  position="top-right"
-                  toastOptions={{
-                    duration: 5000,
-                    style: {
-                      background: '#363636',
-                      color: '#fff',
-                      fontSize: '14px',
-                      padding: '16px',
-                      maxWidth: '420px',
-                    },
-                  }}
-                />
-              </div>
-            </AuthProvider>
-          </Router>
-        </QueryClientProvider>
-      </ErrorBoundary>
-    );
-  } catch (error) {
-    console.error('❌ Error in App component render:', error);
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center p-8">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Application Error</h1>
-          <p className="text-gray-600">Something went wrong. Please check the console for details.</p>
-        </div>
-      </div>
-    );
-  }
+  console.log('🚀 App component: Rendering main app structure...');
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <Router>
+          <AuthProvider>
+            <ScrollToTop />
+            <div className="min-h-screen bg-background">
+              <AppRoutes />
+              <Toaster
+                position="top-right"
+                toastOptions={{
+                  duration: 5000,
+                  style: {
+                    background: '#363636',
+                    color: '#fff',
+                    fontSize: '14px',
+                    padding: '16px',
+                    maxWidth: '420px',
+                  },
+                }}
+              />
+            </div>
+          </AuthProvider>
+        </Router>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
 }

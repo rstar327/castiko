@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => ({
     sourcemap: mode === 'development',
     minify: mode === 'development' ? false : 'esbuild',
     target: 'es2015',
-    chunkSizeWarningLimit: 1000,
+    chunkSizeWarningLimit: 800,
     ssr: false,
     emptyOutDir: true,
     commonjsOptions: {
@@ -47,29 +47,34 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks: {
           'react-core': ['react', 'react-dom', 'react-router-dom', 'react/jsx-runtime'],
-          'radix-core': [
+          'radix': [
             '@radix-ui/react-dialog',
+            '@radix-ui/react-switch',
             '@radix-ui/react-popover',
-            '@radix-ui/react-select',
-            '@radix-ui/react-dropdown-menu'
+            '@radix-ui/react-slot',
+            '@radix-ui/react-label'
           ],
           'radix-extra': [
-            '@radix-ui/react-toast',
-            '@radix-ui/react-tooltip',
             '@radix-ui/react-accordion',
-            '@radix-ui/react-tabs'
+            '@radix-ui/react-alert-dialog',
+            '@radix-ui/react-avatar',
+            '@radix-ui/react-checkbox',
+            '@radix-ui/react-context-menu',
+            '@radix-ui/react-dropdown-menu',
+            '@radix-ui/react-tabs',
+            '@radix-ui/react-select'
           ],
           'radix-common': [
-            '@radix-ui/react-slot',
-            '@radix-ui/react-label',
-            '@radix-ui/react-separator',
-            '@radix-ui/react-avatar'
+            '@radix-ui/react-primitive',
+            '@radix-ui/react-use-controllable-state',
+            '@radix-ui/react-collection',
+            '@radix-ui/react-compose-refs',
+            '@radix-ui/react-context'
           ],
           'mui-pickers': [
-            '@mui/material',
             '@mui/x-date-pickers',
-            '@emotion/react',
-            '@emotion/styled'
+            '@mui/x-date-pickers/DatePicker',
+            '@mui/x-date-pickers/DateCalendar'
           ],
           'ui-libs': ['framer-motion', 'lucide-react', 'sonner', 'next-themes'],
           'form-libs': ['react-hook-form', '@hookform/resolvers', 'zod'],

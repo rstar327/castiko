@@ -5,12 +5,12 @@ import { Card, CardContent } from '@/components/ui/card';
 
 const CreatorStorySection = () => {
   return (
-    <section className="py-12 bg-white">
+    <section className="py-20 bg-white">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <Card className="overflow-hidden border-0 shadow-lg">
           <CardContent className="p-0">
             <div className="grid md:grid-cols-2">
-              <div className="p-6 md:p-8 flex flex-col justify-center">
+              <div className="p-8 md:p-12 flex flex-col justify-center">
                 <h2 className="text-2xl font-bold mb-4 text-gray-900">It's free.</h2>
                 <p className="text-gray-600 mb-6">
                   Shiv here. I just made this tool for myself, and thought I'll share it with you too. 

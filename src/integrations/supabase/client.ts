@@ -2,15 +2,30 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
+console.log('🔧 Supabase Client: Initializing...');
+
 // Get environment variables with default placeholders for type safety
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://demo.supabase.co';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'demo-key';
+
+console.log('🔧 Supabase Client: Environment variables check:', {
+  url: supabaseUrl ? 'Set' : 'Missing',
+  key: supabaseAnonKey ? 'Set' : 'Missing',
+  isDev: import.meta.env.DEV,
+  mode: import.meta.env.MODE
+});
 
 // Check for placeholder or invalid configurations
 const isInvalidConfig = !import.meta.env.VITE_SUPABASE_URL || 
                         !import.meta.env.VITE_SUPABASE_ANON_KEY ||
                         import.meta.env.VITE_SUPABASE_URL.includes('your-project-id') ||
                         import.meta.env.VITE_SUPABASE_URL.includes('project-id');
+
+if (isInvalidConfig) {
+  console.error('❌ Supabase Client: Invalid configuration detected!');
+} else {
+  console.log('✅ Supabase Client: Configuration looks valid');
+}
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
@@ -20,10 +35,18 @@ const isInvalidConfig = !import.meta.env.VITE_SUPABASE_URL ||
 let supabaseInstance: ReturnType<typeof createClient<Database>> | null = null;
 
 export const supabase = (() => {
+  console.log('🏗️ Supabase Client: Creating client instance...');
+  
   // Return the existing instance if already created
   if (supabaseInstance) {
+    console.log('♻️ Supabase Client: Returning existing instance');
     return supabaseInstance;
   }
+  
+  console.log('🆕 Supabase Client: Creating new instance with config:', {
+    url: supabaseUrl,
+    hasKey: !!supabaseAnonKey
+  });
   
   // Create a new instance if needed
   supabaseInstance = createClient<Database>(
@@ -54,6 +77,7 @@ export const supabase = (() => {
     }
   );
   
+  console.log('✅ Supabase Client: Instance created successfully');
   return supabaseInstance;
 })();
 
@@ -88,6 +112,9 @@ export const refreshSchemaCache = async (forceRefresh = false) => {
       
       // Store the current timestamp
       localStorage.setItem(SCHEMA_REFRESH_KEY, now.toString());
+      console.log('Schema cache refreshed');
+    } else {
+      console.log('Schema cache is still valid, no refresh needed');
     }
   } catch (err) {
     console.warn('Failed to refresh schema cache:', err);
@@ -103,6 +130,8 @@ if (import.meta.env.DEV) {
     );
   } else if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
     console.warn('⚠️ Running in demo mode. Please configure Supabase environment variables in .env file.');
+  } else {
+    console.log('✅ Supabase configuration loaded successfully.');
   }
 }
 
@@ -132,7 +161,7 @@ export async function testSupabaseConnection(): Promise<{ success: boolean; mess
 // Declare custom RPC function types - important for TypeScript validation
 declare module '@supabase/supabase-js' {
   interface SupabaseClient {
-    rpc<T = unknown>(
+    rpc<T = any>(
       fn: string,
       params?: object,
       options?: {
