@@ -52,9 +52,7 @@ export default defineConfig(({ mode }) => ({
             '@radix-ui/react-switch',
             '@radix-ui/react-popover',
             '@radix-ui/react-slot',
-            '@radix-ui/react-label'
-          ],
-          'radix-extra': [
+            '@radix-ui/react-label',
             '@radix-ui/react-accordion',
             '@radix-ui/react-alert-dialog',
             '@radix-ui/react-avatar',
@@ -63,13 +61,6 @@ export default defineConfig(({ mode }) => ({
             '@radix-ui/react-dropdown-menu',
             '@radix-ui/react-tabs',
             '@radix-ui/react-select'
-          ],
-          'radix-common': [
-            '@radix-ui/react-primitive',
-            '@radix-ui/react-use-controllable-state',
-            '@radix-ui/react-collection',
-            '@radix-ui/react-compose-refs',
-            '@radix-ui/react-context'
           ],
           'mui-pickers': [
             '@mui/x-date-pickers',
