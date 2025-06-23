@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification System Test</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .log { background: #f5f5f5; padding: 10px; margin: 10px 0; border-radius: 5px; font-family: monospace; white-space: pre-wrap; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        button { padding: 10px 20px; margin: 5px; background: #007cba; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #005c8a; }
+    </style>
+</head>
+<body>
+    <h1>🔔 Notification System Test</h1>
+    <p>This page tests the notification system functionality step by step.</p>
+    
+    <div>
+        <button onclick="testConnection()">1. Test Supabase Connection</button>
+        <button onclick="testTableAccess()">2. Test Table Access</button>
+        <button onclick="testInsertNotification()">3. Test Insert Notification</button>
+        <button onclick="testRealtimeSubscription()">4. Test Realtime</button>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+    
+    <div id="log" class="log"></div>
+
+    <script>
+        // Initialize Supabase client
+        const supabaseUrl = 'https://byxyyaxpdtsaklfwmszk.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5eHl5YXhwZHRzYWtsZndtc3prIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDE4OTcyOTgsImV4cCI6MjA1NzQ3MzI5OH0.H-kt8lwF6dTvu0hsTkGT1ADN6krKfnAfAy5uuiVH0xg';
+        const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            logDiv.innerHTML += `<span class="${className}">[${timestamp}] ${message}</span>\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        async function testConnection() {
+            log('🔍 Testing Supabase connection...');
+            try {
+                const { data, error } = await supabase.auth.getUser();
+                if (error) {
+                    log(`❌ Auth error: ${error.message}`, 'error');
+                } else {
+                    log(`✅ Connection successful. User: ${data.user?.id || 'Anonymous'}`, 'success');
+                }
+            } catch (e) {
+                log(`❌ Connection failed: ${e.message}`, 'error');
+            }
+        }
+
+        async function testTableAccess() {
+            log('🔍 Testing notifications table access...');
+            try {
+                const { data, error, count } = await supabase
+                    .from('notifications')
+                    .select('*', { count: 'exact', head: true });
+                
+                if (error) {
+                    log(`❌ Table access error: ${error.message}`, 'error');
+                    log(`Error details: ${JSON.stringify(error, null, 2)}`, 'error');
+                } else {
+                    log(`✅ Table accessible. Row count: ${count}`, 'success');
+                }
+            } catch (e) {
+                log(`❌ Table access exception: ${e.message}`, 'error');
+            }
+        }
+
+        async function testInsertNotification() {
+            log('🔍 Testing notification insertion...');
+            try {
+                // First get current user
+                const { data: authData } = await supabase.auth.getUser();
+                
+                if (!authData.user) {
+                    log('ℹ️ No authenticated user. Testing with anonymous insertion...', 'info');
+                    
+                    // Test anonymous insertion - this should work if RLS policies are correct
+                    const { data, error } = await supabase
+                        .from('notifications')
+                        .insert({
+                            user_id: '00000000-0000-0000-0000-000000000000', // Dummy UUID for test
+                            title: 'Test Notification',
+                            message: 'This is a test notification from anonymous user',
+                            type: 'info'
+                        })
+                        .select()
+                        .single();
+                    
+                    if (error) {
+                        log(`❌ Anonymous insertion failed: ${error.message}`, 'error');
+                        log(`Error details: ${JSON.stringify(error, null, 2)}`, 'error');
+                    } else {
+                        log(`✅ Anonymous insertion successful: ${JSON.stringify(data, null, 2)}`, 'success');
+                    }
+                } else {
+                    // Test authenticated insertion
+                    const { data, error } = await supabase
+                        .from('notifications')
+                        .insert({
+                            user_id: authData.user.id,
+                            title: 'Test Notification',
+                            message: 'This is a test notification from authenticated user',
+                            type: 'info'
+                        })
+                        .select()
+                        .single();
+                    
+                    if (error) {
+                        log(`❌ Authenticated insertion failed: ${error.message}`, 'error');
+                        log(`Error details: ${JSON.stringify(error, null, 2)}`, 'error');
+                    } else {
+                        log(`✅ Authenticated insertion successful: ${JSON.stringify(data, null, 2)}`, 'success');
+                    }
+                }
+            } catch (e) {
+                log(`❌ Insertion exception: ${e.message}`, 'error');
+            }
+        }
+
+        let realtimeChannel;
+        async function testRealtimeSubscription() {
+            log('🔍 Testing realtime subscription...');
+            try {
+                // First get current user
+                const { data: authData } = await supabase.auth.getUser();
+                const userId = authData.user?.id;
+                
+                if (!userId) {
+                    log('⚠️ No authenticated user for realtime test', 'error');
+                    return;
+                }
+
+                // Clean up existing subscription
+                if (realtimeChannel) {
+                    realtimeChannel.unsubscribe();
+                }
+
+                // Create new subscription
+                realtimeChannel = supabase
+                    .channel(`test-notifications:${userId}`)
+                    .on('postgres_changes', {
+                        event: 'INSERT',
+                        schema: 'public',
+                        table: 'notifications',
+                        filter: `user_id=eq.${userId}`
+                    }, (payload) => {
+                        log(`🔔 Realtime notification received: ${JSON.stringify(payload.new, null, 2)}`, 'success');
+                    })
+                    .subscribe((status) => {
+                        log(`📡 Realtime subscription status: ${status}`, status === 'SUBSCRIBED' ? 'success' : 'info');
+                        
+                        if (status === 'SUBSCRIBED') {
+                            // Wait a moment then insert a test notification
+                            setTimeout(async () => {
+                                log('🚀 Inserting test notification for realtime...');
+                                const { error } = await supabase
+                                    .from('notifications')
+                                    .insert({
+                                        user_id: userId,
+                                        title: 'Realtime Test',
+                                        message: 'Testing realtime notifications',
+                                        type: 'info'
+                                    });
+                                
+                                if (error) {
+                                    log(`❌ Realtime test insertion failed: ${error.message}`, 'error');
+                                } else {
+                                    log('✅ Realtime test notification inserted', 'success');
+                                }
+                            }, 2000);
+                        }
+                    });
+                
+                log('⏱️ Realtime subscription setup complete. Waiting for status...', 'info');
+            } catch (e) {
+                log(`❌ Realtime test exception: ${e.message}`, 'error');
+            }
+        }
+
+        // Initialize with connection test
+        window.onload = () => {
+            log('🚀 Notification System Test Page Loaded');
+            log('Click the buttons above to test each component');
+        };
+    </script>
+</body>
+</html> 

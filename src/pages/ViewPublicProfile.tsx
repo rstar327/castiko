@@ -23,6 +23,8 @@ import ImdbLogo from '@/components/ui/ImdbLogo';
 import type { UserProfile } from '@/context/auth/types';
 import { sendProfileViewNotification, triggerProfileViewNotification } from '@/services/notificationService';
 import { ShareProfileDialog } from '@/components/ui/share-profile-dialog';
+import { testNotificationSystem } from '@/utils/testNotification';
+import { debugNotificationSystem } from '@/utils/debugNotifications';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -180,138 +182,132 @@ interface ProfileViewNotification {
   read?: boolean;
 }
 
-// Function to create a profile view notification
-const createProfileViewNotification = async (profileOwnerId: string, viewerName: string = 'Someone') => {
+// Function to create a profile view notification - ENHANCED AND DEBUGGED VERSION
+const createProfileViewNotification = async (profileOwnerId: string, viewerName: string = 'Someone'): Promise<boolean> => {
+  console.log('🔔 ===== STARTING PROFILE VIEW NOTIFICATION =====');
+  console.log(`Profile Owner ID: ${profileOwnerId}`);
+  console.log(`Viewer Name: ${viewerName}`);
+  
   try {
-    console.log('Creating profile view notification for user ID:', profileOwnerId);
-    
     // Skip if no profile owner ID
     if (!profileOwnerId) {
-      console.error('No profile owner ID provided for notification');
+      console.error('❌ No profile owner ID provided for notification');
       return false;
     }
 
-    // Check if the notifications table exists and has the expected structure
-    try {
-      const { count, error } = await supabase
-        .from('notifications')
-        .select('*', { count: 'exact', head: true });
-        
-      if (error) {
-        console.error('Error checking notifications table:', error);
+    // Check current authentication status
+    console.log('🔍 Checking authentication status...');
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError) {
+      console.error('❌ Auth check failed:', authError);
       } else {
-        console.log('Notifications table exists with count:', count);
-      }
-    } catch (e) {
-      console.error('Failed to check notifications table structure:', e);
+      console.log('✅ Auth check successful. Current user:', authData.user?.id || 'Anonymous');
     }
-    
-    // Simple, direct notification creation with proper metadata
-    console.log('Inserting notification for profile ID:', profileOwnerId);
-    const result = await supabase
-      .from('notifications')
-      .insert([{
+
+    // Method 1: Try direct database insertion first (most reliable)
+    console.log('🚀 Method 1: Direct database insertion');
+    try {
+      const notificationData = {
         user_id: profileOwnerId,
         title: 'Profile View',
         message: `${viewerName} viewed your profile`,
-        type: 'profile_view',
-        read: false,
-        metadata: {
-          viewer_name: viewerName,
-          timestamp: new Date().toISOString()
-        },
-        created_at: new Date().toISOString()
-      }]);
-    
-    if (result.error) {
-      console.error('Error creating profile view notification:', result.error);
+        type: 'info',
+        read: false
+      };
       
-      // Try alternative schema without 'created_at' field (it might be auto-generated)
-      console.log('Trying alternative schema without created_at field');
-      const resultAlt = await supabase
+      console.log('📝 Notification data:', notificationData);
+      
+      const { data, error } = await supabase
         .from('notifications')
-        .insert([{
-          user_id: profileOwnerId,
-          title: 'Profile View',
-          message: `${viewerName} viewed your profile`,
-          type: 'profile_view',
-          read: false,
-          metadata: {
-            viewer_name: viewerName,
-            timestamp: new Date().toISOString()
-          }
-        }]);
+        .insert(notificationData)
+        .select()
+        .single();
         
-      if (resultAlt.error) {
-        console.error('Alternative insert also failed:', resultAlt.error);
-        
-        // Try using RPC function for more reliable insertion
-        console.log('Trying force_insert_notification RPC');
-        try {
-          const { data: rpcData, error: rpcError } = await supabase.rpc('force_insert_notification', {
-            user_id_param: profileOwnerId,
-            title_param: 'Profile View',
-            message_param: `${viewerName} viewed your profile` 
-          });
-          
-          if (!rpcError && rpcData) {
-            console.log('RPC notification successful:', rpcData);
-            return true;
-          }
-          
-          console.error('RPC notification failed:', rpcError);
-        } catch (rpcErr) {
-          console.error('RPC function error:', rpcErr);
-        }
-        
-        // Last resort - try with minimal fields but still include metadata
-        console.log('Trying minimal fields');
-        const resultMinimal = await supabase
-          .from('notifications')
-          .insert([{
-            user_id: profileOwnerId,
-            title: 'Profile View', 
-            message: `${viewerName} viewed your profile`,
-            type: 'notification', // Adding required type field
-            metadata: {
-              viewer_name: viewerName
-            }
-          }]);
-          
-        if (resultMinimal.error) {
-          console.error('Minimal insert also failed:', resultMinimal.error);
-          
-          // Absolute last resort - try without metadata
-          const finalAttempt = await supabase
-            .from('notifications')
-            .insert([{
-              user_id: profileOwnerId,
-              title: 'Profile View', 
-              message: `${viewerName} viewed your profile`,
-              type: 'notification'
-            }]);
-            
-          if (finalAttempt.error) {
-            console.error('Final attempt also failed:', finalAttempt.error);
-            return false;
-          } else {
-            console.log('Final attempt succeeded without metadata');
-            return true;
-          }
-        } else {
-          console.log('Minimal notification insert succeeded');
-          return true;
-        }
+      if (error) {
+        console.error('❌ Direct insertion failed:', error);
+        console.error('Error details:', {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint
+        });
       } else {
-        console.log('Alternative notification insert succeeded');
+        console.log('✅ Direct insertion successful!', data);
+        console.log('🔔 ===== NOTIFICATION CREATED SUCCESSFULLY =====');
         return true;
       }
-    } else {
-      console.log('Notification creation successful!');
-      return true;
+    } catch (directError) {
+      console.error('❌ Direct insertion exception:', directError);
     }
+
+    // Method 2: Try the service function
+    console.log('🚀 Method 2: Using service function');
+    try {
+      const serviceResult = await triggerProfileViewNotification(profileOwnerId, viewerName);
+      
+      if (serviceResult && (typeof serviceResult === 'object') && ('success' in serviceResult ? serviceResult.success !== false : true)) {
+        console.log('✅ Service function successful:', serviceResult);
+        console.log('🔔 ===== NOTIFICATION CREATED VIA SERVICE =====');
+        return true;
+      } else {
+        console.error('❌ Service function failed:', serviceResult);
+      }
+    } catch (serviceError) {
+      console.error('❌ Service function exception:', serviceError);
+    }
+
+    // Method 3: Try RPC function if available
+    console.log('🚀 Method 3: Trying RPC function');
+    try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('track_profile_view', {
+        profile_id_param: profileOwnerId,
+        viewer_id_param: authData.user?.id || null,
+        viewer_name_param: viewerName,
+        is_anonymous: !authData.user
+      });
+      
+      if (rpcError) {
+        console.error('❌ RPC function failed:', rpcError);
+      } else {
+        console.log('✅ RPC function successful:', rpcData);
+        if (rpcData && rpcData.success) {
+          console.log('🔔 ===== NOTIFICATION CREATED VIA RPC =====');
+            return true;
+          }
+      }
+    } catch (rpcError) {
+      console.error('❌ RPC function exception:', rpcError);
+    }
+
+    // Method 4: Absolute minimal insertion attempt
+    console.log('🚀 Method 4: Minimal insertion attempt');
+    try {
+      const { data: minimalData, error: minimalError } = await supabase
+            .from('notifications')
+        .insert({
+              user_id: profileOwnerId,
+              title: 'Profile View', 
+          message: 'Your profile was viewed'
+        })
+        .select()
+        .single();
+        
+      if (minimalError) {
+        console.error('❌ Minimal insertion failed:', minimalError);
+          } else {
+        console.log('✅ Minimal insertion successful:', minimalData);
+        console.log('🔔 ===== NOTIFICATION CREATED (MINIMAL) =====');
+            return true;
+          }
+    } catch (minimalException) {
+      console.error('❌ Minimal insertion exception:', minimalException);
+    }
+
+    console.error('❌ ===== ALL NOTIFICATION METHODS FAILED =====');
+    return false;
+    
   } catch (error) {
-    console.error('Failed to create profile view notification:', error);
+    console.error('❌ ===== NOTIFICATION CREATION CRASHED =====', error);
     return false;
   }
 };
@@ -324,6 +320,10 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   const { user: currentUser } = useAuth();
   const { isLoggedIn, isLoading: authLoading, sessionData } = useDirectAuthCheck();
   const [menuOpen, setMenuOpen] = useState(false);
+  
+  // Gallery modal state
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   
   // For direct username routes like /:username, use the username param
   const userIdentifier = isUsernameRoute ? (username || id) : id;
@@ -347,6 +347,32 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   // Close menu function
   const closeMenu = () => {
     setMenuOpen(false);
+  };
+
+  // Gallery functions
+  const openGallery = (index: number) => {
+    setCurrentImageIndex(index);
+    setIsGalleryOpen(true);
+  };
+
+  const closeGallery = () => {
+    setIsGalleryOpen(false);
+  };
+
+  const nextImage = () => {
+    if (profile?.photos && profile.photos.length > 0) {
+      setCurrentImageIndex((prevIndex) => 
+        prevIndex === profile.photos!.length - 1 ? 0 : prevIndex + 1
+      );
+    }
+  };
+
+  const prevImage = () => {
+    if (profile?.photos && profile.photos.length > 0) {
+      setCurrentImageIndex((prevIndex) => 
+        prevIndex === 0 ? profile.photos!.length - 1 : prevIndex - 1
+      );
+    }
   };
   
   // Close menu when clicking outside or pressing Escape
@@ -377,6 +403,29 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       document.removeEventListener('keydown', handleEscapeKey);
     };
   }, [menuOpen]);
+
+  // Gallery keyboard controls
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isGalleryOpen) {
+        if (event.key === 'Escape') {
+          closeGallery();
+        } else if (event.key === 'ArrowLeft') {
+          prevImage();
+        } else if (event.key === 'ArrowRight') {
+          nextImage();
+        }
+      }
+    };
+
+    if (isGalleryOpen) {
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isGalleryOpen]);
   
   // Silently log auth state without warnings - only in development
   React.useEffect(() => {
@@ -514,43 +563,110 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     retry: false,
   });
 
-  // Add notification useEffect
+  // Add notification useEffect - IMMEDIATE AND AGGRESSIVE VERSION
   React.useEffect(() => {
+    console.log('🔍 === PROFILE VIEW NOTIFICATION EFFECT TRIGGERED ===');
+    console.log('Profile loaded:', !!profile);
+    console.log('Notification sent:', notificationSent);
+    console.log('Profile ID:', profile?.id);
+    console.log('Current user:', auth.user?.id || 'No user');
+    
     // Only create notification once when profile is loaded 
     // and if notification hasn't already been sent
     if (profile && !notificationSent) {
-      console.log('Profile loaded, creating notification for profile ID:', profile.id);
+      console.log('✅ Profile loaded, preparing to create notification for profile ID:', profile.id);
       
       // Get current user info for the notification
       const currentUserObj = auth.user || null;
       let viewerName = 'Someone';
+      let isViewerAuthenticated = false;
       
       // Try to get the viewer's name if they're logged in
       if (currentUserObj) {
+        isViewerAuthenticated = true;
+        
         // Skip notification if viewing your own profile
         if (currentUserObj.id === profile.id) {
-          console.log('User is viewing their own profile, skipping notification');
+          console.log('ℹ️ User is viewing their own profile, skipping notification');
           setNotificationSent(true);
           return;
         }
         
+        // Get viewer name from various possible locations
         viewerName = 
           currentUserObj.user_metadata?.firstName || 
+          currentUserObj.user_metadata?.first_name ||
           currentUserObj.user_metadata?.full_name || 
+          currentUserObj.email?.split('@')[0] ||
           currentUserObj.email || 
           'A registered user';
+          
+        console.log(`🔐 Authenticated user "${viewerName}" (${currentUserObj.id}) viewing profile`);
+      } else {
+        console.log('👤 Anonymous user viewing profile');
       }
       
-      // Create the notification
-      createProfileViewNotification(profile.id, viewerName)
-        .then(success => {
+      // Create the notification IMMEDIATELY with no delays
+      const sendNotification = async () => {
+        try {
+          console.log(`🚀 IMMEDIATE notification send to ${profile.id} from "${viewerName}"`);
+          console.log('📊 Notification context:', {
+            profileId: profile.id,
+            viewerName,
+            isAuthenticated: isViewerAuthenticated,
+            timestamp: new Date().toISOString()
+          });
+          
+          const success = await createProfileViewNotification(profile.id, viewerName);
+          
           if (success) {
-            console.log('Successfully created profile view notification');
+            console.log('✅ Successfully created profile view notification');
+            console.log('🎉 === NOTIFICATION PROCESS COMPLETED SUCCESSFULLY ===');
           } else {
-            console.error('Failed to create profile view notification');
+            console.error('❌ Failed to create profile view notification');
+            console.error('💥 === NOTIFICATION PROCESS FAILED ===');
+            
+            // AGGRESSIVE FALLBACK: Try again with minimal data
+            console.log('🔄 Attempting aggressive fallback...');
+            try {
+              const { data: fallbackData, error: fallbackError } = await supabase
+                .from('notifications')
+                .insert({
+                  user_id: profile.id,
+                  title: 'Profile View',
+                  message: `${viewerName} viewed your profile`,
+                })
+                .select()
+                .single();
+                
+              if (fallbackError) {
+                console.error('❌ Aggressive fallback also failed:', fallbackError);
+              } else {
+                console.log('✅ Aggressive fallback successful:', fallbackData);
+              }
+            } catch (fallbackException) {
+              console.error('❌ Fallback exception:', fallbackException);
+            }
           }
+        } catch (error) {
+          console.error('❌ Exception during notification creation:', error);
+          console.error('💥 === NOTIFICATION PROCESS CRASHED ===');
+        } finally {
+          console.log('🏁 Setting notification sent flag to true');
           setNotificationSent(true);
-        });
+        }
+      };
+      
+      // Send notification IMMEDIATELY - no delays
+      console.log('⚡ Sending notification IMMEDIATELY...');
+      sendNotification();
+      
+    } else {
+      if (!profile) {
+        console.log('⚠️ No profile loaded yet, waiting...');
+      } else if (notificationSent) {
+        console.log('ℹ️ Notification already sent, skipping...');
+      }
     }
   }, [profile, notificationSent, auth.user]);
   
@@ -692,24 +808,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       
       <div className="max-w-4xl mx-auto px-4 py-6 pb-24">
           {/* Welcome banner for non-authenticated users */}
-          {!isUserAuthenticated && (
-            <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6 flex items-center">
-              <div className="text-blue-600 mr-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="16" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-              </div>
-              <div>
-                <h4 className="font-semibold text-blue-800">Welcome to Castiko!</h4>
-                <p className="text-sm text-blue-700">
-                  You're viewing a public actor profile. No login required! Feel free to browse and share this profile.
-                  <Link to="/signup" className="ml-1 font-medium underline">Sign up</Link> to create your own profile.
-                </p>
-              </div>
-            </div>
-          )}
+
           
         {/* Profile Header Section */}
         <Section>
@@ -835,42 +934,78 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Photos & Headshots</h2>
             <div className="grid grid-cols-2 gap-2 max-w-2xl mx-auto">
               {profile.photos.length > 0 && (
-                <div className="row-span-2 col-span-1">
-                  <img
-                    src={profile.photos[0]}
-                    className="w-full h-full object-cover rounded-2xl aspect-[3/4]"
-                    alt="Gallery 1"
-                  />
+                <div className="row-span-2 col-span-1 cursor-pointer group" onClick={() => openGallery(0)}>
+                  <div className="w-full bg-gray-100 rounded-2xl aspect-[3/4] overflow-hidden relative">
+                    <img
+                      src={profile.photos[0]}
+                      className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                      alt="Gallery 1"
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
               <div className="grid grid-cols-1 gap-2">
                 {profile.photos.length > 1 && (
-                  <div>
-                    <img
-                      src={profile.photos[1]}
-                      className="w-full h-full object-cover rounded-2xl aspect-[4/3]"
-                      alt="Gallery 2"
-                    />
+                  <div className="cursor-pointer group" onClick={() => openGallery(1)}>
+                    <div className="w-full bg-gray-100 rounded-2xl aspect-[4/3] overflow-hidden relative">
+                      <img
+                        src={profile.photos[1]}
+                        className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                        alt="Gallery 2"
+                      />
+                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
+                        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                          <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
                 {profile.photos.length > 2 && (
-                  <div>
-                    <img
-                      src={profile.photos[2]}
-                      className="w-full h-full object-cover rounded-2xl aspect-[4/3]"
-                      alt="Gallery 3"
-                    />
+                  <div className="cursor-pointer group" onClick={() => openGallery(2)}>
+                    <div className="w-full bg-gray-100 rounded-2xl aspect-[4/3] overflow-hidden relative">
+                      <img
+                        src={profile.photos[2]}
+                        className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                        alt="Gallery 3"
+                      />
+                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
+                        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                          <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
               <div className="col-span-2 grid grid-cols-2 gap-2">
                 {profile.photos.slice(3, 5).map((photo, i) => (
-                  <div key={i + 3}>
-                    <img
-                      src={photo}
-                      className="w-full h-full object-cover rounded-2xl aspect-square"
-                      alt={`Gallery ${i + 4}`}
-                    />
+                  <div key={i + 3} className="cursor-pointer group" onClick={() => openGallery(i + 3)}>
+                    <div className="w-full bg-gray-100 rounded-2xl aspect-square overflow-hidden relative">
+                      <img
+                        src={photo}
+                        className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                        alt={`Gallery ${i + 4}`}
+                      />
+                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
+                        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                          <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -972,10 +1107,6 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
             </div>
             {!isUserAuthenticated ? (
               <div>
-                <div className="max-w-md mx-auto bg-blue-50 p-4 rounded-lg mb-4 text-blue-800 text-sm border border-blue-100">
-                  <p className="mb-2 font-medium">You're viewing this profile as a guest</p>
-                  <p>No login is required to view public profiles! Create your own free profile to connect with others.</p>
-                </div>
                 <Link to="/signup">
                   <button className="mt-4 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center">
                     <span className="text-lg">Make Your Own Free Profile</span>
@@ -1018,20 +1149,84 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         </Section>
       </div>
 
-      {/* Share Profile Button - Fixed at bottom */}
-      <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
-        <ShareProfileDialog 
-          profile={profile} 
-          trigger={
-            <Button className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl shadow-lg" size="lg">
-              <span className="flex items-center justify-center gap-2">
-                <Share2 className="h-4 w-4" />
-                Share Profile
-              </span>
-            </Button>
-          }
-        />
-      </div>
+      {/* Share Profile Button - Fixed at bottom - Only for authenticated users */}
+      {isUserAuthenticated && (
+        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
+          <ShareProfileDialog 
+            profile={profile} 
+            trigger={
+              <Button className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl shadow-lg" size="lg">
+                <span className="flex items-center justify-center gap-2">
+                  <Share2 className="h-4 w-4" />
+                  Share Profile
+                </span>
+              </Button>
+            }
+          />
+        </div>
+      )}
+
+      {/* Full-Screen Gallery Modal */}
+      {isGalleryOpen && profile?.photos && profile.photos.length > 0 && (
+        <div className="fixed inset-0 bg-black bg-opacity-95 z-[9999] flex items-center justify-center animate-in fade-in duration-300">
+          {/* Close button */}
+          <button
+            onClick={closeGallery}
+            className="absolute top-4 md:top-6 lg:top-8 right-4 md:right-6 lg:right-8 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
+            aria-label="Close gallery"
+          >
+            <svg className="w-6 h-6 md:w-8 md:h-8 lg:w-10 lg:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          {/* Previous button */}
+          {profile.photos.length > 1 && (
+            <button
+              onClick={prevImage}
+              className="absolute left-4 md:left-8 lg:left-12 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
+              aria-label="Previous image"
+            >
+              <svg className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          )}
+
+          {/* Next button */}
+          {profile.photos.length > 1 && (
+            <button
+              onClick={nextImage}
+              className="absolute right-4 md:right-8 lg:right-12 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
+              aria-label="Next image"
+            >
+              <svg className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          )}
+
+          {/* Main image */}
+          <div className="flex items-center justify-center w-full h-full p-4 md:p-8 lg:p-12">
+            <img
+              src={profile.photos[currentImageIndex]}
+              alt={`Gallery ${currentImageIndex + 1}`}
+              className="max-w-[90vw] max-h-[85vh] md:max-w-[80vw] md:max-h-[80vh] lg:max-w-[70vw] lg:max-h-[75vh] object-contain rounded-lg shadow-2xl"
+            />
+          </div>
+
+          {/* Image counter */}
+          <div className="absolute bottom-4 md:bottom-6 lg:bottom-8 left-1/2 transform -translate-x-1/2 text-white bg-black bg-opacity-60 px-4 py-2 md:px-6 md:py-3 rounded-full text-sm md:text-base lg:text-lg font-medium backdrop-blur-sm">
+            {currentImageIndex + 1} / {profile.photos.length}
+          </div>
+
+          {/* Click outside to close */}
+          <div
+            className="absolute inset-0 -z-10"
+            onClick={closeGallery}
+          />
+        </div>
+      )}
     </div>
   );
 }

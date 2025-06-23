@@ -11,8 +11,8 @@ const CreatorStorySection = () => {
           <CardContent className="p-0">
             <div className="grid md:grid-cols-2">
               <div className="p-8 md:p-12 flex flex-col justify-center">
-                <h2 className="text-2xl font-bold mb-4 text-gray-900">It's free.</h2>
-                <p className="text-gray-600 mb-6">
+                <h2 className="text-2xl font-bold mb-4 text-gray-900 text-left">It's free.</h2>
+                <p className="text-gray-600 mb-6 text-left">
                   Shiv here. I just made this tool for myself, and thought I'll share it with you too. 
                   This is what my profile looks like. If you find this useful, you can say thanks by buying me a coffee :)
                 </p>

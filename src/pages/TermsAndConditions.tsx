@@ -100,8 +100,6 @@ const TermsAndConditions = () => {
           <p>© {new Date().getFullYear()} Castiko. All rights reserved.</p>
           <div className="mt-2">
             <Link to="/privacy" className="text-primary hover:text-primary/80 mx-2">Privacy Policy</Link>
-            <span>•</span>
-            <Link to="/faqs" className="text-primary hover:text-primary/80 mx-2">FAQs</Link>
           </div>
         </div>
       </footer>

@@ -368,10 +368,10 @@ const Settings = () => {
           <h2 className="text-xl font-semibold mb-6">Profile Settings</h2>
           
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <Label htmlFor="profile-visibility" className="text-base">Profile Visibility</Label>
-                <p className="text-sm text-gray-500 mt-1">
+            <div className="flex items-center">
+              <div className="flex-1 mr-4 text-left">
+                <Label htmlFor="profile-visibility" className="text-base text-left">Profile Visibility</Label>
+                <p className="text-sm text-gray-500 mt-1 text-left">
                   When enabled, your profile will be publicly visible and shareable
                 </p>
               </div>

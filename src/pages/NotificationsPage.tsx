@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 
+
 // Define the notification type to match the database schema
 interface Notification {
   id: string;
@@ -316,15 +317,13 @@ export default function NotificationsPage() {
           >
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
           </Button>
-          <Button 
-            variant="outline" 
-            onClick={() => navigate('/my-profile')}
-            className="text-sm"
-          >
+          <Link to="/my-profile" className="bg-purple-800 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition-colors">
             Back to Profile
-          </Button>
+          </Link>
         </div>
       </div>
+      
+
       
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
