@@ -627,6 +627,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
     "Kannada",
     "Malayalam",
     "Punjabi",
+    "Urdu",
+    "Bhojpuri",
     "Other"
   ];
 
@@ -818,7 +820,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                           
                           const whatsappLink = generateWhatsAppLink(
                             phoneNumber, 
-                            createWhatsAppGreeting(firstName, lastName)
+                            createWhatsAppGreeting(firstName)
                           );
                           
                           form.setValue('whatsapp_link', whatsappLink);
