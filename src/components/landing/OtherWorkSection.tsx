@@ -9,7 +9,7 @@ const OtherWorkSection = () => {
         <p className="text-lg text-gray-600 mb-8">
           And check out my other work on my website when you get the chance!
         </p>
-        <Button asChild variant="outline" className="rounded-xl border-gray-200 hover:border-[#780177] hover:text-[#780177] shadow-sm transition-colors">
+        <Button asChild variant="outline" className="rounded-2xl border-[#13C4A3] hover:border-[#36F1CD] hover:text-[#780177] shadow-sm transition-colors">
           <a href="https://shivtandan.com" target="_blank" rel="noopener noreferrer">
             Visit My Website
           </a>
