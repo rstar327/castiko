@@ -1,6 +1,5 @@
 import React, { forwardRef } from 'react';
 import { motion } from 'framer-motion';
-import Link from "next/link";
 const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
   return (
     <section id="how-it-works" className="py-20 bg-white" ref={ref}>
@@ -16,9 +15,6 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
           
           <div className="grid md:grid-cols-3 gap-12 relative">
             {/* Step 1 */}
-           import Link from "next/link";
-
-<Link href="https://castiko.com/login" passHref>
   <motion.div 
     className="relative cursor-pointer"
     initial={{ opacity: 0, y: 20 }}
@@ -42,7 +38,6 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
 </p>      
     </div>
   </motion.div>
-</Link>
 
 
             {/* Step 2 */}
