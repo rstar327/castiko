@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 
 const CreatorStorySection = () => {
   return (
-    <section className="py-20 bg-white">
+    <section className="py-20 bg-white bg-gradient-to-br from-blue-50 to-indigo-50 ">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <Card className="overflow-hidden border-0 shadow-lg">
           <CardContent className="p-0">
@@ -22,7 +22,7 @@ const CreatorStorySection = () => {
                   </a>
                 </Button>
               </div>
-              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 h-full min-h-[300px] flex items-center justify-center p-8">
+              <div className="h-full min-h-[300px] flex items-center justify-center p-8">
                 <div className="bg-white rounded-xl shadow-sm overflow-hidden">
                   <img 
                     src="/my pic.jpeg" 
