@@ -7,9 +7,7 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
           <h2 className="text-3xl font-bold mb-4 text-gray-900">How it works</h2>
-          <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-            Claim your profile, throw in your photos, videos, details. Make your profile public, and then send the link to anyone.
-          </p>
+      
         </div>
 
         <div className="relative">
@@ -63,7 +61,7 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
                 <div className="h-16 w-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto" style={{ backgroundColor: "#780177" }}>3</div>
                 <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Share With Anyone</h3>
                 <p className="text-gray-600 text-center">
-                  Send your profile link to anyone you want.
+                  You'll get a notification whenever your profile gets viewed.
                 </p>
               </div>
             </motion.div>
