@@ -19,7 +19,7 @@ const FAQSection = () => {
     },
     {
       question: "Who are you?",
-      answer: "I am a writer-director and songwriter. I also act, and run a YouTube channel called Fixing Education. I am also a new dad of a wondrous little 4 month old boy, which is great because I have been cracking dad jokes for years already…"
+      answer: "I am a writer-director and songwriter. I also act, and run a YouTube channel called Fixing Education. I am also a new dad of a wondrous little boy, which is great because I have been cracking dad jokes for years already…"
     }
   ];
 
