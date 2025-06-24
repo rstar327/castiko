@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import { motion } from 'framer-motion';
-
+import Link from "next/link";
 const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
   return (
     <section id="how-it-works" className="py-20 bg-white" ref={ref}>
