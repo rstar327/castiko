@@ -2,11 +2,11 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Bell, Check, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
+    
 const NotificationsSection = () => {
   return (
-    <section id="features" className="py-24 bg-[#f8f7f6]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="features" className="py-20 bg-[#f8f7f6]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
           <div className="grid md:grid-cols-2 gap-16 items-center p-8 md:p-12">
             <motion.div 
