@@ -16,21 +16,28 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
           
           <div className="grid md:grid-cols-3 gap-12 relative">
             {/* Step 1 */}
-            <motion.div 
-              className="relative"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-            >
-              <div className="bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full">
-                <div className="h-16 w-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto" style={{ backgroundColor: "#780177" }}>1</div>
-                <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Create Your Profile</h3>
-                <p className="text-gray-600 text-center">
-                  Sign up and add your photos, videos, and professional details to your portfolio.
-                </p>
-              </div>
-            </motion.div>
+           import Link from "next/link";
+
+<Link href="https://castiko.com/login" passHref>
+  <motion.div 
+    className="relative cursor-pointer"
+    initial={{ opacity: 0, y: 20 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true }}
+    transition={{ duration: 0.5 }}
+  >
+    <div className="hover:scale-[1.01] transition-transform bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full hover:shadow-md transition-shadow">
+      <div className="h-16 w-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto" style={{ backgroundColor: "#780177" }}>
+        1
+      </div>
+      <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Create Your Profile</h3>
+      <p className="text-gray-600 text-center">
+        Sign up and add your photos, videos, and professional details to your portfolio.
+      </p>
+    </div>
+  </motion.div>
+</Link>
+
 
             {/* Step 2 */}
             <motion.div 
@@ -40,7 +47,7 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.2 }}
             >
-              <div className="bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full">
+              <div className="hover:scale-[1.01] transition-transform bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full">
                 <div className="h-16 w-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto" style={{ backgroundColor: "#780177" }}>2</div>
                 <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Make It Public</h3>
                 <p className="text-gray-600 text-center">
@@ -57,7 +64,7 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.4 }}
             >
-              <div className="bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full">
+              <div className="hover:scale-[1.01] transition-transform bg-white rounded-xl shadow-sm p-8 border border-gray-100 h-full">
                 <div className="h-16 w-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-6 relative z-10 mx-auto" style={{ backgroundColor: "#780177" }}>3</div>
                 <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Share With Anyone</h3>
                 <p className="text-gray-600 text-center">
