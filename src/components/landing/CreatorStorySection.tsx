@@ -16,7 +16,7 @@ const CreatorStorySection = () => {
                   Shiv here. I just made this tool for myself, and thought I'll share it with you too. 
                   This is what <a href="https://castiko.com/shivtandan" target="_blank" rel="noopener noreferrer" className="underline text-blue-600 hover:text-blue-800 transition-colors duration-200"> my profile</a> looks like. If you find this useful, you can say thanks by buying me a coffee :)
                 </p>
-                <Button asChild variant="outline" size="sm" className="w-fit hover:border-[#780177] hover:text-[#780177] transition-colors">
+                <Button asChild variant="outline" size="lg" className="w-fit hover:border-[#13C4A3] hover:text-[#13C4A3] transition-colors">
                   <a href="https://buymeacoffee.com/shivtandan" className="inline-flex items-center">
                     <Coffee className="mr-2 h-4 w-4" /> Buy me a coffee
                   </a>
