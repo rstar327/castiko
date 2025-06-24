@@ -49,7 +49,7 @@ const NotificationsSection = () => {
               <div className="relative overflow-hidden rounded-2xl shadow-lg">
                 <div className="aspect-w-4 aspect-h-3">
                   <img 
-                    src="https://unsplash.com/photos/message-speech-bubble-icon-with-notification-bell-on-yellow-background-incoming-message-notification-service-3d-render-illustration-hiz10TbuegY?q=80&w=800&auto=format&fit=crop"
+                    src="/notification.png?q=80&w=800&auto=format&fit=crop"
                     alt="Notification Feature" 
                     className="object-cover w-full h-full" 
                   />
