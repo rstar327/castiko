@@ -820,7 +820,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                           
                           const whatsappLink = generateWhatsAppLink(
                             phoneNumber, 
-                            createWhatsAppGreeting(firstName)
+                            createWhatsAppGreeting(firstName, lastName)
                           );
                           
                           form.setValue('whatsapp_link', whatsappLink);
