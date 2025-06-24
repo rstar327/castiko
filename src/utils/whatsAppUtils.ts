@@ -42,9 +42,9 @@ export function generateWhatsAppLink(phoneNumber: string, message?: string): str
 export function createWhatsAppGreeting(firstName?: string, lastName?: string): string {
   const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
   
-  if (fullName) {
-    return `Hello ${fullName}! I saw your profile on Castiko and would like to connect.`;
+  if (firstName) {
+    return `Hi ${firstName}! I saw your acting profile on Castiko!`;
   }
   
-  return `Hello! I saw your profile on Castiko and would like to connect.`;
+  return `Hey! I saw your acting profile on Castiko!`;
 } 

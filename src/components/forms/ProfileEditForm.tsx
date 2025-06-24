@@ -627,6 +627,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
     "Kannada",
     "Malayalam",
     "Punjabi",
+    "Urdu",
+    "Bhojpuri",
     "Other"
   ];
 
