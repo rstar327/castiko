@@ -34,37 +34,38 @@ const FAQSection = () => {
           transition={{ duration: 0.5 }}
         >
           <h2 className="text-3xl font-bold text-gray-900 sm:text-4xl">
-            Frequently Asked Questions
+            FAQs
           </h2>
           <p className="mt-4 text-lg text-gray-600">
-            Got questions? We've got answers.
+            Friendly Answers to your Questions
           </p>
         </motion.div>
 
-        <motion.div 
-          className="max-w-3xl mx-auto"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-        >
-          <Accordion type="single" collapsible className="space-y-4">
-            {faqs.map((faq, index) => (
-              <AccordionItem 
-                key={index} 
-                value={`item-${index}`} 
-                className="border border-gray-100 rounded-lg overflow-hidden px-4 bg-white"
-              >
-                <AccordionTrigger className="text-left py-4 hover:no-underline">
-                  <span className="font-medium text-gray-900">{faq.question}</span>
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-left">
-                  <p className="text-gray-600 whitespace-pre-line text-left">{faq.answer}</p>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </motion.div>
+     <motion.div 
+  className="max-w-3xl mx-auto"
+  initial={{ opacity: 0, y: 20 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  viewport={{ once: true }}
+  transition={{ duration: 0.5, delay: 0.2 }}
+>
+  <Accordion type="single" collapsible className="space-y-6">
+    {faqs.map((faq, index) => (
+      <AccordionItem 
+        key={index} 
+        value={`item-${index}`} 
+        className="border border-gray-200 rounded-xl overflow-hidden px-6 py-3 bg-white shadow-sm"
+      >
+        <AccordionTrigger className="text-left py-5 hover:no-underline">
+          <span className="font-semibold text-lg text-gray-900">{faq.question}</span>
+        </AccordionTrigger>
+        <AccordionContent className="pt-2 text-left">
+          <p className="text-gray-700 whitespace-pre-line text-base leading-relaxed">{faq.answer}</p>
+        </AccordionContent>
+      </AccordionItem>
+    ))}
+  </Accordion>
+</motion.div>
+
       </div>
     </section>
   );
