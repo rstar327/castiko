@@ -31,9 +31,15 @@ const HowItWorksSection = forwardRef<HTMLDivElement>((props, ref) => {
         1
       </div>
       <h3 className="text-xl font-semibold mb-3 text-center text-gray-900">Create Your Profile</h3>
-      <p className="text-gray-600 text-center">
-        Sign up and add your photos, videos, and professional details to your portfolio.
-      </p>
+<p className="text-gray-600 text-center">
+  <a
+    href="https://www.castiko.com/signup"
+    className="underline text-[#780177] hover:text-green-600 transition-colors"
+  >
+    Sign up
+  </a>{" "}
+  and add your photos, videos, and professional details to your portfolio.
+</p>      
     </div>
   </motion.div>
 </Link>
