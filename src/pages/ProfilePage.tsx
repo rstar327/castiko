@@ -719,7 +719,12 @@ const ProfilePage = () => {
                     <div className="space-y-4">
                       {profile.social.instagram && (
                         <a 
-                          href={`https://instagram.com/${profile.social.instagram}`} 
+                          href={
+                            profile.social.instagram.startsWith("http")
+                            ? profile.social.instagram
+                            : `https://instagram.com/${profile.social.instagram}`
+                          }
+
                           target="_blank" 
                           rel="noopener noreferrer"
                           className="flex items-center text-gray-700 hover:text-primary transition-colors"
