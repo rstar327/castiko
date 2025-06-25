@@ -812,7 +812,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
           
         {/* Profile Header Section */}
         <Section>
-          <div className="flex flex-col items-center mb-6">
+          <div className="flex flex-col items-center mb-6 rounded-lg">
             {/* Square Profile Image - maintain width but make it square */}
             <div className="w-40 aspect-square overflow-hidden mb-4">
               {profile.profile_image ? (
@@ -827,7 +827,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                   </div>
                 )}
                 </div>
-                
+
             {/* Center aligned name and info */}
             <div className="text-center">
               <h1 className="text-2xl md:text-4xl font-bold mb-2" style={{ color: "#780177" }}>
