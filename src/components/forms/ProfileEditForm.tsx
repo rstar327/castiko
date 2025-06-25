@@ -1077,9 +1077,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.instagram"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-left block">Instagram Profile URL</FormLabel>
+                    <FormLabel className="text-left block">Instagram Handle ONLY - no @, no URL </FormLabel>
                     <FormControl>
-                      <Input placeholder="Instagram URL" className="text-left" {...field} />
+                      <Input placeholder="Instagram Handle" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1091,9 +1091,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.facebook"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-left block">Facebook Profile</FormLabel>
+                    <FormLabel className="text-left block">Facebook Handle ONLY - no URL </FormLabel>
                     <FormControl>
-                      <Input placeholder="Facebook URL" className="text-left" {...field} />
+                      <Input placeholder="Facebook Handle" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1105,9 +1105,9 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.imdb"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-left block">IMDB Profile URL</FormLabel>
+                    <FormLabel className="text-left block">IMDB Username</FormLabel>
                     <FormControl>
-                      <Input placeholder="IMDB URL" className="text-left" {...field} />
+                      <Input placeholder="IMDB Username" className="text-left" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1119,7 +1119,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 name="social.website"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-left block">Personal Website</FormLabel>
+                    <FormLabel className="text-left block">Personal Website - Full Link</FormLabel>
                     <FormControl>
                       <Input placeholder="Website URL" className="text-left" {...field} />
                     </FormControl>
