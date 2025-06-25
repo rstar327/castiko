@@ -819,11 +819,11 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                 <img
                   src={profile.profile_image}
                   alt={`${profile.first_name} ${profile.last_name}`}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover rounded-lg"
                 />
               ) : (
-                <div className="w-full h-full bg-purple-200 flex items-center justify-center">
-                  <span className="text-4xl text-purple-800">{initials}</span>
+                <div className="w-full h-full bg-purple-200 flex items-center justify-center rounded-lg">
+                  <span className="text-4xl text-purple-800 rounded-lg">{initials}</span>
                   </div>
                 )}
                 </div>
