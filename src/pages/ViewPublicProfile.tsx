@@ -814,7 +814,7 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
         <Section>
           <div className="flex flex-col items-center mb-6 rounded-lg">
             {/* Square Profile Image - maintain width but make it square */}
-            <div className="w-40 aspect-square overflow-hidden mb-4">
+            <div className="w-40 aspect-square overflow-hidden mb-4 rounded-lg">
               {profile.profile_image ? (
                 <img
                   src={profile.profile_image}
