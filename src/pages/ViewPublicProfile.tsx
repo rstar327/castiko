@@ -3,6 +3,7 @@ import { useParams, Navigate, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Session } from '@supabase/supabase-js';
+import { Helmet } from 'react-helmet-async';
 import {
   User, MapPin, Calendar, Languages,
   Instagram, Facebook, ExternalLink, Briefcase,
@@ -23,17 +24,6 @@ import ImdbLogo from '@/components/ui/ImdbLogo';
 import type { UserProfile } from '@/context/auth/types';
 import { sendProfileViewNotification, triggerProfileViewNotification } from '@/services/notificationService';
 import { ShareProfileDialog } from '@/components/ui/share-profile-dialog';
-import { testNotificationSystem } from '@/utils/testNotification';
-import { debugNotificationSystem } from '@/utils/debugNotifications';
-
-// ADD THESE NEW IMPORTS FOR META TAGS
-import { 
-  updateMetaTags, 
-  addStructuredData, 
-  cleanupMetaTags, 
-  preloadProfileImages,
-  setLoadingMetaTags 
-} from '@/utils/metaUtils';
 
 // Define types to match the database structure
 type SocialLinks = {
@@ -76,6 +66,130 @@ type ProfileData = {
 type ViewPublicProfileProps = {
   isUsernameRoute?: boolean;
 }
+
+// Helper function to get absolute URL
+const getAbsoluteUrl = (path: string): string => {
+  const baseUrl = window.location.origin;
+  return path.startsWith('http') ? path : `${baseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
+};
+
+// Meta Tags Component using React Helmet
+const ProfileMetaTags = ({ profile }: { profile: ProfileData }) => {
+  const fullName = `${profile.first_name || ''} ${profile.last_name || ''}`.trim();
+  const title = `${fullName} - Actor Profile | Castiko`;
+  const description = profile.introduction || `${fullName} - Professional actor profile on Castiko. View portfolio, photos, and contact information.`;
+  const image = getAbsoluteUrl(profile.profile_image || '/logo-transparent.png');
+  const url = window.location.href;
+
+  // Build social media links for structured data
+  const sameAs = [
+    profile.social?.instagram ? `https://instagram.com/${profile.social.instagram.replace('@', '')}` : null,
+    profile.social?.imdb ? `https://www.imdb.com/name/${profile.social.imdb}` : null,
+    profile.social?.website ? profile.social.website : null
+  ].filter(Boolean);
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": fullName,
+    "description": description,
+    "image": image,
+    "url": url,
+    "jobTitle": "Actor",
+    "worksFor": {
+      "@type": "Organization",
+      "name": "Castiko",
+      "url": window.location.origin
+    },
+    ...(profile.first_name && { "givenName": profile.first_name }),
+    ...(profile.last_name && { "familyName": profile.last_name }),
+    ...(profile.location && {
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": profile.location
+      }
+    }),
+    ...(sameAs.length > 0 && { "sameAs": sameAs }),
+    ...(profile.skills && profile.skills.length > 0 && {
+      "hasOccupation": {
+        "@type": "Occupation",
+        "name": "Actor",
+        "skills": profile.skills.join(', ')
+      }
+    })
+  };
+
+  return (
+    <Helmet>
+      {/* Primary Meta Tags */}
+      <title>{title}</title>
+      <meta name="description" content={description} />
+      <meta name="keywords" content={`${fullName}, actor, casting, portfolio, Castiko${profile.location ? `, ${profile.location}` : ''}`} />
+      <meta name="author" content="Castiko" />
+      <meta name="robots" content="index, follow" />
+      
+      {/* Canonical URL */}
+      <link rel="canonical" href={url} />
+      
+      {/* Open Graph / Facebook */}
+      <meta property="og:type" content="profile" />
+      <meta property="og:site_name" content="Castiko" />
+      <meta property="og:title" content={title} />
+      <meta property="og:description" content={description} />
+      <meta property="og:image" content={image} />
+      <meta property="og:image:secure_url" content={image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={`${fullName} - Actor Profile Photo`} />
+      <meta property="og:url" content={url} />
+      <meta property="og:locale" content="en_US" />
+      
+      {/* Twitter Card */}
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:site" content="@Castiko" />
+      <meta name="twitter:creator" content="@Castiko" />
+      <meta name="twitter:title" content={title} />
+      <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={image} />
+      <meta name="twitter:image:alt" content={`${fullName} - Actor Profile Photo`} />
+      
+      {/* WhatsApp and other platforms */}
+      <meta property="og:image:type" content="image/jpeg" />
+      
+      {/* Profile-specific Open Graph */}
+      {profile.first_name && <meta property="profile:first_name" content={profile.first_name} />}
+      {profile.last_name && <meta property="profile:last_name" content={profile.last_name} />}
+      {profile.username && <meta property="profile:username" content={profile.username} />}
+      
+      {/* Structured Data */}
+      <script type="application/ld+json">
+        {JSON.stringify(structuredData, null, 2)}
+      </script>
+    </Helmet>
+  );
+};
+
+// Loading Meta Tags Component
+const LoadingMetaTags = ({ username }: { username?: string }) => {
+  const title = username ? `${username} - Actor Profile | Castiko` : 'Actor Profile | Castiko';
+  const description = 'Professional actor profile on Castiko. View portfolio, photos, and contact information.';
+  const image = getAbsoluteUrl('/logo-transparent.png');
+  const url = window.location.href;
+
+  return (
+    <Helmet>
+      <title>{title}</title>
+      <meta name="description" content={description} />
+      <meta property="og:title" content={title} />
+      <meta property="og:description" content={description} />
+      <meta property="og:image" content={image} />
+      <meta property="og:url" content={url} />
+      <meta name="twitter:title" content={title} />
+      <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={image} />
+    </Helmet>
+  );
+};
 
 // Animation wrapper component for sections
 const Section = ({ children }: { children: React.ReactNode }) => (
@@ -178,7 +292,6 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
       return false;
     }
 
-    console.log('🔍 Checking authentication status...');
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError) {
       console.error('❌ Auth check failed:', authError);
@@ -186,7 +299,6 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
       console.log('✅ Auth check successful. Current user:', authData.user?.id || 'Anonymous');
     }
 
-    console.log('🚀 Method 1: Direct database insertion');
     try {
       const notificationData = {
         user_id: profileOwnerId,
@@ -195,8 +307,6 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
         type: 'info',
         read: false
       };
-
-      console.log('📝 Notification data:', notificationData);
 
       const { data, error } = await supabase
         .from('notifications')
@@ -208,76 +318,13 @@ const createProfileViewNotification = async (profileOwnerId: string, viewerName:
         console.error('❌ Direct insertion failed:', error);
       } else {
         console.log('✅ Direct insertion successful!', data);
-        console.log('🔔 ===== NOTIFICATION CREATED SUCCESSFULLY =====');
         return true;
       }
     } catch (directError) {
       console.error('❌ Direct insertion exception:', directError);
     }
 
-    console.log('🚀 Method 2: Using service function');
-    try {
-      const serviceResult = await triggerProfileViewNotification(profileOwnerId, viewerName);
-
-      if (serviceResult && (typeof serviceResult === 'object') && ('success' in serviceResult ? serviceResult.success !== false : true)) {
-        console.log('✅ Service function successful:', serviceResult);
-        console.log('🔔 ===== NOTIFICATION CREATED VIA SERVICE =====');
-        return true;
-      } else {
-        console.error('❌ Service function failed:', serviceResult);
-      }
-    } catch (serviceError) {
-      console.error('❌ Service function exception:', serviceError);
-    }
-
-    console.log('🚀 Method 3: Trying RPC function');
-    try {
-      const { data: rpcData, error: rpcError } = await supabase.rpc('track_profile_view', {
-        profile_id_param: profileOwnerId,
-        viewer_id_param: authData.user?.id || null,
-        viewer_name_param: viewerName,
-        is_anonymous: !authData.user
-      });
-
-      if (rpcError) {
-        console.error('❌ RPC function failed:', rpcError);
-      } else {
-        console.log('✅ RPC function successful:', rpcData);
-        if (rpcData && rpcData.success) {
-          console.log('🔔 ===== NOTIFICATION CREATED VIA RPC =====');
-          return true;
-        }
-      }
-    } catch (rpcError) {
-      console.error('❌ RPC function exception:', rpcError);
-    }
-
-    console.log('🚀 Method 4: Minimal insertion attempt');
-    try {
-      const { data: minimalData, error: minimalError } = await supabase
-        .from('notifications')
-        .insert({
-          user_id: profileOwnerId,
-          title: 'Profile View',
-          message: 'Your profile was viewed'
-        })
-        .select()
-        .single();
-
-      if (minimalError) {
-        console.error('❌ Minimal insertion failed:', minimalError);
-      } else {
-        console.log('✅ Minimal insertion successful:', minimalData);
-        console.log('🔔 ===== NOTIFICATION CREATED (MINIMAL) =====');
-        return true;
-      }
-    } catch (minimalException) {
-      console.error('❌ Minimal insertion exception:', minimalException);
-    }
-
-    console.error('❌ ===== ALL NOTIFICATION METHODS FAILED =====');
     return false;
-
   } catch (error) {
     console.error('❌ ===== NOTIFICATION CREATION CRASHED =====', error);
     return false;
@@ -304,23 +351,10 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   // State to control burger menu
   const [notificationSent, setNotificationSent] = useState(false);
 
-  // Auth handling - prioritize direct Supabase check for reliability but don't block UI on it
+  // Auth handling
   const { isLoggedIn: directAuthLoggedIn, isLoading: directAuthLoading, sessionData: directAuthSessionData } = useDirectAuthCheck();
   const auth = useAuth();
-
-  // Use direct auth check as the primary source of truth
   const isUserAuthenticated = directAuthLoggedIn;
-
-  // META TAGS SETUP - Set loading meta tags immediately when component mounts
-  useEffect(() => {
-    const usernameForMeta = isUsernameLookup ? userIdentifier : undefined;
-    setLoadingMetaTags(usernameForMeta);
-    
-    // Cleanup function
-    return () => {
-      cleanupMetaTags();
-    };
-  }, [userIdentifier, isUsernameLookup]);
 
   // Toggle menu function
   const toggleMenu = () => {
@@ -409,17 +443,6 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isGalleryOpen]);
-
-  // Silently log auth state without warnings - only in development
-  React.useEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
-      console.log('Auth state (no impact on page access):', {
-        directCheck: directAuthLoggedIn,
-        contextAuth: auth.isAuthenticated,
-        sessionData: directAuthSessionData ? 'exists' : 'none'
-      });
-    }
-  }, [directAuthLoggedIn, auth.isAuthenticated, directAuthSessionData]);
 
   // Simple navigation function that works on all devices
   const safeNavigate = (path: string) => {
@@ -537,68 +560,14 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     retry: false,
   });
 
-  // META TAGS AND SEO EFFECT - This is the key addition for social media sharing
-  useEffect(() => {
-    if (profile && !isLoading && !error) {
-      console.log('🔧 Updating meta tags and SEO for profile:', profile.first_name, profile.last_name);
-      
-      // Update meta tags for social media sharing
-      updateMetaTags(profile);
-      
-      // Add structured data for better SEO
-      addStructuredData(profile);
-      
-      // Preload important images for better performance
-      preloadProfileImages(profile);
-
-      console.log('✅ Meta tags, structured data, and image preloading completed');
-    }
-  }, [profile, isLoading, error]);
-
-  // Update meta tags when URL changes (for navigation between profiles)
-  useEffect(() => {
-    if (profile) {
-      console.log('🔄 URL changed, updating meta tags for:', userIdentifier);
-      updateMetaTags(profile);
-    }
-  }, [profile, userIdentifier]);
-
-  // Handle browser back/forward navigation and update meta tags accordingly
-  useEffect(() => {
-    const handlePopState = () => {
-      if (profile) {
-        setTimeout(() => {
-          updateMetaTags(profile);
-        }, 100);
-      }
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, [profile]);
-
   // Add notification useEffect
   React.useEffect(() => {
-    console.log('🔍 === PROFILE VIEW NOTIFICATION EFFECT TRIGGERED ===');
-    console.log('Profile loaded:', !!profile);
-    console.log('Notification sent:', notificationSent);
-    console.log('Profile ID:', profile?.id);
-    console.log('Current user:', auth.user?.id || 'No user');
-
     if (profile && !notificationSent) {
-      console.log('✅ Profile loaded, preparing to create notification for profile ID:', profile.id);
-
       const currentUserObj = auth.user || null;
       let viewerName = 'Someone';
-      let isViewerAuthenticated = false;
 
       if (currentUserObj) {
-        isViewerAuthenticated = true;
-
         if (currentUserObj.id === profile.id) {
-          console.log('ℹ️ User is viewing their own profile, skipping notification');
           setNotificationSent(true);
           return;
         }
@@ -610,70 +579,20 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
           currentUserObj.email?.split('@')[0] ||
           currentUserObj.email ||
           'A registered user';
-
-        console.log(`🔐 Authenticated user "${viewerName}" (${currentUserObj.id}) viewing profile`);
-      } else {
-        console.log('👤 Anonymous user viewing profile');
       }
 
       const sendNotification = async () => {
         try {
-          console.log(`🚀 IMMEDIATE notification send to ${profile.id} from "${viewerName}"`);
-          console.log('📊 Notification context:', {
-            profileId: profile.id,
-            viewerName,
-            isAuthenticated: isViewerAuthenticated,
-            timestamp: new Date().toISOString()
-          });
-
           const success = await createProfileViewNotification(profile.id, viewerName);
-
-          if (success) {
-            console.log('✅ Successfully created profile view notification');
-            console.log('🎉 === NOTIFICATION PROCESS COMPLETED SUCCESSFULLY ===');
-          } else {
-            console.error('❌ Failed to create profile view notification');
-            console.error('💥 === NOTIFICATION PROCESS FAILED ===');
-
-            console.log('🔄 Attempting aggressive fallback...');
-            try {
-              const { data: fallbackData, error: fallbackError } = await supabase
-                .from('notifications')
-                .insert({
-                  user_id: profile.id,
-                  title: 'Profile View',
-                  message: `${viewerName} viewed your profile`,
-                })
-                .select()
-                .single();
-
-              if (fallbackError) {
-                console.error('❌ Aggressive fallback also failed:', fallbackError);
-              } else {
-                console.log('✅ Aggressive fallback successful:', fallbackData);
-              }
-            } catch (fallbackException) {
-              console.error('❌ Fallback exception:', fallbackException);
-            }
-          }
+          console.log(success ? '✅ Notification sent' : '❌ Notification failed');
         } catch (error) {
-          console.error('❌ Exception during notification creation:', error);
-          console.error('💥 === NOTIFICATION PROCESS CRASHED ===');
+          console.error('❌ Notification error:', error);
         } finally {
-          console.log('🏁 Setting notification sent flag to true');
           setNotificationSent(true);
         }
       };
 
-      console.log('⚡ Sending notification IMMEDIATELY...');
       sendNotification();
-
-    } else {
-      if (!profile) {
-        console.log('⚠️ No profile loaded yet, waiting...');
-      } else if (notificationSent) {
-        console.log('ℹ️ Notification already sent, skipping...');
-      }
     }
   }, [profile, notificationSent, auth.user]);
 
@@ -683,11 +602,15 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   // Combined error state
   const errorProfile = error;
 
+  // Show loading state with meta tags
   if (isLoadingProfile) {
     return (
-      <div className="container mx-auto px-4 py-4 sm:py-8">
-        <PublicProfileSkeleton />
-      </div>
+      <>
+        <LoadingMetaTags username={isUsernameLookup ? userIdentifier : undefined} />
+        <div className="container mx-auto px-4 py-4 sm:py-8">
+          <PublicProfileSkeleton />
+        </div>
+      </>
     );
   }
 
@@ -708,24 +631,27 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
     }
 
     return (
-      <div className="container mx-auto px-4 py-4 sm:py-8">
-        <Card>
-          <CardContent className="p-6 text-center">
-            <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <User className="w-10 h-10 text-blue-500" />
-            </div>
-            <h2 className="text-2xl font-bold mb-2">{errorTitle}</h2>
-            <p className="text-gray-600">
-              {errorMessage}
-            </p>
-            <div className="mt-6">
-              <Link to="/" className="text-purple-800 hover:underline">
-                Return to Home
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <>
+        <LoadingMetaTags username={isUsernameLookup ? userIdentifier : undefined} />
+        <div className="container mx-auto px-4 py-4 sm:py-8">
+          <Card>
+            <CardContent className="p-6 text-center">
+              <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <User className="w-10 h-10 text-blue-500" />
+              </div>
+              <h2 className="text-2xl font-bold mb-2">{errorTitle}</h2>
+              <p className="text-gray-600">
+                {errorMessage}
+              </p>
+              <div className="mt-6">
+                <Link to="/" className="text-purple-800 hover:underline">
+                  Return to Home
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </>
     );
   }
 
@@ -733,229 +659,207 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
   const initials = `${profile.first_name?.[0] || ''}${profile.last_name?.[0] || ''}`;
 
   return (
-    <div className="font-catamaran bg-[#f6f6f4] text-[#2b2b2b] min-h-screen">
-      {/* Header with back button and menu */}
-      <div className="bg-purple-800 text-white p-4 flex justify-between items-center relative">
-        <Link to="/"
-          className="text-2xl p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors"
-          aria-label="Go back to home"
-        >
-          <ArrowLeft size={24} />
-        </Link>
-        <button
-          onClick={toggleMenu}
-          className="p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors focus:outline-none"
-          id="menu-button"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-        >
-          {menuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
-
-        {/* Burger Menu Dropdown for all users */}
-        {menuOpen && (
-          <div
-            id="burger-menu"
-            className="absolute top-full right-0 mt-1 bg-white rounded-md shadow-lg py-2 w-64 max-w-[90vw] z-50 border border-gray-200 animate-in fade-in slide-in-from-top-5 duration-200"
+    <>
+      {/* React Helmet Meta Tags */}
+      <ProfileMetaTags profile={profile} />
+      
+      <div className="font-catamaran bg-[#f6f6f4] text-[#2b2b2b] min-h-screen">
+        {/* Header with back button and menu */}
+        <div className="bg-purple-800 text-white p-4 flex justify-between items-center relative">
+          <Link to="/"
+            className="text-2xl p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors"
+            aria-label="Go back to home"
           >
-            <div className="px-4 py-2 border-b border-gray-100">
-              <h3 className="font-semibold" style={{ color: "#780177" }}>Castiko Menu</h3>
-            </div>
+            <ArrowLeft size={24} />
+          </Link>
+          <button
+            onClick={toggleMenu}
+            className="p-2 -m-2 rounded-full hover:bg-purple-700 transition-colors focus:outline-none"
+            id="menu-button"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+          >
+            {menuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
 
-            <Link
-              to="/"
-              className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200"
-              onClick={closeMenu}
-              style={{ color: "#780177" }}
+          {/* Burger Menu Dropdown */}
+          {menuOpen && (
+            <div
+              id="burger-menu"
+              className="absolute top-full right-0 mt-1 bg-white rounded-md shadow-lg py-2 w-64 max-w-[90vw] z-50 border border-gray-200 animate-in fade-in slide-in-from-top-5 duration-200"
             >
-              <Home size={18} className="mr-3" style={{ color: "#780177" }} />
-              <span>Home</span>
-            </Link>
+              <div className="px-4 py-2 border-b border-gray-100">
+                <h3 className="font-semibold" style={{ color: "#780177" }}>Castiko Menu</h3>
+              </div>
 
-            {!isUserAuthenticated && (
-              <>
+              <Link
+                to="/"
+                className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200"
+                onClick={closeMenu}
+                style={{ color: "#780177" }}
+              >
+                <Home size={18} className="mr-3" style={{ color: "#780177" }} />
+                <span>Home</span>
+              </Link>
+
+              {!isUserAuthenticated && (
+                <>
+                  <Link
+                    to="/signup"
+                    className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200 font-medium"
+                    onClick={closeMenu}
+                    style={{ color: "#780177" }}
+                  >
+                    <User size={18} className="mr-3" style={{ color: "#780177" }} />
+                    <span>Create Your Profile</span>
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200"
+                    onClick={closeMenu}
+                    style={{ color: "#780177" }}
+                  >
+                    <User size={18} className="mr-3" style={{ color: "#780177" }} />
+                    <span>Login</span>
+                  </Link>
+                </>
+              )}
+
+              {isUserAuthenticated && (
                 <Link
-                  to="/signup"
+                  to="/my-profile"
                   className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200 font-medium"
                   onClick={closeMenu}
                   style={{ color: "#780177" }}
                 >
                   <User size={18} className="mr-3" style={{ color: "#780177" }} />
-                  <span>Create Your Profile</span>
+                  <span>My Profile</span>
                 </Link>
-                <Link
-                  to="/login"
-                  className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200"
-                  onClick={closeMenu}
-                  style={{ color: "#780177" }}
-                >
-                  <User size={18} className="mr-3" style={{ color: "#780177" }} />
-                  <span>Login</span>
-                </Link>
-              </>
-            )}
-
-            {isUserAuthenticated && (
-              <Link
-                to="/my-profile"
-                className="flex items-center px-4 py-3 hover:bg-gray-100 transition-colors duration-200 font-medium"
-                onClick={closeMenu}
-                style={{ color: "#780177" }}
-              >
-                <User size={18} className="mr-3" style={{ color: "#780177" }} />
-                <span>My Profile</span>
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="max-w-4xl mx-auto px-4 py-6 pb-24">
-        {/* Profile Header Section */}
-        <Section>
-          <div className="flex flex-col items-center mb-6 rounded-lg">
-            <div className="w-40 aspect-square overflow-hidden mb-4 rounded-lg">
-              {profile.profile_image ? (
-                <img
-                  src={profile.profile_image}
-                  alt={`${profile.first_name} ${profile.last_name}`}
-                  className="w-full h-full object-cover rounded-lg"
-                />
-              ) : (
-                <div className="w-full h-full bg-purple-200 flex items-center justify-center rounded-lg">
-                  <span className="text-4xl text-purple-800 rounded-lg">{initials}</span>
-                </div>
               )}
             </div>
+          )}
+        </div>
 
-            <div className="text-center">
-              <h1 className="text-2xl md:text-4xl font-bold mb-2" style={{ color: "#780177" }}>
-                {profile.first_name} {profile.last_name}
-              </h1>
-              <p className="text-base md:text-lg mb-4">
-                {profile.introduction ?
-                  profile.introduction :
-                  'Actor profile'}
-              </p>
-              <div className="flex justify-center space-x-4 mt-2">
-                {profile.social?.instagram && (
-                  <a
-                    href={`https://instagram.com/${profile.social.instagram}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-pink-500 p-2 rounded-full text-white"
-                  >
-                    <Instagram size={20} />
-                  </a>
-                )}
-                {profile.social?.imdb && (
-                  <a
-                    href={`https://www.imdb.com/name/${profile.social.imdb}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-yellow-400 p-2 rounded-full text-white"
-                  >
-                    <ImdbLogo className="w-5 h-5" />
-                  </a>
-                )}
-                {profile.social?.website && (
-                  <a
-                    href={profile.social.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-blue-500 p-2 rounded-full text-white"
-                  >
-                    <ExternalLink size={20} />
-                  </a>
+        <div className="max-w-4xl mx-auto px-4 py-6 pb-24">
+          {/* Profile Header Section */}
+          <Section>
+            <div className="flex flex-col items-center mb-6 rounded-lg">
+              <div className="w-40 aspect-square overflow-hidden mb-4 rounded-lg">
+                {profile.profile_image ? (
+                  <img
+                    src={profile.profile_image}
+                    alt={`${profile.first_name} ${profile.last_name}`}
+                    className="w-full h-full object-cover rounded-lg"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-purple-200 flex items-center justify-center rounded-lg">
+                    <span className="text-4xl text-purple-800 rounded-lg">{initials}</span>
+                  </div>
                 )}
               </div>
-            </div>
-          </div>
-        </Section>
 
-        {/* Profile Details Cards */}
-        <Section>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            <Card className="p-4">
-              <div className="text-2xl">↕️</div>
-              <p>{profile.height}</p>
-            </Card>
-            {profile.screen_age_min && profile.screen_age_max && (
-              <Card className="p-4">
-                <div className="text-2xl">🗓</div>
-                <p>{profile.screen_age_min} - {profile.screen_age_max} yrs</p>
-              </Card>
-            )}
-            {profile.location && (
-              <Card className="p-4">
-                <div className="text-2xl">📍</div>
-                <p>{profile.location}</p>
-              </Card>
-            )}
-            {(profile.whatsapp_link || profile.phone_number) && (
-              <Card className="p-4">
-                {(() => {
-                  const whatsappUrl = profile.whatsapp_link
-                    ? validateWhatsAppLink(profile.whatsapp_link)
-                    : generateWhatsAppLink(profile.phone_number);
-
-                  if (process.env.NODE_ENV === 'development') {
-                    console.log('WhatsApp URL:', {
-                      original: profile.whatsapp_link || profile.phone_number,
-                      processed: whatsappUrl
-                    });
-                  }
-
-                  return (
+              <div className="text-center">
+                <h1 className="text-2xl md:text-4xl font-bold mb-2" style={{ color: "#780177" }}>
+                  {profile.first_name} {profile.last_name}
+                </h1>
+                <p className="text-base md:text-lg mb-4">
+                  {profile.introduction ?
+                    profile.introduction :
+                    'Actor profile'}
+                </p>
+                <div className="flex justify-center space-x-4 mt-2">
+                  {profile.social?.instagram && (
                     <a
-                      href={whatsappUrl}
+                      href={`https://instagram.com/${profile.social.instagram}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex flex-col items-center justify-center"
-                      aria-label="Contact on WhatsApp"
+                      className="bg-pink-500 p-2 rounded-full text-white"
                     >
-                      <div className="bg-green-500 hover:bg-green-600 transition-colors duration-200 text-white p-2 rounded-full w-10 h-10 flex items-center justify-center">
-                        <Phone size={18} />
-                      </div>
-                      <span className="text-xs mt-1 text-green-600">WhatsApp</span>
+                      <Instagram size={20} />
                     </a>
-                  );
-                })()}
-              </Card>
-            )}
-          </div>
-        </Section>
-
-        {/* Photos Gallery */}
-        {profile.photos && profile.photos.length > 0 && (
-          <Section>
-            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Photos & Headshots</h2>
-            <div className="grid grid-cols-2 gap-2 max-w-2xl mx-auto">
-              {profile.photos.length > 0 && (
-                <div className="row-span-2 col-span-1 cursor-pointer group" onClick={() => openGallery(0)}>
-                  <div className="w-full bg-gray-100 rounded-2xl aspect-[3/4] overflow-hidden relative">
-                    <img
-                      src={profile.photos[0]}
-                      className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
-                      alt="Gallery 1"
-                    />
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
+                  )}
+                  {profile.social?.imdb && (
+                    <a
+                      href={`https://www.imdb.com/name/${profile.social.imdb}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-yellow-400 p-2 rounded-full text-white"
+                    >
+                      <ImdbLogo className="w-5 h-5" />
+                    </a>
+                  )}
+                  {profile.social?.website && (
+                    <a
+                      href={profile.social.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-blue-500 p-2 rounded-full text-white"
+                    >
+                      <ExternalLink size={20} />
+                    </a>
+                  )}
                 </div>
+              </div>
+            </div>
+          </Section>
+
+          {/* Profile Details Cards */}
+          <Section>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+              <Card className="p-4">
+                <div className="text-2xl">↕️</div>
+                <p>{profile.height}</p>
+              </Card>
+              {profile.screen_age_min && profile.screen_age_max && (
+                <Card className="p-4">
+                  <div className="text-2xl">🗓</div>
+                  <p>{profile.screen_age_min} - {profile.screen_age_max} yrs</p>
+                </Card>
               )}
-              <div className="grid grid-cols-1 gap-2">
-                {profile.photos.length > 1 && (
-                  <div className="cursor-pointer group" onClick={() => openGallery(1)}>
-                    <div className="w-full bg-gray-100 rounded-2xl aspect-[4/3] overflow-hidden relative">
+              {profile.location && (
+                <Card className="p-4">
+                  <div className="text-2xl">📍</div>
+                  <p>{profile.location}</p>
+                </Card>
+              )}
+              {(profile.whatsapp_link || profile.phone_number) && (
+                <Card className="p-4">
+                  {(() => {
+                    const whatsappUrl = profile.whatsapp_link
+                      ? validateWhatsAppLink(profile.whatsapp_link)
+                      : generateWhatsAppLink(profile.phone_number);
+
+                    return (
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex flex-col items-center justify-center"
+                        aria-label="Contact on WhatsApp"
+                      >
+                        <div className="bg-green-500 hover:bg-green-600 transition-colors duration-200 text-white p-2 rounded-full w-10 h-10 flex items-center justify-center">
+                          <Phone size={18} />
+                        </div>
+                        <span className="text-xs mt-1 text-green-600">WhatsApp</span>
+                      </a>
+                    );
+                  })()}
+                </Card>
+              )}
+            </div>
+          </Section>
+
+          {/* Photos Gallery */}
+          {profile.photos && profile.photos.length > 0 && (
+            <Section>
+              <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Photos & Headshots</h2>
+              <div className="grid grid-cols-2 gap-2 max-w-2xl mx-auto">
+                {profile.photos.length > 0 && (
+                  <div className="row-span-2 col-span-1 cursor-pointer group" onClick={() => openGallery(0)}>
+                    <div className="w-full bg-gray-100 rounded-2xl aspect-[3/4] overflow-hidden relative">
                       <img
-                        src={profile.photos[1]}
+                        src={profile.photos[0]}
                         className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
-                        alt="Gallery 2"
+                        alt="Gallery 1"
                       />
                       <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
                         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -967,261 +871,281 @@ export default function ViewPublicProfile({ isUsernameRoute = false }: ViewPubli
                     </div>
                   </div>
                 )}
-                {profile.photos.length > 2 && (
-                  <div className="cursor-pointer group" onClick={() => openGallery(2)}>
-                    <div className="w-full bg-gray-100 rounded-2xl aspect-[4/3] overflow-hidden relative">
-                      <img
-                        src={profile.photos[2]}
-                        className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
-                        alt="Gallery 3"
-                      />
-                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
-                          </svg>
+                <div className="grid grid-cols-1 gap-2">
+                  {profile.photos.length > 1 && (
+                    <div className="cursor-pointer group" onClick={() => openGallery(1)}>
+                      <div className="w-full bg-gray-100 rounded-2xl aspect-[4/3] overflow-hidden relative">
+                        <img
+                          src={profile.photos[1]}
+                          className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                          alt="Gallery 2"
+                        />
+                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                            </svg>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-              <div className="col-span-2 grid grid-cols-2 gap-2">
-                {profile.photos.slice(3, 5).map((photo, i) => (
-                  <div key={i + 3} className="cursor-pointer group" onClick={() => openGallery(i + 3)}>
-                    <div className="w-full bg-gray-100 rounded-2xl aspect-square overflow-hidden relative">
-                      <img
-                        src={photo}
-                        className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
-                        alt={`Gallery ${i + 4}`}
-                      />
-                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
-                          </svg>
+                  )}
+                  {profile.photos.length > 2 && (
+                    <div className="cursor-pointer group" onClick={() => openGallery(2)}>
+                      <div className="w-full bg-gray-100 rounded-2xl aspect-[4/3] overflow-hidden relative">
+                        <img
+                          src={profile.photos[2]}
+                          className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                          alt="Gallery 3"
+                        />
+                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                            </svg>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Section>
-        )}
-
-        {/* Introduction Video */}
-        {profile.introduction_video && isValidYouTubeUrl(profile.introduction_video) && (
-          <Section>
-            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Intro</h2>
-            <div className="w-full mx-auto max-w-[800px] md:max-w-[700px] sm:max-w-[90%] md:w-[80%] rounded-2xl overflow-hidden">
-              <div className="relative w-full" style={{ paddingBottom: "75%" }}>
-                <iframe
-                  className="absolute top-0 left-0 w-full h-full rounded-2xl"
-                  src={getYouTubeEmbedUrl(profile.introduction_video)}
-                  title="Introduction Video"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                ></iframe>
-              </div>
-            </div>
-          </Section>
-        )}
-
-        {/* Languages Section */}
-        {profile.languages && profile.languages.length > 0 && (
-          <Section>
-            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Languages</h2>
-            <p className="text-left">{profile.languages.join(', ')}</p>
-          </Section>
-        )}
-
-        {/* Skills Section */}
-        {profile.skills && profile.skills.length > 0 && (
-          <Section>
-            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Skills</h2>
-            <p className="text-left">
-              {profile.skills.map(skill => extractSkillName(skill)).join(', ')}
-            </p>
-          </Section>
-        )}
-
-        {/* Education Section */}
-        {profile.education && (
-          <Section>
-            <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Education</h2>
-            <p className="text-left">{profile.education}</p>
-          </Section>
-        )}
-
-        {/* Work Links Section */}
-        {profile.additional_videos && Array.isArray(profile.additional_videos) && profile.additional_videos.length > 0 && (
-          <Section>
-            <h2 className="text-xl font-bold text-purple-800 mb-6 text-left">Work Links</h2>
-            <div className="flex flex-col gap-8">
-              {profile.additional_videos.map((video, index) => {
-                const videoUrl = typeof video === 'string' ? video : video?.url;
-
-                if (!videoUrl || typeof videoUrl !== 'string') return null;
-
-                if (isValidYouTubeUrl(videoUrl)) {
-                  return (
-                    <div key={index} className="w-full mx-auto max-w-[800px] md:max-w-[700px] sm:max-w-[90%] md:w-[80%] rounded-2xl overflow-hidden">
-                      <div className="relative w-full" style={{ paddingBottom: "75%" }}>
-                        <iframe
-                          className="absolute top-0 left-0 w-full h-full rounded-2xl"
-                          src={getYouTubeEmbedUrl(videoUrl)}
-                          title={`Work video ${index + 1}`}
-                          frameBorder="0"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        ></iframe>
+                  )}
+                </div>
+                <div className="col-span-2 grid grid-cols-2 gap-2">
+                  {profile.photos.slice(3, 5).map((photo, i) => (
+                    <div key={i + 3} className="cursor-pointer group" onClick={() => openGallery(i + 3)}>
+                      <div className="w-full bg-gray-100 rounded-2xl aspect-square overflow-hidden relative">
+                        <img
+                          src={photo}
+                          className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                          alt={`Gallery ${i + 4}`}
+                        />
+                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                            </svg>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  );
-                }
-                return null;
-              })}
-            </div>
-          </Section>
-        )}
+                  ))}
+                </div>
+              </div>
+            </Section>
+          )}
 
-        {/* Footer Section */}
-        <Section>
-          <div className="text-center text-sm mt-10">
-            <div className="relative py-4">
-              <svg className="w-full" viewBox="0 0 960 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 30C240 70 720 70 960 30" stroke="#800080" strokeWidth="3" />
-              </svg>
-            </div>
-            <p className="text-gray-600 mt-6">Made with love on</p>
-            <div className="my-3 flex justify-center">
-              <img src="/logo-transparent.png" alt="Castiko" className="h-16" />
-            </div>
-            {!isUserAuthenticated ? (
-              <div>
-                <Link to="/signup">
-                  <button className="mt-4 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center">
-                    <span className="text-lg">Make Your Own Free Profile</span>
-                    <span className="bg-emerald-400 rounded-full p-1 ml-4">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                      </svg>
-                    </span>
-                  </button>
+          {/* Introduction Video */}
+          {profile.introduction_video && isValidYouTubeUrl(profile.introduction_video) && (
+            <Section>
+              <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Intro</h2>
+              <div className="w-full mx-auto max-w-[800px] md:max-w-[700px] sm:max-w-[90%] md:w-[80%] rounded-2xl overflow-hidden">
+                <div className="relative w-full" style={{ paddingBottom: "75%" }}>
+                  <iframe
+                    className="absolute top-0 left-0 w-full h-full rounded-2xl"
+                    src={getYouTubeEmbedUrl(profile.introduction_video)}
+                    title="Introduction Video"
+                    frameBorder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  ></iframe>
+                </div>
+              </div>
+            </Section>
+          )}
+
+          {/* Languages Section */}
+          {profile.languages && profile.languages.length > 0 && (
+            <Section>
+              <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Languages</h2>
+              <p className="text-left">{profile.languages.join(', ')}</p>
+            </Section>
+          )}
+
+          {/* Skills Section */}
+          {profile.skills && profile.skills.length > 0 && (
+            <Section>
+              <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Skills</h2>
+              <p className="text-left">
+                {profile.skills.map(skill => extractSkillName(skill)).join(', ')}
+              </p>
+            </Section>
+          )}
+
+          {/* Education Section */}
+          {profile.education && (
+            <Section>
+              <h2 className="text-xl font-bold text-purple-800 mb-2 text-left">Education</h2>
+              <p className="text-left">{profile.education}</p>
+            </Section>
+          )}
+
+          {/* Work Links Section */}
+          {profile.additional_videos && Array.isArray(profile.additional_videos) && profile.additional_videos.length > 0 && (
+            <Section>
+              <h2 className="text-xl font-bold text-purple-800 mb-6 text-left">Work Links</h2>
+              <div className="flex flex-col gap-8">
+                {profile.additional_videos.map((video, index) => {
+                  const videoUrl = typeof video === 'string' ? video : video?.url;
+
+                  if (!videoUrl || typeof videoUrl !== 'string') return null;
+
+                  if (isValidYouTubeUrl(videoUrl)) {
+                    return (
+                      <div key={index} className="w-full mx-auto max-w-[800px] md:max-w-[700px] sm:max-w-[90%] md:w-[80%] rounded-2xl overflow-hidden">
+                        <div className="relative w-full" style={{ paddingBottom: "75%" }}>
+                          <iframe
+                            className="absolute top-0 left-0 w-full h-full rounded-2xl"
+                            src={getYouTubeEmbedUrl(videoUrl)}
+                            title={`Work video ${index + 1}`}
+                            frameBorder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          ></iframe>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return null;
+                })}
+              </div>
+            </Section>
+          )}
+
+          {/* Footer Section */}
+          <Section>
+            <div className="text-center text-sm mt-10">
+              <div className="relative py-4">
+                <svg className="w-full" viewBox="0 0 960 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M0 30C240 70 720 70 960 30" stroke="#800080" strokeWidth="3" />
+                </svg>
+              </div>
+              <p className="text-gray-600 mt-6">Made with love on</p>
+              <div className="my-3 flex justify-center">
+                <img src="/logo-transparent.png" alt="Castiko" className="h-16" />
+              </div>
+              {!isUserAuthenticated ? (
+                <div>
+                  <Link to="/signup">
+                    <button className="mt-4 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center">
+                      <span className="text-lg">Make Your Own Free Profile</span>
+                      <span className="bg-emerald-400 rounded-full p-1 ml-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                      </span>
+                    </button>
+                  </Link>
+                </div>
+              ) : (
+                <button
+                  className="mt-6 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center"
+                  onClick={(e) => handleButtonClick(e, '/my-profile')}
+                >
+                  <span className="text-lg">Go to My Profile</span>
+                  <span className="bg-emerald-400 rounded-full p-1 ml-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                  </span>
+                </button>
+              )}
+              <div className="flex justify-center mt-8 mb-4 text-lg">
+                <a
+                  href="https://buymeacoffee.com/shivtandan"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-black hover:underline"
+                >
+                  Donate
+                </a>
+                <span className="mx-4">|</span>
+                <Link to="/" className="text-black hover:underline">
+                  Home
                 </Link>
               </div>
-            ) : (
-              <button
-                className="mt-6 bg-purple-800 text-white py-3 px-8 rounded-full w-full max-w-md mx-auto flex items-center justify-center"
-                onClick={(e) => handleButtonClick(e, '/my-profile')}
-              >
-                <span className="text-lg">Go to My Profile</span>
-                <span className="bg-emerald-400 rounded-full p-1 ml-4">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                  </svg>
-                </span>
-              </button>
-            )}
-            <div className="flex justify-center mt-8 mb-4 text-lg">
-              <a
-                href="https://buymeacoffee.com/shivtandan"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-black hover:underline"
-              >
-                Donate
-              </a>
-              <span className="mx-4">|</span>
-              <Link to="/" className="text-black hover:underline">
-                Home
-              </Link>
             </div>
-          </div>
-        </Section>
-      </div>
-
-      {/* Share Profile Button - Fixed at bottom - Only for authenticated users */}
-      {isUserAuthenticated && (
-        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
-          <ShareProfileDialog
-            profile={profile}
-            trigger={
-              <Button className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl shadow-lg" size="lg">
-                <span className="flex items-center justify-center gap-2">
-                  <Share2 className="h-4 w-4" />
-                  Share Profile
-                </span>
-              </Button>
-            }
-          />
+          </Section>
         </div>
-      )}
 
-      {/* Full-Screen Gallery Modal */}
-      {isGalleryOpen && profile?.photos && profile.photos.length > 0 && (
-        <div className="fixed inset-0 bg-black bg-opacity-95 z-[9999] flex items-center justify-center animate-in fade-in duration-300">
-          {/* Close button */}
-          <button
-            onClick={closeGallery}
-            className="absolute top-4 md:top-6 lg:top-8 right-4 md:right-6 lg:right-8 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
-            aria-label="Close gallery"
-          >
-            <svg className="w-6 h-6 md:w-8 md:h-8 lg:w-10 lg:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-
-          {/* Previous button */}
-          {profile.photos.length > 1 && (
-            <button
-              onClick={prevImage}
-              className="absolute left-4 md:left-8 lg:left-12 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
-              aria-label="Previous image"
-            >
-              <svg className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-          )}
-
-          {/* Next button */}
-          {profile.photos.length > 1 && (
-            <button
-              onClick={nextImage}
-              className="absolute right-4 md:right-8 lg:right-12 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
-              aria-label="Next image"
-            >
-              <svg className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          )}
-
-          {/* Main image */}
-          <div className="flex items-center justify-center w-full h-full p-4 md:p-8 lg:p-12">
-            <img
-              src={profile.photos[currentImageIndex]}
-              alt={`Gallery ${currentImageIndex + 1}`}
-              className="max-w-[90vw] max-h-[85vh] md:max-w-[80vw] md:max-h-[80vh] lg:max-w-[70vw] lg:max-h-[75vh] object-contain rounded-lg shadow-2xl"
+        {/* Share Profile Button - Fixed at bottom - Only for authenticated users */}
+        {isUserAuthenticated && (
+          <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
+            <ShareProfileDialog
+              profile={profile}
+              trigger={
+                <Button className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl shadow-lg" size="lg">
+                  <span className="flex items-center justify-center gap-2">
+                    <Share2 className="h-4 w-4" />
+                    Share Profile
+                  </span>
+                </Button>
+              }
             />
           </div>
+        )}
 
-          {/* Image counter */}
-          <div className="absolute bottom-4 md:bottom-6 lg:bottom-8 left-1/2 transform -translate-x-1/2 text-white bg-black bg-opacity-60 px-4 py-2 md:px-6 md:py-3 rounded-full text-sm md:text-base lg:text-lg font-medium backdrop-blur-sm">
-            {currentImageIndex + 1} / {profile.photos.length}
+        {/* Full-Screen Gallery Modal */}
+        {isGalleryOpen && profile?.photos && profile.photos.length > 0 && (
+          <div className="fixed inset-0 bg-black bg-opacity-95 z-[9999] flex items-center justify-center animate-in fade-in duration-300">
+            {/* Close button */}
+            <button
+              onClick={closeGallery}
+              className="absolute top-4 md:top-6 lg:top-8 right-4 md:right-6 lg:right-8 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
+              aria-label="Close gallery"
+            >
+              <svg className="w-6 h-6 md:w-8 md:h-8 lg:w-10 lg:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            {/* Previous button */}
+            {profile.photos.length > 1 && (
+              <button
+                onClick={prevImage}
+                className="absolute left-4 md:left-8 lg:left-12 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
+                aria-label="Previous image"
+              >
+                <svg className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+            )}
+
+            {/* Next button */}
+            {profile.photos.length > 1 && (
+              <button
+                onClick={nextImage}
+                className="absolute right-4 md:right-8 lg:right-12 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 hover:bg-black hover:bg-opacity-30 transition-all duration-300 z-10 p-2 md:p-3 rounded-full"
+                aria-label="Next image"
+              >
+                <svg className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            )}
+
+            {/* Main image */}
+            <div className="flex items-center justify-center w-full h-full p-4 md:p-8 lg:p-12">
+              <img
+                src={profile.photos[currentImageIndex]}
+                alt={`Gallery ${currentImageIndex + 1}`}
+                className="max-w-[90vw] max-h-[85vh] md:max-w-[80vw] md:max-h-[80vh] lg:max-w-[70vw] lg:max-h-[75vh] object-contain rounded-lg shadow-2xl"
+              />
+            </div>
+
+            {/* Image counter */}
+            <div className="absolute bottom-4 md:bottom-6 lg:bottom-8 left-1/2 transform -translate-x-1/2 text-white bg-black bg-opacity-60 px-4 py-2 md:px-6 md:py-3 rounded-full text-sm md:text-base lg:text-lg font-medium backdrop-blur-sm">
+              {currentImageIndex + 1} / {profile.photos.length}
+            </div>
+
+            {/* Click outside to close */}
+            <div
+              className="absolute inset-0 -z-10"
+              onClick={closeGallery}
+            />
           </div>
-
-          {/* Click outside to close */}
-          <div
-            className="absolute inset-0 -z-10"
-            onClick={closeGallery}
-          />
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </>
   );
 }
 

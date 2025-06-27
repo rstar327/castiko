@@ -6,7 +6,7 @@ import './styles/date-calendar-fixes.css';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import './fixes/reactJSXFix';
 import './utils/date-picker-fix';
-
+import { HelmetProvider } from 'react-helmet-async'
 // @ts-ignore - This is needed for compatibility
 window.React = React;
 
@@ -30,7 +30,9 @@ console.log('🎯 Rendering app...');
 root.render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      <HelmetProvider>
+        <App />
+      </HelmetProvider>
     </ErrorBoundary>
   </React.StrictMode>
 );
