@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
 import { 
@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { supabase } from '@/integrations/supabase/client';
 
 interface BurgerMenuProps {
   isProfilePublic?: boolean;
@@ -23,70 +22,12 @@ interface BurgerMenuProps {
 
 const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-
-  // Fetch unread notification count
-  const fetchUnreadCount = async () => {
-    if (!user?.id) return;
-    
-    try {
-      const { data, error } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact' })
-        .eq('user_id', user.id)
-        .eq('read', false);
-        
-      if (!error) {
-        setUnreadCount(data?.length || 0);
-      }
-    } catch (err) {
-      console.error('Error fetching unread notification count:', err);
-    }
-  };
-
-  // Set up real-time subscription for notification count updates
-  useEffect(() => {
-    if (user?.id) {
-      // Fetch initial count
-      fetchUnreadCount();
-
-      // Set up real-time subscription
-      const channel = supabase
-        .channel(`notifications-count:${user.id}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'notifications',
-            filter: `user_id=eq.${user.id}`
-          },
-          (payload) => {
-            console.log('Notification change detected, updating count');
-            // Refetch count when notifications change
-            fetchUnreadCount();
-          }
-        )
-        .subscribe();
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
-    }
-  }, [user?.id]);
 
   const handleNavigation = (path: string) => {
     setIsOpen(false);
     navigate(path);
-  };
-
-  const handleNotificationsNavigation = () => {
-    setIsOpen(false);
-    navigate('/notifications');
-    // Reset count when user visits notifications page
-    setUnreadCount(0);
   };
 
   const handlePublicProfileNavigation = () => {
@@ -104,27 +45,15 @@ const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
 
   return (
     <div className="relative z-50">
-      {/* Burger Menu Button with Notification Badge */}
+      {/* Burger Menu Button */}
       <Button
         variant="ghost"
         size="icon"
-        className="absolute top-3 right-4 rounded-full bg-white shadow-sm"
-        style={{ 
-          position: 'fixed',
-          top: '12px',
-          right: '16px'
-        }}
+        className="fixed top-3 right-4 z-50 rounded-full bg-white shadow-sm"
         onClick={() => setIsOpen(!isOpen)}
         aria-label={isOpen ? "Close menu" : "Open menu"}
       >
         {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        
-        {/* Notification Badge */}
-        {/* {unreadCount > 0 && ( */}
-          <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
-        {/* )} */}
       </Button>
 
       {/* Overlay */}
@@ -184,19 +113,13 @@ const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
               Edit Profile
             </Button>
             
-            {/* Notifications with Badge */}
             <Button
               variant="ghost"
-              className="justify-start relative"
-              onClick={handleNotificationsNavigation}
+              className="justify-start"
+              onClick={() => handleNavigation('/notifications')}
             >
               <Bell className="mr-2 h-4 w-4" />
               Notifications
-              {/* {unreadCount > 0 && ( */}
-                <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              {/* )} */}
             </Button>
             
             {isProfilePublic && (
@@ -236,4 +159,4 @@ const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
   );
 };
 
-export default BurgerMenu;
+export default BurgerMenu; 
