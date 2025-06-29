@@ -103,23 +103,28 @@ const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
   };
 
   return (
-    <>
+    <div className="relative z-50">
       {/* Burger Menu Button with Notification Badge */}
       <Button
         variant="ghost"
         size="icon"
-        className="fixed top-3 right-4 z-50 rounded-full bg-white shadow-sm relative"
+        className="absolute top-3 right-4 z-50 rounded-full bg-white shadow-sm"
+        style={{ 
+          position: 'fixed',
+          top: '12px',
+          right: '16px'
+        }}
         onClick={() => setIsOpen(!isOpen)}
         aria-label={isOpen ? "Close menu" : "Open menu"}
       >
         {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         
         {/* Notification Badge */}
-        {/* {unreadCount > 0 && ( */}
+        {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
-        {/* )} */}
+        )}
       </Button>
 
       {/* Overlay */}
@@ -187,11 +192,11 @@ const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
             >
               <Bell className="mr-2 h-4 w-4" />
               Notifications
-              {/* {unreadCount > 0 && ( */}
+              {unreadCount > 0 && (
                 <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
-              {/* )} */}
+              )}
             </Button>
             
             {isProfilePublic && (
@@ -227,7 +232,7 @@ const BurgerMenu = ({ isProfilePublic, username }: BurgerMenuProps) => {
           </Button>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 
