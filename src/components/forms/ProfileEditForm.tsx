@@ -192,6 +192,35 @@ interface ProfileEditFormProps {
   isSubmitting?: boolean;
 }
 
+// Helper function to format date for calendar display (fixes timezone issue)
+const formatDateForDisplay = (dateString: string): string => {
+  if (!dateString || !isValidDateFormat(dateString)) return "";
+  
+  try {
+    // Create date using local timezone to avoid day-before display bug
+    const [year, month, day] = dateString.split('-').map(Number);
+    const date = new Date(year, month - 1, day); // month is 0-indexed
+    return format(date, "dd MMMM yyyy");
+  } catch (error) {
+    console.error('Error formatting date for display:', error);
+    return "";
+  }
+};
+
+// Helper function to format date for calendar value (ensures correct date selection)
+const formatDateForCalendar = (dateString: string): Date | null => {
+  if (!dateString || !isValidDateFormat(dateString)) return null;
+  
+  try {
+    // Create date using local timezone
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day); // month is 0-indexed
+  } catch (error) {
+    console.error('Error formatting date for calendar:', error);
+    return null;
+  }
+};
+
 export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = false }: ProfileEditFormProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -238,6 +267,10 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
       additional_videos: Array.isArray(profile.additional_videos) ? profile.additional_videos : [],
     }
   });
+
+  // Watch for form changes to determine if there are any modifications
+  const formState = form.formState;
+  const hasChanges = formState.isDirty || Object.keys(formState.dirtyFields).length > 0;
 
   // Debug logging for date values
   useEffect(() => {
@@ -349,6 +382,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
   }, [profile.additional_videos, form]);
 
   const handleFormSubmit = async (data: z.infer<typeof profileFormSchema>) => {
+    console.log('editing..........')
     if (!user) return;
     
     try {
@@ -479,6 +513,12 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
         window.scrollTo(0, 0);
       }
     }
+  };
+
+  // Handle cancel button click
+  const handleCancel = () => {
+    form.reset();
+    navigate(-1); // Go back to previous page
   };
 
   const watchedSkills = form.watch("skills") || [];
@@ -672,7 +712,7 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                 )}
               />
 
-              {/* Date of Birth */}
+              {/* Date of Birth - FIXED */}
               <FormField
                 control={form.control}
                 name="date_of_birth"
@@ -692,18 +732,10 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                               !field.value && "text-muted-foreground"
                             )}
                           >
-                            {(() => {
-                              try {
-                                if (field.value && isValidDateFormat(field.value)) {
-                                  return format(new Date(field.value), "dd MMMM yyyy");
-                                } else {
-                                  return <span>Pick a date</span>;
-                                }
-                              } catch (error) {
-                                console.error('Error formatting date for display:', error);
-                                return <span>Pick a date</span>;
-                              }
-                            })()}
+                            {field.value && isValidDateFormat(field.value) 
+                              ? formatDateForDisplay(field.value)
+                              : <span>Pick a date</span>
+                            }
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
                         </FormControl>
@@ -718,8 +750,8 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
                             
                             console.log("Date selected in form:", formattedDate);
                             
-                            if (formattedDate && !/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) {
-                              console.error("Invalid date format received from calendar:", formattedDate);
+                            if (!formattedDate || !isValidDateFormat(formattedDate)) {
+                              console.error("Invalid date format:", formattedDate);
                               return;
                             }
                             
@@ -1253,24 +1285,36 @@ export function ProfileEditFormComponent({ profile, onSubmit, isSubmitting = fal
 
         {/* No content here - ensuring no extra sections between form content and button */}
         
-        {/* Submit Button - Fixed at bottom */}
+        {/* Submit/Cancel Button - Fixed at bottom */}
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4 md:px-0 ios-fixed">
-          <div className="bg-[#780177] rounded-xl shadow-lg">
-            <Button
-              type="submit"
-              className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl"
-              disabled={isSubmitting}
-              size="lg"
-            >
-              {isSubmitting ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
-                  Saving...
-                </span>
-              ) : (
-                "Save Profile"
-              )}
-            </Button>
+          <div className="bg-white rounded-xl shadow-lg border">
+            {hasChanges ? (
+              <Button
+                type="submit"
+                className="w-full py-5 bg-[#780177] hover:bg-[#5a145d] text-white rounded-xl"
+                disabled={isSubmitting}
+                size="lg"
+              >
+                {isSubmitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+                    Saving...
+                  </span>
+                ) : (
+                  "Save Profile"
+                )}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full py-5 border-gray-300 text-gray-700 hover:bg-gray-50 rounded-xl"
+                onClick={handleCancel}
+                size="lg"
+              >
+                Cancel
+              </Button>
+            )}
           </div>
         </div>
       </form>
